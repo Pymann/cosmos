@@ -1,0 +1,165 @@
+# GUI-Szenario: der Login-Bildschirm (aiml spec/44_9, Bibliothek @ui_test).
+#
+# Treibt die ECHTE LoginScreen-Klasse (sources/client/login_screen.aiml) mit
+# Klicks und Tastatur, ohne Server: nur Wege, die vor dem ersten Netzaufruf
+# enden (leere Felder, zu kurzer Nickname, Bedingungen nicht akzeptiert,
+# Terms-Overlay, Abbrechen).  Jeder Klick wird gegen den Hit-Trace geprueft —
+# ein Knopf, der nichts tut, ist so von einem Klick, der nie ankam, zu
+# unterscheiden.
+#
+# Lauf (JIT, unter Xvfb):   tools/ui_scenarios.sh
+# Kanal: UI_TEST_CHANNEL=post (Standard, im Prozess) oder os (XTEST).
+# Requires: display
+# Expected exit code: 0
+
+- import: "@ui_test/ui_test.aiml"
+- import: "test/ui/login_harness.aiml"
+
+# app_frame ist fn<> ohne Argumente, darum der Zustand als Global.
+- decl: [g_harness, ptr<LoginHarness>, null]
+
+- def:
+    name: app_frame
+    body:
+      - call: [g_harness.login.render]
+      - call: [gl.clear_all, 0.04, 0.04, 0.08, 1.0]
+      - call: [engine.draw_scene]
+
+# Eine Pruefung, die die Bibliothek nicht kennt (Zustand der Klasse statt eines
+# Widgets): 1 = Fehler.  Bekommt den Treiber nicht — ein ptr-Argument waere ein Move.
+- def:
+    name: flag_fails
+    args: [[what, string], [got, i32], [want, i32]]
+    return: i32
+    body:
+      - if:
+          condition: { neq: [got, want] }
+          then:
+            - print: ["  FAIL ${what} ist ${got}, erwartet ${want}"]
+            - return: 1
+      - return: 0
+
+- def:
+    name: main
+    static_off: ["str_cmp"]
+    return: i32
+    body:
+      - decl: [envs, map<string:string>, { call: [sys.env] }]
+      - decl: [channel, string, "post"]
+      - if: { condition: { gt: [{ call: [envs.contains, "UI_TEST_CHANNEL"] }, 0] }, then: [{ set: [channel, { call: [envs.get, "UI_TEST_CHANNEL"] }] }] }
+      - decl: [shots, string, "logs/ui"]
+      - if: { condition: { gt: [{ call: [envs.contains, "UI_SHOTS"] }, 0] }, then: [{ set: [shots, { call: [envs.get, "UI_SHOTS"] }] }] }
+      - call: [io.mkdir_all, shots]
+
+      - decl: [win, window_handle, { call: [engine.create_window, 1280, 720, "cosmos login scenario"] }]
+      - if: { condition: { eq: [win, null] }, then: [{ print: ["FAIL create_window"] }, { return: 1 }] }
+      - call: [gl.init]
+      - call: [gl.viewport, 0, 0, 1280, 720]
+      - call: [gl.enable_blend]
+      - call: [ui.init]
+      - call: [engine.prefab_scene_init, 1280, 720]
+      - call: [input.init, win]
+      - decl: [font, ui_font, { call: [gl.font, "ui", 14.0] }]
+      - if: { condition: { peq: [font, null] }, then: [{ set: [font, { call: [ui.load_font_default, 14.0] }] }] }
+      - if: { condition: { neq: [font, null] }, then: [{ call: [ui.set_default_font, font] }, { call: [engine.prefab_set_font, font] }] }
+
+      - set: [g_harness, { new: LoginHarness }]
+      - call: [g_harness.login.init]
+      - decl: [scene, prefab_instance, g_harness.login.scene]
+      - decl: [terms, prefab_instance, g_harness.login.terms_overlay]
+
+      - decl: [extra, i32, 0]
+      - decl: [drv, ptr<ui_test.UiTest>, { call: [ui_test.open, win, channel, app_frame] }]
+      - call: [drv.wait_frames, 3]
+
+      # ── 1. Startzustand: Login-Karte sichtbar, Register-Overlay versteckt ──
+      - call: [drv.expect_visible, scene, "login_btn", 1]
+      - call: [drv.expect_visible, scene, "email_input", 1]
+      - call: [drv.expect_visible, scene, "reg_submit_btn", 0]
+      - call: [drv.screenshot, "${shots}/login_start.png"]
+
+      # ── 2. Login mit leeren Feldern: der Handler meldet es, kein Netz ─────
+      - call: [drv.click, scene, "login_btn"]
+      - call: [drv.expect_hit, "LoginScene[0]/login_btn"]
+      - call: [drv.wait_for_text, scene, "status_lbl", "erforderlich", 2000]
+
+      # ── 3. Eingabefelder und Checkbox ────────────────────────────────────
+      - call: [drv.click, scene, "email_input"]
+      - call: [drv.expect_hit, "LoginScene[0]/email_input"]
+      - call: [drv.focus, scene, "email_input"]
+      - call: [drv.expect_focused, scene, "email_input"]
+      - call: [drv.type, "nikolai@example.org"]
+      - call: [drv.wait_frames, 1]
+      - call: [drv.expect_text, scene, "email_input", "nikolai@example.org"]
+      - call: [drv.focus, scene, "pw_input"]
+      - call: [drv.type, "geheim123"]
+      - call: [drv.wait_frames, 1]
+      - call: [drv.expect_text, scene, "pw_input", "geheim123"]
+      - call: [drv.click, scene, "keep_chk"]
+      - call: [drv.wait_frames, 1]
+      - call: [drv.expect_checked, scene, "keep_chk", 1]
+      - call: [drv.click, scene, "keep_chk"]
+      - call: [drv.wait_frames, 1]
+      - call: [drv.expect_checked, scene, "keep_chk", 0]
+
+      # ── 4. Register öffnet das Overlay und blendet die Login-Karte aus ───
+      - call: [drv.click, scene, "register_btn"]
+      - call: [drv.expect_hit, "LoginScene[0]/register_btn"]
+      - call: [drv.wait_for_visible, scene, "reg_submit_btn", 1, 2000]
+      - call: [drv.expect_visible, scene, "login_btn", 0]
+      - call: [drv.expect_visible, scene, "email_input", 0]
+      - set: [extra, { +: [extra, { call: [flag_fails, "login.reg_open", g_harness.login.reg_open, 1] }] }]
+      - call: [drv.screenshot, "${shots}/login_register.png"]
+
+      # Die versteckte Login-Karte darf keinen Klick mehr annehmen — sonst stiehlt
+      # das text_input dahinter den Fokus (Kommentar an set_login_visible).
+      - call: [drv.click, scene, "reg_pw_input"]
+      - call: [drv.expect_hit, "LoginScene[0]/reg_pw_input"]
+      - call: [drv.expect_no_hit, "LoginScene[0]/card_bg"]
+      - call: [drv.expect_no_hit, "LoginScene[0]/pw_input"]
+
+      # ── 5. Register-Pruefungen vor dem Netz ──────────────────────────────
+      - call: [drv.focus, scene, "reg_nick_input"]
+      - call: [drv.type, "ab"]
+      - call: [drv.click, scene, "reg_submit_btn"]
+      - call: [drv.expect_hit, "LoginScene[0]/reg_submit_btn"]
+      - call: [drv.wait_for_text, scene, "reg_status", "mind. 3 Zeichen", 2000]
+
+      - call: [drv.focus, scene, "reg_nick_input"]
+      - call: [drv.type, "c"]
+      - call: [drv.focus, scene, "reg_email_input"]
+      - call: [drv.type, "nikolai@example.org"]
+      - call: [drv.focus, scene, "reg_pw_input"]
+      - call: [drv.type, "geheim123"]
+      - call: [drv.wait_frames, 1]
+      - call: [drv.expect_text, scene, "reg_nick_input", "abc"]
+      - call: [drv.expect_checked, scene, "reg_disc_chk", 0]
+      - call: [drv.click, scene, "reg_submit_btn"]
+      - call: [drv.wait_for_text, scene, "reg_status", "akzeptieren", 2000]
+
+      # ── 6. Terms-Overlay auf und zu ──────────────────────────────────────
+      - call: [drv.click, scene, "reg_terms_link"]
+      - call: [drv.expect_hit, "LoginScene[0]/reg_terms_link"]
+      - call: [drv.wait_frames, 2]
+      - set: [extra, { +: [extra, { call: [flag_fails, "login.terms_open", g_harness.login.terms_open, 1] }] }]
+      - call: [drv.screenshot, "${shots}/login_terms.png"]
+      - call: [drv.click, terms, "close_btn"]
+      - call: [drv.expect_hit, "TermsOverlay[1]/close_btn"]
+      - call: [drv.wait_frames, 2]
+      - set: [extra, { +: [extra, { call: [flag_fails, "login.terms_open", g_harness.login.terms_open, 0] }] }]
+
+      # ── 7. Abbrechen: zurück zur Login-Karte ─────────────────────────────
+      - call: [drv.click, scene, "reg_cancel_btn"]
+      - call: [drv.expect_hit, "LoginScene[0]/reg_cancel_btn"]
+      - call: [drv.wait_for_visible, scene, "login_btn", 1, 2000]
+      - call: [drv.expect_visible, scene, "reg_submit_btn", 0]
+      - set: [extra, { +: [extra, { call: [flag_fails, "login.reg_open", g_harness.login.reg_open, 0] }] }]
+      - set: [extra, { +: [extra, { call: [flag_fails, "login.done", g_harness.login.done, 0] }] }]
+      - call: [drv.screenshot, "${shots}/login_end.png"]
+
+      - decl: [verdict, i32, { call: [drv.finish] }]
+      - call: [engine.destroy_window, win]
+      - if: { condition: { neq: [verdict, 0] }, then: [{ return: 1 }] }
+      - if: { condition: { gt: [extra, 0] }, then: [{ print: ["FAIL login_scenario: ${extra} Zustandspruefung(en)"] }, { return: 1 }] }
+      - print: ["PASS login_scenario (${channel})"]
+      - return: 0

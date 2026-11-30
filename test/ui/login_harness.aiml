@@ -1,0 +1,14 @@
+# Requires: library
+# Die Verdrahtung des Login-Szenarios (test/ui/login_scenario.aiml): dieselbe
+# wie in CosmosClient (sources/client/client_state.aiml), nur die zwei
+# Instanzen, die der Login braucht — `sees` setzt LoginScreen.session.
+- import: "sources/client/login_screen.aiml"
+
+- classgroup:
+    name: LoginHarness
+    instances:
+      - class: SessionState
+        instance: session
+      - class: LoginScreen
+        instance: login
+        sees: [session]

@@ -77,6 +77,54 @@ jobs:
           path: tests.log
           if-no-files-found: ignore
 
+  # GUI scenarios (test/ui/*.aiml): the real client screens driven by clicks and
+  # keys through aiml's @ui_test library (aiml spec/44_9), run with the JIT on
+  # an Xvfb display -- once in-process ("post") and once through the X server
+  # (XTEST, "os").  Every click is checked against the hit trace.
+  gui-scenarios:
+    name: GUI scenarios (Xvfb)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      AIML_MEM_V3: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: |
+          sudo apt-get update -qq
+          # xvfb: the X display; libgl1-mesa-dri: a software GL for it;
+          # x11-utils: xdpyinfo for the log.
+          sudo apt-get install -y --no-install-recommends g++ libssl-dev curl libldap-dev xmlsec1 \
+            xvfb x11-utils libgl1-mesa-dri fonts-dejavu-core
+
+      - name: Download aiml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AIML_RELEASE: ${{ github.event.inputs.aiml_release || vars.AIML_RELEASE }}
+          AIML_KONTOR_URL: ${{ secrets.KONTOR_URL }}
+          AIML_KONTOR_CA: ${{ secrets.KONTOR_CA }}
+          AIML_KONTOR_TOKEN: ${{ secrets.KONTOR_TOKEN }}
+        run: bash .github/ci/setup-aiml.sh "$RUNNER_TEMP/aimlvenv"
+
+      - name: Run GUI scenarios
+        run: |
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" bash tools/ui_scenarios.sh 2>&1 | tee ui.log
+          rc=${PIPESTATUS[0]}
+          { echo "## GUI scenarios"; echo '```'; grep -E '^\[ (PASS|FAIL) \]|FAIL step' ui.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: Upload logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gui-scenarios
+          path: |
+            ui.log
+            logs/ui
+          if-no-files-found: warn
+
   # doc/spec/112 §112.7: the runner plays the kontor server once -- install.sh,
   # three systemd services, a pipeline from /etc/cosmos/pipelines putting a blob into a kontor
   # stand-in, and setup-aiml.sh reading aiml back from it.  A test of the
