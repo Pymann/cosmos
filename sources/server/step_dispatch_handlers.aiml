@@ -55,6 +55,30 @@
                       - decl: [bound_set, StepSecretSet, { call: [<.cluster.secrets.bind, binds, cfg.secrets, <.seckinds] }]
                       - set: [out.secrets, bound_set.items]
                       - set: [out.secret_error, bound_set.error]
+                # aiml spec/62 §18.7: a stage kept in kontor gets the server's
+                # kontor (config.kontor) — address and token are the
+                # server's, the pipeline only names the place.
+                - if:
+                    condition: { '&&': [{ eq: [out.found, 1] }, { gt: [out.cache_class, 0] }] }
+                    then:
+                      - decl: [where, string, { call: [<.cluster.keys.store_of, out.stage_id] }]
+                      - if:
+                          condition: { eq: [{ call: [where.index_of, "kontor"] }, 0] }
+                          then:
+                            - decl: [kcfg, CascConfig, { call: [<.casc.current] }]
+                            - if:
+                                condition: { eq: [kcfg.kontor.url.len, 0] }
+                                then:
+                                  # No quiet fallback to the agent's disk (aiml
+                                  # F62-170): the stage runs, nothing is kept.
+                                  - call: [log.warn, "[dispatch] ${out.stage_name}: layerstore ${where}, aber kein kontor erklaert (config.kontor.url) — laeuft ohne Schritt-Cache"]
+                                  - set: [out.cache_class, 0]
+                                  - set: [out.resolve, ""]
+                                  - set: [out.prev_key, ""]
+                                else:
+                                  - set: [out.layer_url, kcfg.kontor.url]
+                                  - if: { condition: { gt: [where.len, 7] }, then: [{ set: [out.layer_repo, { call: [where.substr, 7, { -: [where.len, 7] }] }] }] }
+                                  - set: [out.layer_token, { call: [<.casc.secret_value, kcfg.kontor.token] }]
                 - if:
                     condition: { eq: [out.found, 1] }
                     then:

@@ -807,6 +807,14 @@
                         # hit puts the kept layer in place and writes the
                         # status the run would have written — `tick` reports
                         # it like any other ending, nothing runs.
+                        # aiml spec/62 §18.7: where this stage's layer is kept,
+                        # as the claim says — the agent's disk or the server's
+                        # kontor.  A store that cannot serve it: no cache.
+                        - if:
+                            condition: { neq: [{ call: [cache.store.route, got.layer_url, got.layer_repo, got.layer_token] }, 0] }
+                            then:
+                              - call: [log.warn, "[cache] ${got.stage_name}: Ablage ${got.layer_url} nicht erreichbar fuer diesen Agenten — laeuft ohne Schritt-Cache"]
+                              - set: [got.cache_class, 0]
                         - if:
                             condition: { eq: [{ call: [<.try_reuse, cache, got, ldir] }, 1] }
                             then:

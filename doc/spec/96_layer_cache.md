@@ -107,14 +107,20 @@ Nach einigen Wochen ist damit belegt, welche Deklarationen tragen — statt es z
   `HostStepCache(root)` (`sources/agent/host_step_cache.aiml`, layers under
   `<work_root>/cache/<key>/`) and hands it to `StepWorker.claim/tick` per call, so no global
   holds cache state.
-- **In kontor:** with `--step-registry <url>` (token in `COSMOS_STEP_TOKEN`, repository
-  `--step-repo`, default `ufo/steps`) `AgentExec.pick_cache` builds `KontorStepCache` instead
-  (`sources/agent/kontor_step_cache.aiml`). It passes each call to ufo's
-  `ufo.kit.KontorStepStore` (`@ufo/lib/kit/steps.aiml`, ufo doc/kit.md §5a): one image
-  `<repo>:<step_key>` per kept upper, its only layer the upper in overlay form. Every agent
-  that reaches the registry shares the layers, and a blob kontor already has is not sent again
-  (the start of A96-5). An unreachable registry counts as a miss: the stage runs.
-  `test/run_kontor_step_cache.sh` runs the same contract (`store_case`) against a live kontor.
+- **In kontor:** the PIPELINE says where a stage's layer is kept: `layerstore: host | kontor |
+  kontor:<repo>` on the pipeline or a stage (aiml spec/62 §18.7, read as `stg.layerstore`).
+  `PipelineSubmit.declare_in` keeps it per stage (`StageKeyStore.declare_store`, KV
+  `stage_layerstore`). At the claim the server turns `kontor` into its own kontor:
+  `StepAssignment.layer_url` from `config.kontor.url`, `layer_token` from the secret
+  `config.kontor.token` names (read at this claim, like step secrets), `layer_repo` from
+  `kontor:<repo>` ("" = `ufo/steps`). No kontor configured: the stage runs without the cache,
+  never quietly on the agent's disk. The agent's `AgentStepCache`
+  (`sources/agent/kontor_step_cache.aiml`) routes each claim (`LayerStore.route`) to its disk or
+  to ufo's `ufo.kit.KontorStepStore` (`@ufo/lib/kit/steps.aiml`, ufo doc/kit.md §5a): one image
+  `<repo>:<step_key>` per kept upper. Every agent that reaches the registry shares the layers,
+  and a blob kontor already has is not sent again (the start of A96-5). An unreachable registry
+  counts as a miss: the stage runs. `test/run_kontor_step_cache.sh` runs the store contract
+  against a live kontor.
 - **Key:** `cosmos.cache.StepKeys.stage_key` (`sources/shared/step_keys.aiml`), length-prefixed.
   It covers the class, command, lane bindings, image, shares, the previous stage's key and the
   probe output (`resolved` only). Chaining on the previous key makes a stage on a different

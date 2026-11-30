@@ -36,6 +36,9 @@
     name: StageKeyStore
     members:
       - [rows, Kv<string:StageKeyRow>]
+      # `stg.layerstore` per stage (aiml spec/62 §18.7): where its layer is
+      # kept.  A KV of its own, so StageKeyRow keeps its schema (F108-2).
+      - [stores, Kv<string:string>]
       - [keys, cosmos.cache.StepKeys]
     methods:
       - def:
@@ -43,6 +46,7 @@
           access: public
           body:
             - set: [<.rows, { call: [db.open_kv, "stage_keys", {persist: true}] }]
+            - set: [<.stores, { call: [db.open_kv, "stage_layerstore", {persist: true}] }]
 
       # slot: the row of stage `stage_nr` in the LANE of `stage_id`.  Stage
       # ids are "<run>-<lane>-<nr>" and the run id may hold "-" itself, so
@@ -80,6 +84,31 @@
             - set: [row.cache_class, cache_class]
             - set: [row.resolve, resolve]
             - call: [<.rows.set, { call: [<.slot, stage_id, slot_nr] }, row]
+
+      # declare_store: `stg.layerstore` — `host`, `kontor` or `kontor:<repo>`
+      # (aiml spec/62 §18.7, already checked by the compiler).  "" = not said.
+      - def:
+          name: declare_store
+          access: public
+          args: [[stage_id, string], [where, string]]
+          body:
+            - if: { condition: { eq: [where.len, 0] }, then: [{ return: null }] }
+            - decl: [slot_nr, i32, { call: [<.keys.stage_nr, stage_id] }]
+            - if: { condition: { lt: [slot_nr, 0] }, then: [{ return: null }] }
+            - call: [<.stores.set, { call: [<.slot, stage_id, slot_nr] }, where]
+
+      # store_of: what declare_store kept for this stage ("" = not said).
+      - def:
+          name: store_of
+          access: public
+          args: [[stage_id, string]]
+          return: { type: string, lifetime: producer }
+          body:
+            - decl: [slot_nr, i32, { call: [<.keys.stage_nr, stage_id] }]
+            - if: { condition: { lt: [slot_nr, 0] }, then: [{ return: "" }] }
+            - decl: [here, string, { call: [<.slot, stage_id, slot_nr] }]
+            - if: { condition: { eq: [{ call: [<.stores.has, here] }, 0] }, then: [{ return: "" }] }
+            - return: { call: [<.stores.get_copy, here] }
 
       # claim_of: what the agent gets.  The class falls to opaque when the
       # chain is broken — a stage on unknown layers has no key (spec/62 §8).

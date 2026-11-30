@@ -51,10 +51,3 @@
       # Schalter innerhalb seiner Wurzel auf.  Eine zweite Fassung der Pruefung
       # als Shell-Schleife waere die Kopie, die auseinanderlaeuft.
       - [require_check,   string, ""]
-      # --step-registry <url>: der Schritt-Cache liegt in diesem kontor statt
-      # auf der eigenen Platte (doc/spec/96 §96.6, sources/agent/kontor_step_cache.aiml).
-      # Dann teilen alle Agenten, die ihn erreichen, dieselben Schichten.  Der
-      # Token kommt aus COSMOS_STEP_TOKEN, nie von der Kommandozeile.
-      # --step-repo: das Repository darin ("" = ufo/steps).
-      - [step_registry,   string, ""]
-      - [step_repo,       string, ""]

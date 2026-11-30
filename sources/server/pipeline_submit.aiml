@@ -240,11 +240,14 @@
                       condition: { gt: [cls, 0] }
                       then:
                         - decl: [probe, string, { call: [<.fill_prm, { call: [stg.resolve] }, prm_src] }]
+                        # aiml spec/62 §18.7: where the layer is kept.
+                        - decl: [where, string, { call: [stg.layerstore] }]
                         - decl: [lix, i32, 0]
                         - while:
                             condition: { lt: [lix, { call: [pipe.lane_count] }] }
                             body:
                               - call: [keys.declare, "${run_id}-${lix}-${six}", cls, probe]
+                              - call: [keys.declare_store, "${run_id}-${lix}-${six}", where]
                               - set: [said, { +: [said, 1] }]
                               - set: [lix, { +: [lix, 1] }]
                   - set: [six, { +: [six, 1] }]

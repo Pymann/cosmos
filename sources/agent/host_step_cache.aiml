@@ -56,6 +56,15 @@
                 then: [{ call: [log.warn, "[cache] cp ${from_dir} -> ${to_dir} ended with ${code}: ${proc.stderr_buffer}"] }]
             - return: code
 
+      # Only its own disk: a claim that names a kontor is not for this store.
+      - def:
+          name: route
+          args: [[url, string], [repo, string], [token, string]]
+          return: i32
+          body:
+            - if: { condition: { eq: [url.len, 0] }, then: [{ return: 0 }] }
+            - return: 1
+
       - def:
           name: has
           args: [[step_key, string]]

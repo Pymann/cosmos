@@ -26,6 +26,16 @@
       - return: 1
 
 - def:
+    name: expect_s
+    static_off: ["str_cmp"]
+    args: [[what, string], [got, string], [want, string]]
+    return: i32
+    body:
+      - if: { condition: { eq: [got, want] }, then: [{ return: { call: [expect, what, 1] } }] }
+      - call: [log.info, "  got '${got}', want '${want}'"]
+      - return: { call: [expect, what, 0] }
+
+- def:
     name: key_in
     args: [[cache_class, i32], [command, string], [bindings, string], [prev_key, string], [probe_out, string]]
     return: { type: cosmos.cache.StageKeyIn, lifetime: producer }
@@ -149,7 +159,7 @@
     name: src_cached
     return: { type: string, lifetime: producer }
     body:
-      - return: "- pipeline:\n    name: zwischenlager\n    cache: pure\n    params:\n      - [arch, string, [x86_64, arm64]]\n    steps:\n      - stage:\n          name: quellen\n          cache: resolved\n          resolve: \"git ls-remote https://example.org/app.git refs/heads/main\"\n          run: \"git clone https://example.org/app.git /ws/app\"\n      - stage:\n          name: bauen\n          run: \"make -j8\"\n      - stage:\n          name: pruefen\n          steps:\n            - step: { name: build, return: i32, body: [{ return: 0 }] }\n            - step: { name: zeit, cache: opaque, return: i32, body: [{ return: 0 }] }\n"
+      - return: "- pipeline:\n    name: zwischenlager\n    cache: pure\n    layerstore: kontor\n    params:\n      - [arch, string, [x86_64, arm64]]\n    steps:\n      - stage:\n          name: quellen\n          cache: resolved\n          resolve: \"git ls-remote https://example.org/app.git refs/heads/main\"\n          run: \"git clone https://example.org/app.git /ws/app\"\n      - stage:\n          name: bauen\n          layerstore: \"kontor:team/steps\"\n          run: \"make -j8\"\n      - stage:\n          name: pruefen\n          steps:\n            - step: { name: build, return: i32, body: [{ return: 0 }] }\n            - step: { name: zeit, cache: opaque, return: i32, body: [{ return: 0 }] }\n"
 
 - def:
     name: submit_case
@@ -173,6 +183,9 @@
       - call: [store.record, "rs-1-1", "def"]
       - decl: [last, CacheClaim, { call: [store.claim_of, "rs-1-2", ""] }]
       - set: [fails, { +: [fails, { call: [expect, "one opaque step keeps the stage out (F62-161)", { eq: [last.cache_class, 0] }] }] }]
+      # aiml spec/62 §18.7: where each stage's layer is kept.
+      - set: [fails, { +: [fails, { call: [expect_s, "the pipeline's layerstore", { call: [store.store_of, "rs-1-0"] }, "kontor"] }] }]
+      - set: [fails, { +: [fails, { call: [expect_s, "a stage's own layerstore wins", { call: [store.store_of, "rs-0-1"] }, "kontor:team/steps"] }] }]
       - return: fails
 
 - def:
@@ -188,20 +201,32 @@
       - if: { condition: { eq: [{ call: [io.is_dir, work_p] }, true] }, then: [{ call: [io.remove_all, work_p] }] }
       - decl: [cache, ptr<cosmos.cache.StepCache>, { new: cosmos.cache.HostStepCache, root: "${work}/cache" }]
       - set: [fails, { +: [fails, { call: [store_case, cache, work] }] }]
-      # The same contract against kontor (KontorStepCache), when one is named:
+      # The agent's store (AgentStepCache) routed to kontor, as a claim with
+      # `layerstore: kontor` routes it (aiml spec/62 §18.7), when one is named:
       # COSMOS_STEP_REGISTRY=<url> COSMOS_STEP_TOKEN=<token> (test/run_kontor_step_cache.sh).
       - decl: [envm, map<string:string>, { call: [sys.env] }]
       - if:
           condition: { gt: [{ call: [envm.contains, "COSMOS_STEP_REGISTRY"] }, 0] }
           then:
-            - call: [log.info, "layer store in kontor (cosmos.cache.KontorStepCache)"]
+            - call: [log.info, "layer store routed to kontor (cosmos.cache.AgentStepCache)"]
             - decl: [kwork, string, "cache_work_kontor"]
             - decl: [kwork_p, path, kwork]
             - if: { condition: { eq: [{ call: [io.is_dir, kwork_p] }, true] }, then: [{ call: [io.remove_all, kwork_p] }] }
             - decl: [ktoken, string, ""]
             - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_STEP_TOKEN"] }, 0] }, then: [{ set: [ktoken, { call: [envm.get, "COSMOS_STEP_TOKEN"] }] }] }
-            - decl: [kcache, ptr<cosmos.cache.StepCache>, { new: cosmos.cache.KontorStepCache, url: { call: [envm.get, "COSMOS_STEP_REGISTRY"] }, token: ktoken, repo: "", work_dir: "${kwork}/scratch" }]
+            - decl: [kurl, string, { call: [envm.get, "COSMOS_STEP_REGISTRY"] }]
+            - decl: [kcache, ptr<cosmos.cache.StepCache>, { new: cosmos.cache.AgentStepCache, root: "${kwork}/host", work_dir: "${kwork}/scratch" }]
+            - set: [fails, { +: [fails, { call: [expect, "route to kontor", { eq: [{ call: [kcache.store.route, kurl, "cosmos/steps", ktoken] }, 0] }] }] }]
             - set: [fails, { +: [fails, { call: [store_case, kcache, kwork] }] }]
+            # Back to the agent's disk: what went to kontor is not there.
+            - decl: [keys2, cosmos.cache.StepKeys]
+            - decl: [kept_key, string, { call: [keys2.stage_key, { call: [key_in, 2, "apt-get install gcc", "", "", ""] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "route back to the disk", { eq: [{ call: [kcache.store.route, "", "", ""] }, 0] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "the kontor layer is not on the disk", { eq: [{ call: [kcache.store.has, kept_key] }, 0] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "and again in kontor it is", { eq: [{ call: [kcache.store.route, kurl, "cosmos/steps", ktoken] }, 0] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "found there", { eq: [{ call: [kcache.store.has, kept_key] }, 1] }] }] }]
+      # The disk store refuses a kontor route: the stage then runs uncached.
+      - set: [fails, { +: [fails, { call: [expect, "the disk store refuses a kontor route", { eq: [{ call: [cache.store.route, "http://127.0.0.1:1", "", ""] }, 1] }] }] }]
       - call: [log.info, "key chain (server)"]
       - set: [fails, { +: [fails, { call: [chain_case] }] }]
       - call: [log.info, "submit (stg.cache / stg.resolve)"]

@@ -12,7 +12,6 @@
 - import: "sources/models/agent_exec.aiml"
 - import: "sources/shared/res_usage.aiml"
 - import: "sources/agent/agent_step.aiml"
-- import: "sources/agent/host_step_cache.aiml"
 - import: "sources/agent/kontor_step_cache.aiml"
 - import: "sources/models/agent_cfg.aiml"
 - import: "sources/shared/out_pump.aiml"
@@ -24,7 +23,7 @@
       - [worker,     StepWorker]
       # doc/spec/96 §96.6: the step cache.  Built HERE, the composition root,
       # and handed to the worker per call — the worker only knows the
-      # interface.  On the host, or in kontor with --step-registry (pick_cache).
+      # interface.  On the host or in kontor, as each claim says (route).
       - [cache,      ptr<cosmos.cache.StepCache>]
       # doc/spec/109: die eigene Last.  Der Sampler haelt den Bezugspunkt der
       # letzten Messung — CPU ist eine Ableitung und braucht zwei Punkte (F109-2).
@@ -59,24 +58,9 @@
             # Grenze, und sie gehoeren zum Wirt, nicht zur Kennung des Agenten.
             - call: [<.worker.set_shares, cfg.shares]
             - set: [<.worker.image, cfg.image]
-            - call: [<.pick_cache, cfg]
-
-      # The composition root of the step cache: kontor when --step-registry is
-      # given, else the host's own disk.  The worker sees only the interface.
-      - def:
-          name: pick_cache
-          args: [[cfg, AgentCfg]]
-          body:
-            - if:
-                condition: { eq: [cfg.step_registry.len, 0] }
-                then:
-                  - set: [<.cache, { new: cosmos.cache.HostStepCache, root: "${<.worker.work_root}/cache" }]
-                  - return: []
-            - decl: [envm, map<string:string>, { call: [sys.env] }]
-            - decl: [step_token, string, ""]
-            - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_STEP_TOKEN"] }, 0] }, then: [{ set: [step_token, { call: [envm.get, "COSMOS_STEP_TOKEN"] }] }] }
-            - set: [<.cache, { new: cosmos.cache.KontorStepCache, url: cfg.step_registry, token: step_token, repo: cfg.step_repo, work_dir: "${<.worker.work_root}/cache-kontor" }]
-            - call: [log.info, "[agent_exec] step cache in ${cfg.step_registry}"]
+            # The pipeline says where a layer is kept (aiml spec/62 §18.7),
+            # each claim brings it: the agent's disk or the server's kontor.
+            - set: [<.cache, { new: cosmos.cache.AgentStepCache, root: "${<.worker.work_root}/cache", work_dir: "${<.worker.work_root}/cache-kontor" }]
 
       - def:
           name: register

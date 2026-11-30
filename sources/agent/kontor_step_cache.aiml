@@ -8,13 +8,16 @@
 # cache: a layer one agent kept is a hit on every other agent, and the same
 # upper under two keys is stored once (blobs are content-addressed).
 #
-# The agent picks it with --step-registry <url> (AgentCfg); the token comes
-# from COSMOS_STEP_TOKEN, never from the command line.
+# Which store a stage uses is the PIPELINE's word (`layerstore:`, aiml
+# spec/62 §18.7); the server turns `kontor` into its own kontor's address and
+# token (config.kontor) at the claim.  RoutedLayerStore follows that per
+# claim: the agent's disk, or kontor.
 #
-# Static-Check (aiml spec/49 §14): 1 class, 1 classgroup.
+# Static-Check (aiml spec/49 §14): 2 classes, 2 classgroups.
 - namespace: cosmos.cache
 
 - import: "sources/shared/step_cache_api.aiml"
+- import: "sources/agent/host_step_cache.aiml"
 - import: "@ufo/lib/kit/steps.aiml"
 
 - class:
@@ -31,6 +34,17 @@
           body:
             - set: [<.inner, { new: ufo.kit.KontorStepStore }]
             - call: [<.inner.setup, url, token, repo, work_dir]
+
+      # Another kontor than the one set up: set up again.  "" is not for
+      # this store.
+      - def:
+          name: route
+          args: [[url, string], [repo, string], [token, string]]
+          return: i32
+          body:
+            - if: { condition: { eq: [url.len, 0] }, then: [{ return: 1 }] }
+            - call: [<.inner.setup, url, token, repo, ""]
+            - return: 0
 
       - def:
           name: has
@@ -66,4 +80,78 @@
     params: [[url, string], [token, string], [repo, string], [work_dir, string]]
     instances:
       - { class: cosmos.cache.KontorLayerStore, instance: store, constructor: [setup, url, token, repo, work_dir] }
+    export: [store]
+
+# RoutedLayerStore — the agent's store: its own disk, or the kontor the last
+# claim named.  One stage at a time per worker, so the route holds from the
+# claim (restore) to the end of that stage (keep).
+- class:
+    name: RoutedLayerStore
+    implements: [cosmos.cache.LayerStore]
+    members:
+      - [host,   cosmos.cache.DirLayerStore]
+      - [remote, ptr<ufo.kit.KontorStepStore>]
+      - [work,   string, ".cache-kontor"]
+      - [remote_on, i32, 0]           # 1 = calls go to kontor
+    methods:
+      - def:
+          name: setup
+          args: [[root, string], [work_dir, string]]
+          body:
+            - call: [<.host.setup, root]
+            - if: { condition: { gt: [work_dir.len, 0] }, then: [{ set: [<.work, work_dir] }] }
+
+      - def:
+          name: route
+          args: [[url, string], [repo, string], [token, string]]
+          return: i32
+          body:
+            - set: [<.remote_on, 0]
+            - if: { condition: { eq: [url.len, 0] }, then: [{ return: 0 }] }
+            # Set up again for another kontor, or every time a token comes:
+            # a rotated token is the new one.
+            - set: [<.remote, { new: ufo.kit.KontorStepStore }]
+            - call: [<.remote.setup, url, token, repo, <.work]
+            - set: [<.remote_on, 1]
+            - return: 0
+
+      - def:
+          name: has
+          args: [[step_key, string]]
+          return: i32
+          body:
+            - if: { condition: { eq: [<.remote_on, 1] }, then: [{ return: { call: [<.remote.has, step_key] } }] }
+            - return: { call: [<.host.has, step_key] }
+
+      - def:
+          name: exit_of
+          args: [[step_key, string]]
+          return: i32
+          body:
+            - if: { condition: { eq: [<.remote_on, 1] }, then: [{ return: { call: [<.remote.exit_of, step_key] } }] }
+            - return: { call: [<.host.exit_of, step_key] }
+
+      - def:
+          name: restore
+          args: [[step_key, string], [upper, string]]
+          return: i32
+          body:
+            - if: { condition: { eq: [<.remote_on, 1] }, then: [{ return: { call: [<.remote.restore, step_key, upper] } }] }
+            - return: { call: [<.host.restore, step_key, upper] }
+
+      - def:
+          name: keep
+          args: [[step_key, string], [upper, string], [exit_code, i32]]
+          return: i32
+          body:
+            - if: { condition: { eq: [<.remote_on, 1] }, then: [{ return: { call: [<.remote.keep, step_key, upper, exit_code] } }] }
+            - return: { call: [<.host.keep, step_key, upper, exit_code] }
+
+# What AgentExec builds: layers under <root>, or in kontor as each claim says.
+- classgroup:
+    name: AgentStepCache
+    implements: [cosmos.cache.StepCache]
+    params: [[root, string], [work_dir, string]]
+    instances:
+      - { class: cosmos.cache.RoutedLayerStore, instance: store, constructor: [setup, root, work_dir] }
     export: [store]

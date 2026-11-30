@@ -39,6 +39,13 @@
       - [cache_class, i32]
       - [resolve,     string]
       - [prev_key,    string]
+      # Where the layer is kept (aiml spec/62 §18.7, doc/spec/96 §96.6):
+      # layer_url "" = the agent's own disk.  Otherwise the kontor the server
+      # is configured with (config.kontor), its repository ("" = ufo/steps)
+      # and the token, read at THIS claim like the secrets below.
+      - [layer_url,   string]
+      - [layer_repo,  string]
+      - [layer_token, string]
       # Secrets for steps (doc/spec/115 §115.4): resolved at THIS claim, never
       # stored.  `secret_error` != "" = the stage cannot have them; the agent
       # ends it with 125 and that text (F115-12).
