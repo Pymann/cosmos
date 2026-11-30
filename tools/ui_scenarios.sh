@@ -26,12 +26,16 @@ if [ -z "${DISPLAY:-}" ]; then
     sleep 1
 fi
 
-# Die Client-Assets (assets/) liegen nicht im Repo.  Fehlen sie, legt das
-# Skript Platzhalter mit denselben Stems an (aiml spec/44_7): einfarbige PNGs,
-# DejaVu als Schrift, leere Daten.  Die Szenarien pruefen Verdrahtung und
-# Zustand, nicht das Aussehen -- dafuer reicht das.
+# Die Client-Assets (assets/) liegen nicht im Repo, sondern in kontor
+# (cosmos/assets/, geholt von .github/ci/fetch-assets.sh).  Fehlen sie, legt
+# das Skript Platzhalter mit denselben Stems an (aiml spec/44_7): einfarbige
+# PNGs, DejaVu als Schrift, leere Daten -- genug fuer Verdrahtung und Zustand,
+# nicht fuer das Aussehen.
 ASSET_DIR=assets
-if [ ! -d "$ASSET_DIR" ]; then
+if [ -d "$ASSET_DIR" ]; then
+    echo "assets: $ASSET_DIR/ ($(find "$ASSET_DIR" -type f | wc -l) files)"
+else
+    echo "assets: placeholders (no assets/)"
     ASSET_DIR="$OUT/assets-stub"
     mkdir -p "$ASSET_DIR"
     python3 -I - "$ASSET_DIR" <<'PY'

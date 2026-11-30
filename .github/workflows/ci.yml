@@ -107,6 +107,15 @@ jobs:
           AIML_KONTOR_TOKEN: ${{ secrets.KONTOR_TOKEN }}
         run: bash .github/ci/setup-aiml.sh "$RUNNER_TEMP/aimlvenv"
 
+      # The real client assets from kontor (cosmos/assets/ in its generic store);
+      # without kontor, tools/ui_scenarios.sh falls back to placeholders.
+      - name: Fetch client assets
+        env:
+          AIML_KONTOR_URL: ${{ secrets.KONTOR_URL }}
+          AIML_KONTOR_CA: ${{ secrets.KONTOR_CA }}
+          AIML_KONTOR_TOKEN: ${{ secrets.KONTOR_TOKEN }}
+        run: bash .github/ci/fetch-assets.sh assets || echo "::warning::client assets not available from kontor -- the GUI scenarios run with placeholders"
+
       - name: Run GUI scenarios
         run: |
           set +e
@@ -123,6 +132,7 @@ jobs:
           path: |
             ui.log
             logs/ui
+            !logs/ui/assets-stub
           if-no-files-found: warn
 
   # doc/spec/112 §112.7: the runner plays the kontor server once -- install.sh,
