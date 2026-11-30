@@ -4,7 +4,16 @@
 # $AIML_VENV/lib (F68-23).
 #
 # Source of the binary, first that works:
-#   0. kontor, when AIML_KONTOR_URL is set: the venv bundle aiml's own CI puts
+#   0a. kontor's OCI registry, when AIML_KONTOR_URL is set: the image aiml's own
+#      CI pushes with `exodus oci push` (aiml .github/workflows/ci.yml):
+#        <kontor>/v2/aiml/manifests/<key>   layers `libs` (third-party .so) + `aiml`
+#      The layers are unpacked in order into one directory, the same venv layout
+#      as the generic bundle.  The manifest is checked against kontor's
+#      Docker-Content-Digest, every layer against its digest.  The point is the
+#      upload side: a release whose libraries did not change sends only the
+#      `aiml` layer, so kontor holds the 73 MB of libraries once.
+#      AIML_KONTOR_OCI=0 skips this and goes straight to 0b.
+#   0b. kontor's generic store: the venv bundle aiml's own CI puts
 #      there (aiml .github/workflows/ci.yml, "Put the bundle into kontor"):
 #        <kontor>/generic/aiml/<key>/aiml-x86_64-linux.tar.gz   (bin/ lib/ env)
 #      <key> is AIML_RELEASE (a v* tag, or a commit sha), else `latest` (moved
@@ -68,8 +77,60 @@ from_kontor() {
     echo "aiml: kontor $url ($key, sha256 $got)"
 }
 
+# 0a: the OCI image.  Every failure (no such tag, an older kontor, a digest that
+# does not match) returns 1 and leaves nothing behind, so 0b runs as before.
+from_kontor_oci() {
+    local url="${AIML_KONTOR_URL%/}" key="${AIML_RELEASE:-latest}" curl_args want got digest title man
+    [ "${AIML_KONTOR_OCI:-1}" = "0" ] && return 1
+    [[ "$key" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]] || { echo "kontor oci: unusable tag '$key'"; return 1; }
+    curl_args=(-fsS --retry 3 --connect-timeout 15 --max-time 1800)
+    if [ -n "${AIML_KONTOR_CA:-}" ]; then
+        printf '%s\n' "$AIML_KONTOR_CA" > "$DL/oci-ca.pem"
+        curl_args+=(--cacert "$DL/oci-ca.pem")
+    fi
+    if [ -n "${AIML_KONTOR_TOKEN:-}" ]; then
+        (umask 077; printf 'Authorization: Bearer %s\n' "$AIML_KONTOR_TOKEN" > "$DL/oci.hdr")
+        curl_args+=(-H @"$DL/oci.hdr")
+    fi
+    mkdir -p "$DL/oci" "$DL/oci-pkg"
+    curl "${curl_args[@]}" -D "$DL/oci/manifest.head" -o "$DL/oci/manifest.json" \
+        -H 'Accept: application/vnd.oci.image.manifest.v1+json' \
+        "$url/v2/aiml/manifests/$key" 2>/dev/null || { rm -rf "$DL/oci" "$DL/oci-pkg"; return 1; }
+    want="$(tr -d '\r' < "$DL/oci/manifest.head" | sed -n 's/^[Dd]ocker-[Cc]ontent-[Dd]igest: *//p' | tail -1)"
+    got="sha256:$(sha256sum "$DL/oci/manifest.json" | cut -d' ' -f1)"
+    if [ -n "$want" ] && [ "$want" != "$got" ]; then
+        echo "kontor oci: manifest is $got, kontor says $want"; rm -rf "$DL/oci" "$DL/oci-pkg"; return 1
+    fi
+    man="$got"
+    # One "<digest> <title>" line per layer, lowest first.
+    python3 -c '
+import json, sys
+m = json.load(open(sys.argv[1]))
+for l in m.get("layers", []):
+    print(l["digest"], l.get("annotations", {}).get("org.opencontainers.image.title", "-"))
+' "$DL/oci/manifest.json" > "$DL/oci/layers" || { rm -rf "$DL/oci" "$DL/oci-pkg"; return 1; }
+    [ -s "$DL/oci/layers" ] || { echo "kontor oci: aiml:$key has no layers"; rm -rf "$DL/oci" "$DL/oci-pkg"; return 1; }
+    while read -r digest title; do
+        [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "kontor oci: bad layer digest '$digest'"; rm -rf "$DL/oci" "$DL/oci-pkg"; return 1; }
+        curl "${curl_args[@]}" -L -o "$DL/oci/layer.tar.gz" "$url/v2/aiml/blobs/$digest" \
+            || { echo "kontor oci: layer $title ($digest) not readable"; rm -rf "$DL/oci" "$DL/oci-pkg"; return 1; }
+        got="sha256:$(sha256sum "$DL/oci/layer.tar.gz" | cut -d' ' -f1)"
+        [ "$got" = "$digest" ] || { echo "kontor oci: layer $title is $got, manifest says $digest"; rm -rf "$DL/oci" "$DL/oci-pkg"; return 1; }
+        tar -xzf "$DL/oci/layer.tar.gz" -C "$DL/oci-pkg"
+        echo "aiml: kontor oci layer $title $digest ($(stat -c%s "$DL/oci/layer.tar.gz") B)"
+        rm -f "$DL/oci/layer.tar.gz"
+    done < "$DL/oci/layers"
+    rm -f "$DL/oci-ca.pem" "$DL/oci.hdr"
+    [ -x "$DL/oci-pkg/bin/aiml" ] && [ -f "$DL/oci-pkg/lib/libaiml.so" ] \
+        || { echo "kontor oci: image has no bin/aiml and lib/libaiml.so"; rm -rf "$DL/oci" "$DL/oci-pkg"; return 1; }
+    PKG="$DL/oci-pkg"
+    echo "aiml: kontor $url oci aiml:$key (manifest $man)"
+}
+
 if [ -n "${AIML_KONTOR_URL:-}" ]; then
-    if from_kontor; then
+    if from_kontor_oci; then
+        :
+    elif from_kontor; then
         :
     elif [ "${AIML_KONTOR_STRICT:-0}" = "1" ]; then
         echo "::error::aiml not available from kontor $AIML_KONTOR_URL"; exit 1
