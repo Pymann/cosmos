@@ -1,0 +1,69 @@
+# cosmos.cache.KontorStepCache — the step cache in kontor, shared by every
+# agent that reaches the same registry (doc/spec/96 §96.6, ufo doc/kit.md §5a).
+#
+# The work is ufo's `ufo.kit.KontorStepStore` (`@ufo/lib/kit/steps.aiml`): a
+# kept upper is one OCI image `<repo>:<step_key>` with the upper as its only
+# layer, in overlay form.  Its interface is cosmos.cache.LayerStore method for
+# method, so this class only passes each call on.  What it adds over the host
+# cache: a layer one agent kept is a hit on every other agent, and the same
+# upper under two keys is stored once (blobs are content-addressed).
+#
+# The agent picks it with --step-registry <url> (AgentCfg); the token comes
+# from COSMOS_STEP_TOKEN, never from the command line.
+#
+# Static-Check (aiml spec/49 §14): 1 class, 1 classgroup.
+- namespace: cosmos.cache
+
+- import: "sources/shared/step_cache_api.aiml"
+- import: "@ufo/lib/kit/steps.aiml"
+
+- class:
+    name: KontorLayerStore
+    implements: [cosmos.cache.LayerStore]
+    members:
+      - [inner, ptr<ufo.kit.KontorStepStore>]
+    methods:
+      # url: the registry, token: Bearer ("" = anonymous), repo: "" = ufo/steps,
+      # work_dir: where pulls and pushes are staged (scratch, removed after).
+      - def:
+          name: setup
+          args: [[url, string], [token, string], [repo, string], [work_dir, string]]
+          body:
+            - set: [<.inner, { new: ufo.kit.KontorStepStore }]
+            - call: [<.inner.setup, url, token, repo, work_dir]
+
+      - def:
+          name: has
+          args: [[step_key, string]]
+          return: i32
+          body:
+            - return: { call: [<.inner.has, step_key] }
+
+      - def:
+          name: exit_of
+          args: [[step_key, string]]
+          return: i32
+          body:
+            - return: { call: [<.inner.exit_of, step_key] }
+
+      - def:
+          name: restore
+          args: [[step_key, string], [upper, string]]
+          return: i32
+          body:
+            - return: { call: [<.inner.restore, step_key, upper] }
+
+      - def:
+          name: keep
+          args: [[step_key, string], [upper, string], [exit_code, i32]]
+          return: i32
+          body:
+            - return: { call: [<.inner.keep, step_key, upper, exit_code] }
+
+- classgroup:
+    name: KontorStepCache
+    implements: [cosmos.cache.StepCache]
+    params: [[url, string], [token, string], [repo, string], [work_dir, string]]
+    instances:
+      - { class: cosmos.cache.KontorLayerStore, instance: store, constructor: [setup, url, token, repo, work_dir] }
+    export: [store]

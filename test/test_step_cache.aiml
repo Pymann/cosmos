@@ -10,6 +10,7 @@
 - import: "sources/shared/step_cache_api.aiml"
 - import: "sources/shared/step_keys.aiml"
 - import: "sources/agent/host_step_cache.aiml"
+- import: "sources/agent/kontor_step_cache.aiml"
 - import: "sources/server/stage_keys.aiml"
 - import: "sources/server/pipeline_submit.aiml"
 
@@ -187,6 +188,20 @@
       - if: { condition: { eq: [{ call: [io.is_dir, work_p] }, true] }, then: [{ call: [io.remove_all, work_p] }] }
       - decl: [cache, ptr<cosmos.cache.StepCache>, { new: cosmos.cache.HostStepCache, root: "${work}/cache" }]
       - set: [fails, { +: [fails, { call: [store_case, cache, work] }] }]
+      # The same contract against kontor (KontorStepCache), when one is named:
+      # COSMOS_STEP_REGISTRY=<url> COSMOS_STEP_TOKEN=<token> (test/run_kontor_step_cache.sh).
+      - decl: [envm, map<string:string>, { call: [sys.env] }]
+      - if:
+          condition: { gt: [{ call: [envm.contains, "COSMOS_STEP_REGISTRY"] }, 0] }
+          then:
+            - call: [log.info, "layer store in kontor (cosmos.cache.KontorStepCache)"]
+            - decl: [kwork, string, "cache_work_kontor"]
+            - decl: [kwork_p, path, kwork]
+            - if: { condition: { eq: [{ call: [io.is_dir, kwork_p] }, true] }, then: [{ call: [io.remove_all, kwork_p] }] }
+            - decl: [ktoken, string, ""]
+            - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_STEP_TOKEN"] }, 0] }, then: [{ set: [ktoken, { call: [envm.get, "COSMOS_STEP_TOKEN"] }] }] }
+            - decl: [kcache, ptr<cosmos.cache.StepCache>, { new: cosmos.cache.KontorStepCache, url: { call: [envm.get, "COSMOS_STEP_REGISTRY"] }, token: ktoken, repo: "", work_dir: "${kwork}/scratch" }]
+            - set: [fails, { +: [fails, { call: [store_case, kcache, kwork] }] }]
       - call: [log.info, "key chain (server)"]
       - set: [fails, { +: [fails, { call: [chain_case] }] }]
       - call: [log.info, "submit (stg.cache / stg.resolve)"]

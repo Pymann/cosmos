@@ -2,4 +2,4 @@
 # installed into the venv by setup-aiml.sh: <name> <git url> <commit>.
 # The commit is the pin; raise it on purpose, like .github/ci/aiml-release.
 kontor https://github.com/Pymann/kontor 5d5461807ce0be89b084843b0b693d98dc3d610b
-ufo https://github.com/Pymann/ufo 63a7841693402b72b39b1f3227404941722c0fca
+ufo https://github.com/Pymann/ufo 5bad865836ef2f850e59b36b55fd04db7450e482

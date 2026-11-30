@@ -3,8 +3,8 @@
 # A stage that declares reuse (`pure` or `resolved`) and whose key is known
 # may be skipped: its layer comes out of a store instead of out of a run.
 # Callers program against THIS file only.  Which store sits behind it is the
-# composition root's choice (agent_exec builds a HostStepCache today; a store
-# that talks to kontor through ufo's LayerKit comes later), and the instance
+# composition root's choice (agent_exec's pick_cache: HostStepCache on the
+# agent's disk, or KontorStepCache in kontor through ufo), and the instance
 # is handed in per call — no global holds cache state.
 #
 # Static-Check (aiml spec/49 §14): 1 interface, 1 groupinterface.

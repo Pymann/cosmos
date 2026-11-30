@@ -106,8 +106,15 @@ Nach einigen Wochen ist damit belegt, welche Deklarationen tragen — statt es z
   `StepCache`. The agent sees only that interface. The composition root (`AgentExec`) builds
   `HostStepCache(root)` (`sources/agent/host_step_cache.aiml`, layers under
   `<work_root>/cache/<key>/`) and hands it to `StepWorker.claim/tick` per call, so no global
-  holds cache state. A store backed by kontor through ufo's LayerKit plugs in behind the same
-  interface.
+  holds cache state.
+- **In kontor:** with `--step-registry <url>` (token in `COSMOS_STEP_TOKEN`, repository
+  `--step-repo`, default `ufo/steps`) `AgentExec.pick_cache` builds `KontorStepCache` instead
+  (`sources/agent/kontor_step_cache.aiml`). It passes each call to ufo's
+  `ufo.kit.KontorStepStore` (`@ufo/lib/kit/steps.aiml`, ufo doc/kit.md §5a): one image
+  `<repo>:<step_key>` per kept upper, its only layer the upper in overlay form. Every agent
+  that reaches the registry shares the layers, and a blob kontor already has is not sent again
+  (the start of A96-5). An unreachable registry counts as a miss: the stage runs.
+  `test/run_kontor_step_cache.sh` runs the same contract (`store_case`) against a live kontor.
 - **Key:** `cosmos.cache.StepKeys.stage_key` (`sources/shared/step_keys.aiml`), length-prefixed.
   It covers the class, command, lane bindings, image, shares, the previous stage's key and the
   probe output (`resolved` only). Chaining on the previous key makes a stage on a different
