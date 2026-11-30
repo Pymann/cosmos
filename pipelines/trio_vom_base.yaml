@@ -97,7 +97,9 @@
           # Jedes Werkzeug wird von dem Compiler gebaut, neben dem es liegen
           # wird (aiml spec/68 F68-53), und `install` legt es in die venv.
           # Was gebaut wird, sagt das Repo selbst (aiml.tool.json).
-          run: "set -e; . /opt/aiml/env; export PATH=/opt/venv/bin:$PATH AIML_CACHE=/ws/toolcache; for t in ufo kontor cosmos; do echo \"== $t ==\"; aiml venv /opt/aiml install $t --path /ws/$t; done; aiml venv /opt/aiml list"
+          # Reihenfolge = Abhaengigkeiten: ufo importiert @kontor (Lizenz), cosmos
+          # importiert @ufo und @kontor (.github/ci/aiml-packages).  Also kontor zuerst.
+          run: "set -e; . /opt/aiml/env; export PATH=/opt/venv/bin:$PATH AIML_CACHE=/ws/toolcache; for t in kontor ufo cosmos; do echo \"== $t ==\"; aiml venv /opt/aiml install $t --path /ws/$t; done; aiml venv /opt/aiml list"
 
       - stage:
           name: werkzeuge_ablegen
