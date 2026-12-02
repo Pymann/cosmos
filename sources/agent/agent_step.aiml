@@ -813,7 +813,7 @@
                         - if:
                             condition: { neq: [{ call: [cache.store.route, got.layer_url, got.layer_repo, got.layer_token] }, 0] }
                             then:
-                              - call: [log.warn, "[cache] ${got.stage_name}: Ablage ${got.layer_url} nicht erreichbar fuer diesen Agenten — laeuft ohne Schritt-Cache"]
+                              - call: [log.warn, "[cache] ${got.stage_name}: store ${got.layer_url} is not available to this agent — runs without the step cache"]
                               - set: [got.cache_class, 0]
                         - if:
                             condition: { eq: [{ call: [<.try_reuse, cache, got, ldir] }, 1] }
