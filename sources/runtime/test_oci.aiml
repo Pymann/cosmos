@@ -128,7 +128,7 @@
 
       # ── 1. Hinaus: Cut → Image ──────────────────────────────────────────
       - decl: [rc1, i32, { call: [kit.images.export_dir, "${root}/src1", "${root}/image", "probe", "amd64"] }]
-      - set: [fails, { +: [fails, { call: [expect, "export endet mit 0", { eq: [rc1, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "export ends with 0", { eq: [rc1, 0] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "oci-layout liegt da", { call: [io.is_file, "${root}/image/oci-layout"] }] }] }]
       - decl: [lay_raw, string, { call: [io.read_file, "${root}/image/oci-layout"] }]
       - decl: [lay_doc, OciLayout, { call: [sys.deserialize, lay_raw, "OciLayout"] }]
@@ -153,18 +153,18 @@
       - decl: [lay1_at, string, "${root}/image/blobs/sha256/${lay1_hex}"]
       - set: [fails, { +: [fails, { call: [expect, "Schicht-Digest nachgerechnet", { eq: [{ call: [hash.sha256_file, lay1_at] }, lay1_hex] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "Schicht-Groesse stimmt", { eq: [lay1.size, { call: [io.file_size, lay1_at] }] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "Medientyp ist tar+gzip", { eq: [lay1.mediaType, "application/vnd.oci.image.layer.v1.tar+gzip"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "media type is tar+gzip", { eq: [lay1.mediaType, "application/vnd.oci.image.layer.v1.tar+gzip"] }] }] }]
 
       # ── 3. Herein: Image → Bundle ───────────────────────────────────────
       - decl: [rc2, i32, { call: [bundler.import_image, kit, "${root}/image", "${root}/back", "amd64"] }]
-      - set: [fails, { +: [fails, { call: [expect, "import endet mit 0", { eq: [rc2, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "import ends with 0", { eq: [rc2, 0] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "Inhalt kommt zurueck", { eq: [{ call: [io.read_file, "${root}/back/rootfs/etc/marke"] }, "hallo-cas"] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "auch tiefer liegendes", { eq: [{ call: [io.read_file, "${root}/back/rootfs/opt/alt/eins.txt"] }, "unten"] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "config.json ist dabei", { call: [io.is_file, "${root}/back/config.json"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "config.json is included", { call: [io.is_file, "${root}/back/config.json"] }] }] }]
       - decl: [bconf_raw, string, { call: [io.read_file, "${root}/back/config.json"] }]
       - decl: [bconf, RtConfig, { call: [sys.deserialize, bconf_raw, "RtConfig"] }]
       - set: [fails, { +: [fails, { call: [expect, "Bundle hat ein Startkommando", { gt: [bconf.process.args.len, 0] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "Wurzel zeigt auf rootfs", { eq: [bconf.root.path, "rootfs"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "root points to rootfs", { eq: [bconf.root.path, "rootfs"] }] }] }]
 
       # ── 4. Whiteouts: eine ZWEITE Schicht loescht ───────────────────────
       # `.wh.marke` loescht etc/marke, `.wh..wh..opq` macht opt/alt opak.
@@ -180,7 +180,7 @@
       - decl: [two, OciManifest]
       - set: [two.config.mediaType, "application/vnd.oci.image.config.v1+json"]
       - decl: [cfg2, OciImgCfg]
-      - call: [cfg2.rootfs.diff_ids.push, "sha256:unbekannt"]
+      - call: [cfg2.rootfs.diff_ids.push, "sha256:unknown"]
       - decl: [lean, JsonStyle]
       - set: [lean.bare, 1]
       - set: [lean.skip_empty, 1]
@@ -204,19 +204,19 @@
       - decl: [rc4, i32, { call: [bundler.import_image, kit, "${root}/image", "${root}/zwei", "amd64"] }]
       - set: [fails, { +: [fails, { call: [expect, "zwei Schichten lassen sich auflegen", { eq: [rc4, 0] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "Whiteout loescht etc/marke", { eq: [{ call: [io.is_file, "${root}/zwei/rootfs/etc/marke"] }, false] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "der Marker selbst bleibt NICHT liegen", { eq: [{ call: [io.is_file, "${root}/zwei/rootfs/etc/.wh.marke"] }, false] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "the marker itself does NOT stay", { eq: [{ call: [io.is_file, "${root}/zwei/rootfs/etc/.wh.marke"] }, false] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "opaker Ordner verliert den unteren Stand", { eq: [{ call: [io.is_file, "${root}/zwei/rootfs/opt/alt/eins.txt"] }, false] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "und behaelt den oberen", { eq: [{ call: [io.read_file, "${root}/zwei/rootfs/opt/alt/zwei.txt"] }, "oben"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "and keeps the upper one", { eq: [{ call: [io.read_file, "${root}/zwei/rootfs/opt/alt/zwei.txt"] }, "oben"] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "unberuehrtes bleibt unberuehrt", { eq: [{ call: [io.read_file, "${root}/zwei/rootfs/opt/bleibt.txt"] }, "unberuehrt"] }] }] }]
 
       # ── 5. Gegenproben ──────────────────────────────────────────────────
       - call: [io.mkdir_all, "${root}/leer"]
       - decl: [rc5, i32, { call: [bundler.import_image, kit, "${root}/leer", "${root}/nirgends", ""] }]
-      - set: [fails, { +: [fails, { call: [expect, "Image ohne index.json wird abgelehnt", { neq: [rc5, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "image without index.json is refused", { neq: [rc5, 0] }] }] }]
       - decl: [rc6, i32, { call: [kit.images.export_dir, "${root}/gibtesnicht", "${root}/image_x", "x", "amd64"] }]
-      - set: [fails, { +: [fails, { call: [expect, "fehlende Quelle wird abgelehnt", { neq: [rc6, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "missing source is refused", { neq: [rc6, 0] }] }] }]
       - decl: [rc7, i32, { call: [bundler.import_image, kit, "${root}/image", "${root}/arm", "arm64"] }]
-      - set: [fails, { +: [fails, { call: [expect, "kein Manifest fuer arm64 → Fehler, keine halbe Arbeit", { neq: [rc7, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "no manifest for arm64 -> error, no half work", { neq: [rc7, 0] }] }] }]
 
       # ── 6. Der STAPEL: eine Schicht JE STUFE ────────────────────────────
       # So liegen die Schichten im Lauf (agent_step.layer_root): numeriert,
@@ -229,18 +229,18 @@
       - decl: [rc8, i32, { call: [kit.images.export_layers, "${root}/stapel", "${root}/image_s", "stapel", "amd64"] }]
       - set: [fails, { +: [fails, { call: [expect, "Stapel laesst sich schneiden", { eq: [rc8, 0] }] }] }]
       - decl: [man_s, OciManifest, { call: [man_of, "${root}/image_s"] }]
-      - set: [fails, { +: [fails, { call: [expect, "drei Stufen → drei Schichten", { eq: [man_s.layers.len, 3] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "drei Schichten → drei diff_ids", { eq: [{ call: [diffs_of, "${root}/image_s"] }, 3] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "three stages -> three layers", { eq: [man_s.layers.len, 3] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "three layers -> three diff_ids", { eq: [{ call: [diffs_of, "${root}/image_s"] }, 3] }] }] }]
       - decl: [l_a, OciDesc, { at: [man_s.layers, 0] }]
       - decl: [l_b, OciDesc, { at: [man_s.layers, 1] }]
-      - set: [fails, { +: [fails, { call: [expect, "jede Schicht ist ihr eigener Blob", { neq: [l_a.digest, l_b.digest] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "each layer is its own blob", { neq: [l_a.digest, l_b.digest] }] }] }]
       - decl: [rc9, i32, { call: [bundler.import_image, kit, "${root}/image_s", "${root}/drei", "amd64"] }]
-      - set: [fails, { +: [fails, { call: [expect, "der Stapel laesst sich zurueckholen", { eq: [rc9, 0] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "Stufe 1 liegt im Endstand", { eq: [{ call: [io.read_file, "${root}/drei/rootfs/etc/stufe-zwei"] }, "zwei"] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "Stufe 2 hat Stufe 0 geloescht", { eq: [{ call: [io.is_file, "${root}/drei/rootfs/etc/stufe-eins"] }, false] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "the stack can be restored", { eq: [rc9, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "stage 1 is in the final state", { eq: [{ call: [io.read_file, "${root}/drei/rootfs/etc/stufe-zwei"] }, "zwei"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "stage 2 deleted stage 0", { eq: [{ call: [io.is_file, "${root}/drei/rootfs/etc/stufe-eins"] }, false] }] }] }]
       - call: [io.mkdir_all, "${root}/stapel_leer"]
       - decl: [rc10, i32, { call: [kit.images.export_layers, "${root}/stapel_leer", "${root}/image_l", "leer", "amd64"] }]
-      - set: [fails, { +: [fails, { call: [expect, "ein Stapel ohne Schichten wird abgelehnt", { neq: [rc10, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "a stack without layers is refused", { neq: [rc10, 0] }] }] }]
 
       # ── 7. Ein Upper, wie der KERNEL es schreibt ───────────────────────
       # Loeschen = Geraetedatei 0:0, ersetzter Ordner = xattr
@@ -262,19 +262,19 @@
       - if:
           condition: { or: [{ neq: [mk_rc, 0] }, { or: [{ neq: [op_rc, 0] }, { neq: [xa_rc, 0] }] }] }
           then:
-            - call: [log.info, "  skip Kernel-Upper (mknod/xattr nicht erlaubt — braucht root)"]
+            - call: [log.info, "  skip kernel upper (mknod/xattr not allowed - needs root)"]
           else:
             - call: [io.write_file, "${root}/ovl/1/layer.meta", "stage=bauen\nbindings=arch=amd64\nagent=a7\nrun=r42\n"]
             - decl: [rc11, i32, { call: [kit.images.export_layers, "${root}/ovl", "${root}/image_o", "ovl", "amd64"] }]
             - set: [fails, { +: [fails, { call: [expect, "Kernel-Upper laesst sich schneiden", { eq: [rc11, 0] }] }] }]
             - decl: [rc12, i32, { call: [bundler.import_image, kit, "${root}/image_o", "${root}/ovl_back", "amd64"] }]
-            - set: [fails, { +: [fails, { call: [expect, "und zurueckholen", { eq: [rc12, 0] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "and restore", { eq: [rc12, 0] }] }] }]
             - decl: [back, string, "${root}/ovl_back/rootfs"]
             - set: [fails, { +: [fails, { call: [expect, "Geraetedatei 0:0 loescht etc/marke", { lt: [{ call: [fsmeta.stat, "${back}/etc/marke", 0] }, 0] }] }] }]
             - set: [fails, { +: [fails, { call: [expect, "opaker Ordner (xattr) verliert eins.txt", { eq: [{ call: [io.is_file, "${back}/opt/alt/eins.txt"] }, false] }] }] }]
-            - set: [fails, { +: [fails, { call: [expect, "und den tieferen Ordner", { eq: [{ call: [io.is_dir, "${back}/opt/alt/tief"] }, false] }] }] }]
-            - set: [fails, { +: [fails, { call: [expect, "und behaelt zwei.txt", { eq: [{ call: [io.read_file, "${back}/opt/alt/zwei.txt"] }, "oben"] }] }] }]
-            - set: [fails, { +: [fails, { call: [expect, "kein Overlay-xattr im Abbild", { eq: [{ call: [bytes.text, { call: [fsmeta.xattr_get, "${back}/opt/alt", "trusted.overlay.opaque"] }] }, ""] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "and the deeper folder", { eq: [{ call: [io.is_dir, "${back}/opt/alt/tief"] }, false] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "and keeps zwei.txt", { eq: [{ call: [io.read_file, "${back}/opt/alt/zwei.txt"] }, "oben"] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "no overlay xattr in the image", { eq: [{ call: [bytes.text, { call: [fsmeta.xattr_get, "${back}/opt/alt", "trusted.overlay.opaque"] }] }, ""] }] }] }]
             - set: [fails, { +: [fails, { call: [expect, "user-xattr ueberlebt", { eq: [{ call: [bytes.text, { call: [fsmeta.xattr_get, "${back}/usr/bin/werkzeug", "user.cosmos"] }] }, "probe"] }] }] }]
             - set: [fails, { +: [fails, { call: [expect, "setuid ueberlebt", { eq: [{ band: [{ call: [fsmeta.stat, "${back}/usr/bin/werkzeug", 0] }, 4095] }, 2541] }] }] }]
             # Derselbe Stand → derselbe Digest (pax-Koepfe ohne PID/atime).
@@ -285,10 +285,10 @@
             - decl: [lo_b, OciDesc, { at: [man_o2.layers, 1] }]
             - set: [fails, { +: [fails, { call: [expect, "zweimal geschnitten, ein Digest", { and: [{ eq: [rc13, 0] }, { eq: [lo_a.digest, lo_b.digest] }] }] }] }]
             # Herkunft: layer.meta → Annotationen cosmos.* (kontor §3)
-            - set: [fails, { +: [fails, { call: [expect, "Schicht nennt ihre Stufe", { eq: [{ call: [lo_a.annotations.get, "cosmos.stage"] }, "bauen"] }] }] }]
-            - set: [fails, { +: [fails, { call: [expect, "und Bindungen, Agent, Lauf", { and: [{ eq: [{ call: [lo_a.annotations.get, "cosmos.bindings"] }, "arch=amd64"] }, { and: [{ eq: [{ call: [lo_a.annotations.get, "cosmos.agent"] }, "a7"] }, { eq: [{ call: [lo_a.annotations.get, "cosmos.run"] }, "r42"] }] }] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "layer names its stage", { eq: [{ call: [lo_a.annotations.get, "cosmos.stage"] }, "bauen"] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "and bindings, agent, run", { and: [{ eq: [{ call: [lo_a.annotations.get, "cosmos.bindings"] }, "arch=amd64"] }, { and: [{ eq: [{ call: [lo_a.annotations.get, "cosmos.agent"] }, "a7"] }, { eq: [{ call: [lo_a.annotations.get, "cosmos.run"] }, "r42"] }] }] }] }] }]
             - decl: [lo_0, OciDesc, { at: [man_o.layers, 0] }]
-            - set: [fails, { +: [fails, { call: [expect, "ohne layer.meta keine Annotation", { eq: [lo_0.annotations.len, 0] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "no layer.meta, no annotation", { eq: [lo_0.annotations.len, 0] }] }] }]
 
       - call: [io.remove_all, root]
       - if:

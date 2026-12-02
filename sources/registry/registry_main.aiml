@@ -85,5 +85,5 @@
             - if: { condition: { eq: [pulled.len, 0] }, then: [{ return: 1 }] }
             - print: ["${pulled}"]
             - return: 0
-      - call: [log.error, "cosmos-kontor: --mode muss push oder pull sein"]
+      - call: [log.error, "cosmos-kontor: --mode must be push or pull"]
       - return: 2

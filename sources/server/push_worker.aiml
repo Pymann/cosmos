@@ -63,14 +63,14 @@
           body:
             - if:
                 condition: { eq: [<.kontor.url.len, 0] }
-                then: [{ call: [log.error, "[push] kontor:${job.kontor_ref}: kein kontor erklaert (config.kontor.url)"] }, { return: 0 }]
+                then: [{ call: [log.error, "[push] kontor:${job.kontor_ref}: no kontor declared (config.kontor.url)"] }, { return: 0 }]
             - decl: [argv, list<string>, ["./cosmos-kontor", "--mode", "push", "--layout", job.layout, "--url", <.kontor.url, "--ref", job.kontor_ref]]
             - if:
                 condition: { gt: [<.kontor.token_flag.len, 0] }
                 then: [{ call: [argv.push, <.kontor.token_flag] }, { call: [argv.push, <.kontor.token_ref] }]
             - decl: [proc, process, { call: [sys.exe, argv, { detach: true, stdout: "${job.dir}/upload.out", stderr: "${job.dir}/upload.log", status_file: "${job.dir}/upload.status" }] }]
-            - if: { condition: { eq: [proc, null] }, then: [{ call: [log.error, "[push] cosmos-kontor liess sich nicht starten"] }, { return: 0 }] }
-            - call: [log.info, "[push] ${job.run_id}/${job.from_stage} → kontor:${job.kontor_ref} (pid ${proc.pid})"]
+            - if: { condition: { eq: [proc, null] }, then: [{ call: [log.error, "[push] cosmos-kontor could not be started"] }, { return: 0 }] }
+            - call: [log.info, "[push] ${job.run_id}/${job.from_stage} -> kontor:${job.kontor_ref} (pid ${proc.pid})"]
             - return: proc.pid
 
       # start: den Schnitt anstossen.  `target` traegt das Schema aus der
@@ -117,7 +117,7 @@
             - if:
                 condition: { '&&': [{ eq: [{ call: [target.starts_with, "oci:"] }, 0] }, { eq: [is_kontor, 0] }] }
                 then:
-                  - call: [log.error, "[push] '${target}': umgesetzt sind 'oci:<pfad>' und 'kontor:<repo>:<tag>'"]
+                  - call: [log.error, "[push] '${target}': implemented are 'oci:<path>' and 'kontor:<repo>:<tag>'"]
                   - return: 0
             - decl: [layout, string, ""]
             - decl: [kontor_ref, string, ""]
@@ -140,7 +140,7 @@
             - if:
                 condition: { '&&': [{ eq: [have_lay, 0] }, { eq: [{ call: [io.is_dir, rootfs] }, false] }] }
                 then:
-                  - call: [log.error, "[push] ${run_id}/${from_stage}: weder Schichten (${layers_at}) noch Wurzel (${rootfs}) — der Container ist weg, bevor sein Ergebnis gesichert war"]
+                  - call: [log.error, "[push] ${run_id}/${from_stage}: neither layers (${layers_at}) nor root (${rootfs}) - the container was gone before its result was saved"]
                   - return: 0
             - decl: [dir, string, "logs/pushes/${run_id}-${from_stage}"]
             - call: [io.mkdir_all, dir]
@@ -160,7 +160,7 @@
             - decl: [proc, process, { call: [sys.exe, argv, { detach: true, stdout: "${dir}/push.log", stderr: "${dir}/push.log", status_file: "${dir}/push.status" }] }]
             - if:
                 condition: { eq: [proc, null] }
-                then: [{ call: [log.error, "[push] ${<.oci_bin} liess sich nicht starten"] }, { return: 0 }]
+                then: [{ call: [log.error, "[push] ${<.oci_bin} could not be started"] }, { return: 0 }]
             - decl: [job, PushJob]
             - set: [job.run_id, "${run_id}"]
             - set: [job.from_stage, "${from_stage}"]
@@ -172,7 +172,7 @@
             - set: [job.phase, 1]
             - set: [job.dir, dir]
             - call: [<.running.push, job]
-            - call: [log.info, "[push] ${run_id}/${from_stage} → ${layout} (pid ${proc.pid})"]
+            - call: [log.info, "[push] ${run_id}/${from_stage} -> ${layout} (pid ${proc.pid})"]
             - return: 1
 
       # poll: ein fertiger Schnitt, oder `run_id` leer, wenn keiner fertig ist.
@@ -239,11 +239,11 @@
                             then:
                               - set: [out.status, "done"]
                               - set: [out.message, "${job.run_id}"]
-                              - call: [log.info, "[push] ${job.run_id}/${job.from_stage} fertig: ${out.digest}"]
+                              - call: [log.info, "[push] ${job.run_id}/${job.from_stage} done: ${out.digest}"]
                             else:
                               - set: [out.status, "failed"]
                               - set: [out.message, "${job.run_id}"]
-                              - call: [log.error, "[push] ${job.run_id}/${job.from_stage} fehlgeschlagen — Protokoll: logs/pushes/${job.run_id}-${job.from_stage}/push.log"]
+                              - call: [log.error, "[push] ${job.run_id}/${job.from_stage} failed - log: logs/pushes/${job.run_id}-${job.from_stage}/push.log"]
                         - call: [<.running.remove, idx]
                         - return: out
             - return: out

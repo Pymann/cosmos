@@ -40,13 +40,13 @@
             - decl: [grc, i32, { call: [gauth.grant_level, eml, lvl] }]
             - if:
                 condition: { eq: [grc, 1] }
-                then: [{ call: [log.error, "[grant] unbekanntes Konto: ${eml}"] }, { return: 1 }]
+                then: [{ call: [log.error, "[grant] unknown account: ${eml}"] }, { return: 1 }]
             - if:
                 condition: { eq: [grc, 2] }
                 then:
-                  - call: [log.error, "[grant] Level ${lvl} ungueltig — gueltig ist 1..255, und 0 heisst NIEMAND (spec/65 F65-22)"]
+                  - call: [log.error, "[grant] level ${lvl} invalid - valid is 1..255, and 0 means NOBODY (spec/65 F65-22)"]
                   - return: 1
-            - call: [log.info, "[grant] ${eml} hat jetzt Freigabe ${lvl} (1=Admin, 255=am staerksten eingeschraenkt)"]
+            - call: [log.info, "[grant] ${eml} now has level ${lvl} (1=admin, 255=most restricted)"]
             - return: 0
 
       # mint: ein Enrollment-Token praegen.  Das Geheimnis geht EINMAL nach
@@ -63,8 +63,8 @@
             - decl: [made, AgentTokenNew, { call: [store.create, label, "cli"] }]
             - if:
                 condition: { neq: [made.accepted, 1] }
-                then: [{ call: [log.error, "[mint] Token konnte nicht angelegt werden"] }, { return: 1 }]
-            - call: [log.info, "[mint] Token ${made.token_id} fuer '${label}' angelegt — Geheimnis folgt auf stdout"]
+                then: [{ call: [log.error, "[mint] token could not be created"] }, { return: 1 }]
+            - call: [log.info, "[mint] token ${made.token_id} for '${label}' created - secret follows on stdout"]
             - call: [io.write, io.stdout, "${made.secret}\n"]
             - return: 0
 
@@ -90,9 +90,9 @@
             - decl: [res, AuthResult, { call: [auth.handle_register, req, ""] }]
             - if:
                 condition: { neq: [res.success, 1] }
-                then: [{ call: [log.error, "[add-user] abgelehnt: ${res.message}"] }, { return: 1 }]
-            - call: [log.info, "[add-user] ${eml} angelegt (Anzeigename ${use_nick})"]
-            - call: [log.info, "[add-user] wirkt erst nach einem Neustart des Servers (doc/spec/110 F110-35)"]
+                then: [{ call: [log.error, "[add-user] refused: ${res.message}"] }, { return: 1 }]
+            - call: [log.info, "[add-user] ${eml} created (display name ${use_nick})"]
+            - call: [log.info, "[add-user] takes effect only after a server restart (doc/spec/110 F110-35)"]
             - return: 0
 
       # spawn: einen Agenten im Container starten (doc/spec/110 M7).  Die Pfade
@@ -119,11 +119,11 @@
             - if:
                 condition: { eq: [{ call: [launcher.ready] }, 0] }
                 then:
-                  - call: [log.error, "[spawn] Vorlage ${tmpl} oder ${binary} fehlt — tools/make_rt_template.sh"]
+                  - call: [log.error, "[spawn] template ${tmpl} or ${binary} missing - tools/make_rt_template.sh"]
                   - return: 1
             - decl: [made, RtLaunch, { call: [launcher.spawn, store, agent_id, limit_mb] }]
             - if: { condition: { neq: [made.alive, 1] }, then: [{ return: 1 }] }
-            - call: [log.info, "[spawn] ${agent_id} laeuft (Bundle ${made.bundle})"]
+            - call: [log.info, "[spawn] ${agent_id} running (bundle ${made.bundle})"]
             - return: 0
 
 - def:

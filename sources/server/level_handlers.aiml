@@ -83,7 +83,7 @@
                 - if:
                     condition: { neq: [own, 1] }
                     then:
-                      - set: [out.message, "Freigabe 1 (Admin) noetig — diese Sitzung hat ${own}"]
+                      - set: [out.message, "level 1 (admin) needed - this session has ${own}"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, out]
                       - return: []
                 - decl: [cnt, i32, { call: [<.auth.user_count] }]
@@ -136,13 +136,13 @@
                 - if:
                     condition: { eq: [src, 1] }
                     then:
-                      - set: [out.message, "unbekanntes Konto: ${req.target_email}"]
+                      - set: [out.message, "unknown account: ${req.target_email}"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, out]
                       - return: []
                 - if:
                     condition: { eq: [src, 2] }
                     then:
-                      - set: [out.message, "Level ${req.level} ungueltig — gueltig ist 1..255, 0 heisst NIEMAND"]
+                      - set: [out.message, "level ${req.level} invalid - valid is 1..255, 0 means NOBODY"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, out]
                       - return: []
                 - if:
@@ -150,9 +150,9 @@
                     then:
                       # Der Grund wird GENANNT, nicht verschwiegen: eine Oberflaeche, die
                       # nur "verweigert" sagt, laesst den Nutzer raten (spec/65 F65-12).
-                      - set: [out.message, "Freigabe ${req.level} ist staerker als die eigene (${own}) — nicht erlaubt"]
+                      - set: [out.message, "level ${req.level} is stronger than your own (${own}) - not allowed"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, out]
                       - return: []
                 - set: [out.success, 1]
-                - set: [out.message, "${req.target_email} hat jetzt Freigabe ${req.level}"]
+                - set: [out.message, "${req.target_email} now has level ${req.level}"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, out]

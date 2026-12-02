@@ -146,8 +146,9 @@
           body:
             - if: { condition: { eq: [success, 1] }, then: [{ return: 200 }] }
             - decl: [low, string, { call: [message.lower] }]
-            - if: { condition: { ge: [{ call: [low.index_of, "nicht angemeldet"] }, 0] }, then: [{ return: 403 }] }
+            - if: { condition: { ge: [{ call: [low.index_of, "not signed in"] }, 0] }, then: [{ return: 403 }] }
             - if: { condition: { ge: [{ call: [low.index_of, "token"] }, 0] }, then: [{ return: 403 }] }
-            - if: { condition: { ge: [{ call: [low.index_of, "freigabe"] }, 0] }, then: [{ return: 403 }] }
+            - if: { condition: { ge: [{ call: [low.index_of, "level 1 (admin)"] }, 0] }, then: [{ return: 403 }] }
+            - if: { condition: { ge: [{ call: [low.index_of, "stronger than your own"] }, 0] }, then: [{ return: 403 }] }
             - if: { condition: { ge: [{ call: [low.index_of, "clearance"] }, 0] }, then: [{ return: 403 }] }
             - return: 400

@@ -36,15 +36,15 @@
                       # „erneuere den Agenten", nicht „pruefe dein Netz"
                       # (gemessen 2026-10-15 nach einem neuen Feld in
                       # AgentRegister: der alte Agent lief in eine Dauerschleife).
-                      - set: [ack.reason, "Anmeldung unlesbar — der Agent ist vermutlich aelter als der Server.  Agenten erneuern."]
-                      - call: [log.warn, "[agent_reg] peer=${rpc.peer_id}: AgentRegister unlesbar (Agent zu alt?)"]
+                      - set: [ack.reason, "Registration unreadable - the agent is probably older than the server.  Renew the agent."]
+                      - call: [log.warn, "[agent_reg] peer=${rpc.peer_id}: AgentRegister unreadable (agent too old?)"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, ack]
                       - return: []
                 # §AP1.9: Token gegen den Store prüfen (nur Hash gespeichert, constant-time).
                 - if:
                     condition: { neq: [{ call: [<.tokens.verify, req.agent_token] }, 1] }
                     then:
-                      - set: [ack.reason, "ungültiges oder widerrufenes Agent-Token"]
+                      - set: [ack.reason, "invalid or revoked agent token"]
                       - call: [log.warn, "[agent_reg] refused peer=${rpc.peer_id}: invalid enrollment token"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, ack]
                       - return: []

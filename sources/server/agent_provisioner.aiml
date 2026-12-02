@@ -30,7 +30,7 @@
           args: [[binary_path, string], [bwrap_path, string]]
           return: { type: string, lifetime: producer }
           body:
-            - return: "# cosmos-agent — erzeugt von der Einrichtung (doc/spec/94 Schritt 6).\n# Erlaubt das Erzeugen von User-Namespaces; die Einschraenkung des Jobs\n# leistet der Namespace selbst, nicht AppArmor.\n#\n# ZWEI Pfade: der Agent UND die mitgelieferte bwrap-Kopie.  Den Namespace\n# erzeugt bwrap, und AppArmor bindet an den Binaerpfad — ein Profil nur\n# fuer den Agenten haette also genau das falsche Programm berechtigt.\n# Das systemweite /usr/bin/bwrap bleibt bewusst unberechtigt.\nabi <abi/4.0>,\ninclude <tunables/global>\n\nprofile cosmos-agent ${binary_path} flags=(unconfined) {\n    userns,\n    include if exists <local/cosmos-agent>\n}\n\nprofile cosmos-agent-bwrap ${bwrap_path} flags=(unconfined) {\n    userns,\n    include if exists <local/cosmos-agent>\n}\n"
+            - return: "# cosmos-agent - written by the setup (doc/spec/94 step 6).\n# Allows creating user namespaces; the job is confined by the namespace\n# itself, not by AppArmor.\n#\n# TWO paths: the agent AND the bundled bwrap copy.  bwrap creates the\n# namespace, and AppArmor binds to the binary path - a profile for the\n# agent alone would have allowed exactly the wrong program.\n# The system-wide /usr/bin/bwrap stays unprivileged on purpose.\nabi <abi/4.0>,\ninclude <tunables/global>\n\nprofile cosmos-agent ${binary_path} flags=(unconfined) {\n    userns,\n    include if exists <local/cosmos-agent>\n}\n\nprofile cosmos-agent-bwrap ${bwrap_path} flags=(unconfined) {\n    userns,\n    include if exists <local/cosmos-agent>\n}\n"
 
       # ── Die systemd-Einheit ──────────────────────────────────────────────
       # Das Token kommt über --agent-token-file, nicht als Argument: Argumente
@@ -263,7 +263,7 @@
                 condition: { eq: [sess, null] }
                 then:
                   - set: [res.failed_step, "connect"]
-                  - set: [res.message, "Verbindung zu ${cfg.host}:${cfg.port} fehlgeschlagen"]
+                  - set: [res.message, "connection to ${cfg.host}:${cfg.port} failed"]
                   - return: res
 
             - set: [res.fingerprint, { call: [sess.fingerprint] }]
@@ -276,7 +276,7 @@
                 condition: { eq: [expected_fp.len, 0] }
                 then:
                   - set: [res.failed_step, "host_key_unconfirmed"]
-                  - set: [res.message, "Fingerprint bestaetigen und erneut aufrufen"]
+                  - set: [res.message, "confirm the fingerprint and call again"]
                   - call: [sess.close]
                   - return: res
             # Host-Prüfung VOR jeder Authentifizierung: über diesen Kanal geht
@@ -286,7 +286,7 @@
                 condition: { neq: [host_ok, 1] }
                 then:
                   - set: [res.failed_step, "host_key"]
-                  - set: [res.message, "Host-Key passt nicht zum erwarteten Fingerprint"]
+                  - set: [res.message, "host key does not match the expected fingerprint"]
                   - call: [sess.close]
                   - return: res
 
@@ -295,12 +295,12 @@
             # ein Knoten, der beide Verfahren anbietet, nur weil im Formular ein
             # Passwort steht.
             - decl: [authed, i32, { call: [sess.auth_pubkey_auto] }]
-            - decl: [tried, string, "Schluessel"]
+            - decl: [tried, string, "key"]
             - if:
                 condition: { '&&': [{ neq: [authed, 1] }, { gt: [login_password.len, 0] }] }
                 then:
                   - set: [authed, { call: [sess.auth_password, login_password] }]
-                  - set: [tried, "Schluessel und Passwort"]
+                  - set: [tried, "key and password"]
             - if:
                 condition: { neq: [authed, 1] }
                 then:
@@ -309,7 +309,7 @@
                   # das Passwort falsch war oder das Verfahren nicht angeboten wird.
                   # Sie enthaelt kein Geheimnis (§94.3 S1-S3 unberuehrt).
                   - decl: [why, string, { call: [sess.last_error] }]
-                  - set: [res.message, "Anmeldung als ${cfg.login_user} abgelehnt (${tried}): ${why}"]
+                  - set: [res.message, "login as ${cfg.login_user} refused (${tried}): ${why}"]
                   - call: [sess.close]
                   - return: res
 
@@ -323,7 +323,7 @@
                       condition: { eq: [chan, null] }
                       then:
                         - set: [res.failed_step, step.name]
-                        - set: [res.message, "Kanal liess sich nicht oeffnen"]
+                        - set: [res.message, "channel could not be opened"]
                         - call: [sess.close]
                         - return: res
 
@@ -395,8 +395,8 @@
                               - decl: [why, string, { call: [err_txt.trim] }]
                               - if:
                                   condition: { eq: [why.len, 0] }
-                                  then: [{ set: [why, "keine Marke ISOLATION_OK in der Ausgabe"] }]
-                              - set: [res.message, "Isolation traegt nicht: ${why}"]
+                                  then: [{ set: [why, "no ISOLATION_OK marker in the output"] }]
+                              - set: [res.message, "isolation does not hold: ${why}"]
                               - call: [<.stop_service, sess, cfg, sudo_password]
                               - call: [sess.close]
                               - return: res
@@ -424,7 +424,7 @@
             - decl: [eof_rc, i32, { call: [chan.send_eof] }]
             - decl: [rc_stop, i32, { call: [chan.exit_code] }]
             - call: [chan.close]
-            - call: [log.info, "[provision] Dienst vorsorglich gestoppt (rc=${rc_stop})"]
+            - call: [log.info, "[provision] service stopped as a precaution (rc=${rc_stop})"]
 
       # defaults_from_env: die Betriebsvorgaben des Knotens (§94.5a).
       #
@@ -651,21 +651,21 @@
                 condition: { eq: [sess, null] }
                 then:
                   - set: [res.failed_step, "connect"]
-                  - set: [res.message, "Verbindung zu ${cfg.host}:${cfg.port} fehlgeschlagen"]
+                  - set: [res.message, "connection to ${cfg.host}:${cfg.port} failed"]
                   - return: res
             - set: [res.fingerprint, { call: [sess.fingerprint] }]
             - if:
                 condition: { eq: [expected_fp.len, 0] }
                 then:
                   - set: [res.failed_step, "host_key_unconfirmed"]
-                  - set: [res.message, "Fingerprint bestaetigen und erneut aufrufen"]
+                  - set: [res.message, "confirm the fingerprint and call again"]
                   - call: [sess.close]
                   - return: res
             - if:
                 condition: { neq: [{ call: [sess.accept_host, expected_fp] }, 1] }
                 then:
                   - set: [res.failed_step, "host_key"]
-                  - set: [res.message, "Host-Key passt nicht zum erwarteten Fingerprint"]
+                  - set: [res.message, "host key does not match the expected fingerprint"]
                   - call: [sess.close]
                   - return: res
             # §94.2 Schritt 1: erst Schluessel, dann Passwort.  Ein gesetztes
@@ -673,12 +673,12 @@
             # ein Knoten, der beide Verfahren anbietet, nur weil im Formular ein
             # Passwort steht.
             - decl: [authed, i32, { call: [sess.auth_pubkey_auto] }]
-            - decl: [tried, string, "Schluessel"]
+            - decl: [tried, string, "key"]
             - if:
                 condition: { '&&': [{ neq: [authed, 1] }, { gt: [login_password.len, 0] }] }
                 then:
                   - set: [authed, { call: [sess.auth_password, login_password] }]
-                  - set: [tried, "Schluessel und Passwort"]
+                  - set: [tried, "key and password"]
             - if:
                 condition: { neq: [authed, 1] }
                 then:
@@ -687,7 +687,7 @@
                   # das Passwort falsch war oder das Verfahren nicht angeboten wird.
                   # Sie enthaelt kein Geheimnis (§94.3 S1-S3 unberuehrt).
                   - decl: [why, string, { call: [sess.last_error] }]
-                  - set: [res.message, "Anmeldung als ${cfg.login_user} abgelehnt (${tried}): ${why}"]
+                  - set: [res.message, "login as ${cfg.login_user} refused (${tried}): ${why}"]
                   - call: [sess.close]
                   - return: res
 
@@ -734,7 +734,7 @@
             - call: [sess.close]
             - if:
                 condition: { eq: [bad_num, 0] }
-                then: [{ set: [res.success, 1] }, { set: [res.message, "zurueckgebaut"] }]
-                else: [{ set: [res.message, "${bad_num} Schritt(e) fehlgeschlagen, erster: ${res.failed_step} — ${res.message}"] }]
+                then: [{ set: [res.success, 1] }, { set: [res.message, "torn down"] }]
+                else: [{ set: [res.message, "${bad_num} step(s) failed, first: ${res.failed_step} - ${res.message}"] }]
             - return: res
 

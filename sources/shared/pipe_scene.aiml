@@ -337,7 +337,7 @@
             - set: [flag.radius, 1.25]
             - set: [flag.color, 0xB58CE8FF]
             - set: [flag.tag, tag]
-            - set: [flag.label, "hier anhalten"]
+            - set: [flag.label, { call: [tr_word, "stop here"] }]
             - call: [out.push, flag]
 
       # ── layers_of: was die Stufen hinterlassen (doc/spec/107 §107.1c) ──

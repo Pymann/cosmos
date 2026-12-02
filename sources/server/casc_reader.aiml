@@ -112,7 +112,7 @@
                   - decl: [key, string, { call: [yaml.key, node, idx] }]
                   - if:
                       condition: { eq: [{ call: [known.contains, key] }, 0] }
-                      then: [{ call: [out.push, "${where}: unbekannter Schluessel '${key}' (erlaubt: ${allowed})"] }]
+                      then: [{ call: [out.push, "${where}: unknown key '${key}' (allowed: ${allowed})"] }]
                   - set: [idx, { +: [idx, 1] }]
             - return: out
 
@@ -138,7 +138,7 @@
             - if:
                 condition: { eq: [{ call: [io.is_file, file_path] }, false] }
                 then:
-                  - call: [out.errors.push, "Erklaerung nicht gefunden: ${file_path}"]
+                  - call: [out.errors.push, "declaration not found: ${file_path}"]
                   - return: out
             - decl: [text, string, { call: [io.read_file, file_path] }]
             - return: { call: [<.read_text, text] }
@@ -163,7 +163,7 @@
             - if:
                 condition: { neq: [{ call: [yaml.kind, root] }, yaml.sequence] }
                 then:
-                  - call: [out.errors.push, "die Erklaerung ist eine Liste: '- config: …' / '- catalog: …'"]
+                  - call: [out.errors.push, "the declaration is a list: '- config: ...' / '- catalog: ...'"]
                   - call: [yaml.free, doc]
                   - return: out
             - decl: [cnt, i32, { call: [yaml.size, root] }]
@@ -180,7 +180,7 @@
                       then:
                         - if:
                             condition: { eq: [out.has_config, 1] }
-                            then: [{ call: [out.errors.push, "zwei 'config:'-Abschnitte — es gibt genau einen"] }]
+                            then: [{ call: [out.errors.push, "two 'config:' sections - there is exactly one"] }]
                         - set: [out.has_config, 1]
                         - call: [<.read_config, cfg_node, out]
                       else:
@@ -190,7 +190,7 @@
                               - set: [out.has_catalog, 1]
                               - call: [<.read_catalog, cat_node, out]
                             else:
-                              - call: [out.errors.push, "Eintrag ${idx}: weder 'config:' noch 'catalog:'"]
+                              - call: [out.errors.push, "entry ${idx}: neither 'config:' nor 'catalog:'"]
             - call: [yaml.free, doc]
             - call: [<.scan_repos, out]
             - return: out
@@ -217,7 +217,7 @@
                   - decl: [role, CascRole]
                   - set: [role.name, { call: [<.text_of, rnode, "name"] }]
                   - set: [role.may, { call: [<.list_of, rnode, "may"] }]
-                  - if: { condition: { eq: [role.name.len, 0] }, then: [{ call: [out.errors.push, "role ohne name"] }] }
+                  - if: { condition: { eq: [role.name.len, 0] }, then: [{ call: [out.errors.push, "role without name"] }] }
                   - call: [out.config.roles.push, role]
             # grants
             - decl: [grants, ref<yaml_node>, { call: [yaml.get, node, "grants"] }]
@@ -235,13 +235,13 @@
                   - set: [grant.role, { call: [<.text_of, gnode, "role"] }]
                   - if:
                       condition: { '&&': [{ gt: [g_user.len, 0] }, { gt: [g_group.len, 0] }] }
-                      then: [{ call: [out.errors.push, "grant: entweder user oder group, nicht beides"] }]
+                      then: [{ call: [out.errors.push, "grant: either user or group, not both"] }]
                   - if:
                       condition: { gt: [g_user.len, 0] }
                       then: [{ set: [grant.kind, "user"] }, { set: [grant.subject, g_user] }]
                       else: [{ set: [grant.kind, "group"] }, { set: [grant.subject, g_group] }]
-                  - if: { condition: { eq: [grant.subject.len, 0] }, then: [{ call: [out.errors.push, "grant ohne user/group"] }] }
-                  - if: { condition: { eq: [grant.role.len, 0] }, then: [{ call: [out.errors.push, "grant ohne role"] }] }
+                  - if: { condition: { eq: [grant.subject.len, 0] }, then: [{ call: [out.errors.push, "grant without user/group"] }] }
+                  - if: { condition: { eq: [grant.role.len, 0] }, then: [{ call: [out.errors.push, "grant without role"] }] }
                   - call: [out.config.grants.push, grant]
             # secrets
             - decl: [secrets, ref<yaml_node>, { call: [yaml.get, node, "secrets"] }]
@@ -266,7 +266,7 @@
                       condition: { gt: [s_file.len, 0] }
                       then: [{ set: [sec.source, "file"] }, { set: [sec.ref, s_file] }]
                       else: [{ set: [sec.source, "env"] }, { set: [sec.ref, s_env] }]
-                  - if: { condition: { eq: [sec.ref.len, 0] }, then: [{ call: [out.errors.push, "secret ${sec.name}: 'file:' oder 'env:' fehlt"] }] }
+                  - if: { condition: { eq: [sec.ref.len, 0] }, then: [{ call: [out.errors.push, "secret ${sec.name}: 'file:' or 'env:' missing"] }] }
                   - call: [out.config.secrets.push, sec]
                   # doc/spec/115 §115.2: the kind and its non-secret fields.
                   - call: [<.kind_in, snode, sec.name, out]
@@ -313,7 +313,7 @@
                   - set: [out.config.ldap.mail_attr, { call: [<.text_of, ldn, "mail_attr"] }]
                   - if:
                       condition: { '&&': [{ eq: [out.config.ldap.user_dn.len, 0] }, { eq: [out.config.ldap.search_base.len, 0] }] }
-                      then: [{ call: [out.errors.push, "ldap: 'user_dn' oder 'search_base' + 'search_filter' angeben"] }]
+                      then: [{ call: [out.errors.push, "ldap: give 'user_dn' or 'search_base' + 'search_filter'"] }]
             # saml
             - decl: [sml, ref<yaml_node>, { call: [yaml.get, node, "saml"] }]
             - if:
@@ -334,7 +334,7 @@
                       then: [{ set: [out.config.saml.idp_cert_file, "${<.root}/${cert_at}"] }]
                   - if:
                       condition: { '||': [{ eq: [out.config.saml.idp_sso_url.len, 0] }, { '||': [{ eq: [out.config.saml.idp_cert_file.len, 0] }, { '||': [{ eq: [out.config.saml.sp_entity_id.len, 0] }, { eq: [out.config.saml.acs_url.len, 0] }] }] }] }
-                      then: [{ call: [out.errors.push, "saml: idp_sso_url, idp_cert_file, sp_entity_id und acs_url sind Pflicht"] }]
+                      then: [{ call: [out.errors.push, "saml: idp_sso_url, idp_cert_file, sp_entity_id and acs_url are required"] }]
 
       - def:
           name: read_catalog
@@ -405,7 +405,7 @@
             - if:
                 condition: { eq: [{ call: [io.is_dir, abs] }, false] }
                 then:
-                  - call: [out.errors.push, "from_dir: Verzeichnis fehlt: ${rel}"]
+                  - call: [out.errors.push, "from_dir: directory missing: ${rel}"]
                   - return: []
             - decl: [names, list<string>]
             - decl: [entries, list<path>, { call: [io.list_dir, abs] }]
@@ -445,7 +445,7 @@
           body:
             - if:
                 condition: { eq: [ent.name.len, 0] }
-                then: [{ call: [out.errors.push, "job ohne name"] }, { return: [] }]
+                then: [{ call: [out.errors.push, "job without name"] }, { return: [] }]
             - decl: [dup, i32, 0]
             - while:
                 condition: { lt: [dup, out.jobs.len] }
@@ -454,11 +454,11 @@
                   - set: [dup, { +: [dup, 1] }]
                   - if:
                       condition: { eq: [other.name, ent.name] }
-                      then: [{ call: [out.errors.push, "job '${ent.name}' doppelt im Katalog"] }, { return: [] }]
+                      then: [{ call: [out.errors.push, "job '${ent.name}' twice in the catalog"] }, { return: [] }]
             - decl: [src_at, string, "${<.root}/${ent.source_file}"]
             - if:
                 condition: { '||': [{ eq: [ent.source_file.len, 0] }, { eq: [{ call: [io.is_file, src_at] }, false] }] }
-                then: [{ call: [out.errors.push, "job '${ent.name}': Quelle fehlt (${ent.source_file})"] }, { return: [] }]
+                then: [{ call: [out.errors.push, "job '${ent.name}': source missing (${ent.source_file})"] }, { return: [] }]
             - decl: [src, string, { call: [io.read_file, src_at] }]
             - if:
                 condition: { eq: [ent.project.len, 0] }
@@ -567,7 +567,7 @@
                   - set: [dup, { +: [dup, 1] }]
                   - if:
                       condition: { eq: [other.name, ent.name] }
-                      then: [{ call: [out.errors.push, "job '${ent.name}' doppelt im Katalog"] }, { return: [] }]
+                      then: [{ call: [out.errors.push, "job '${ent.name}' twice in the catalog"] }, { return: [] }]
             - set: [ent.job_id, "cat-${ent.name}"]
             - set: [ent.origin, "catalog"]
             - call: [out.jobs.push, ent]
@@ -610,7 +610,7 @@
             - if:
                 condition: { eq: [takes.len, 0] }
                 then:
-                  - call: [out.errors.push, "secret ${name}: kind '${one.kind}' is unknown — there are token, user_password, file, ssh_key, tls_client"]
+                  - call: [out.errors.push, "secret ${name}: kind '${one.kind}' is unknown - there are token, user_password, file, ssh_key, tls_client"]
                   - return: null
             - decl: [fields, list<string>, ["user", "passphrase", "cert", "ca", "known_hosts"]]
             - decl: [fix, i32, 0]

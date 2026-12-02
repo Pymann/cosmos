@@ -84,10 +84,10 @@
                   - call: [names.push, sec.name]
             - if:
                 condition: { '&&': [{ gt: [want.webhook_secret.len, 0] }, { eq: [{ call: [names.contains, want.webhook_secret] }, 0] }] }
-                then: [{ call: [plan.errors.push, "git.webhook_secret: Geheimnis '${want.webhook_secret}' ist nicht unter secrets: erklaert"] }]
+                then: [{ call: [plan.errors.push, "git.webhook_secret: secret '${want.webhook_secret}' is not declared under secrets:"] }]
             - if:
                 condition: { '&&': [{ gt: [want.token.len, 0] }, { eq: [{ call: [names.contains, want.token] }, 0] }] }
-                then: [{ call: [plan.errors.push, "git.token: Geheimnis '${want.token}' ist nicht unter secrets: erklaert"] }]
+                then: [{ call: [plan.errors.push, "git.token: secret '${want.token}' is not declared under secrets:"] }]
 
       - def:
           name: apply

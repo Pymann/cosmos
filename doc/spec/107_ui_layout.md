@@ -755,3 +755,6 @@ with aiml's vocab feature.
   they are shown, never where they are compared.
 - **F107-75: Only characters 32-255.**  The font draws Latin-1; German umlauts are fine,
   typographic quotes, dashes, ellipses and arrows are not.  Texts use `'`, `-`, `...`.
+- **F107-76: Server, agent and runtime speak English.**  Their messages and logs are English
+  and are not translated: a server message shown in the GUI (e.g. "Not started: {1}") keeps
+  its English reason inside the German frame.  Specs and code comments follow gradually.

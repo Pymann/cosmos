@@ -108,7 +108,7 @@
                 - if:
                     condition: { eq: [{ call: [<.casc.allows, eml, grp, lvl, g_current_method] }, 0] }
                     then:
-                      - call: [log.warn, "[rollen] ${eml}: '${g_current_method}' gehoert zu keiner seiner Rollen — abgelehnt"]
+                      - call: [log.warn, "[roles] ${eml}: '${g_current_method}' belongs to none of their roles - refused"]
                       - return: ""
                 - return: eml
 
@@ -142,9 +142,9 @@
               return: { type: string, lifetime: producer }
               body:
                 - decl: [eml, string, { call: [<.email_for_token, token] }]
-                - if: { condition: { eq: [eml.len, 0] }, then: [{ return: "nicht angemeldet" }] }
+                - if: { condition: { eq: [eml.len, 0] }, then: [{ return: "not signed in" }] }
                 - decl: [lvl, i32, { call: [<.clearance_for_email, eml] }]
-                - if: { condition: { neq: [lvl, 1] }, then: [{ return: "Freigabe 1 (Admin) noetig — diese Sitzung hat ${lvl}" }] }
+                - if: { condition: { neq: [lvl, 1] }, then: [{ return: "level 1 (admin) needed - this session has ${lvl}" }] }
                 - return: ""
 
       - class: ConnRegistry
@@ -401,7 +401,7 @@
       - if:
           condition: { eq: [tok_num, 0] }
           then:
-            - call: [log.warn, "[server_state] kein Agent-Token vorhanden — im Web-UI erzeugen (§AP1.9), bis dahin wird jede Agent-Registrierung abgelehnt"]
+            - call: [log.warn, "[server_state] no agent token yet - create one in the web UI (§AP1.9); until then every agent registration is refused"]
           else:
             - call: [log.info, "[server_state] ${tok_num} agent enrollment token(s)"]
       - call: [log.info, "[server_state] runtime bereit (auth, cluster, agents, runs, tokens, cas, actions) db=${db_dir}"]

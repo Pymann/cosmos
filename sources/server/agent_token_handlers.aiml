@@ -78,6 +78,6 @@
                       - call: [session.reply_rpc, rpc, "set_result", 0, ack]
                       - return: []
                 - set: [ack.accepted, { call: [<.tokens.revoke, req.token_id] }]
-                - if: { condition: { eq: [ack.accepted, 0] }, then: [{ set: [ack.reason, "unbekanntes Token"] }] }
+                - if: { condition: { eq: [ack.accepted, 0] }, then: [{ set: [ack.reason, "unknown token"] }] }
                 - call: [session.reply_rpc, rpc, "set_result", 0, ack]
                 - call: [log.info, "[agent_token] revoke ${req.token_id} ok=${ack.accepted}"]

@@ -43,14 +43,14 @@
           static_off: ["str_cmp"]
           body:
             - decl: [dit, iterator<string>, { call: [<.job_defs.iter] }]
-            - call: [log.info, "── Jobs ──"]
+            - call: [log.info, "-- Jobs --"]
             - while:
                 condition: { gt: [{ call: [dit.has_next] }, 0] }
                 body:
                   - decl: [dkey, string, { call: [dit.next] }]
                   - decl: [jdef, JobDef, { call: [<.job_defs.get_copy, dkey] }]
-                  - call: [log.info, "  ${jdef.job_id}  naechste Nummer ${jdef.next_build}  letzter Stand '${jdef.last_status}'  ${jdef.runs_failed}/${jdef.runs_total} gescheitert"]
-            - call: [log.info, "── Laeufe ──"]
+                  - call: [log.info, "  ${jdef.job_id}  next number ${jdef.next_build}  last state '${jdef.last_status}'  ${jdef.runs_failed}/${jdef.runs_total} failed"]
+            - call: [log.info, "-- Runs --"]
             - decl: [rit, iterator<string>, { call: [<.pipelines.iter] }]
             - while:
                 condition: { gt: [{ call: [rit.has_next] }, 0] }
@@ -65,7 +65,7 @@
                         - decl: [stg, PipelineStage, { at: [prun.stages, six] }]
                         - if: { condition: { neq: [stg.status, "done"] }, then: [{ set: [open_n, { +: [open_n, 1] }] }] }
                         - set: [six, { +: [six, 1] }]
-                  - call: [log.info, "  ${prun.run_id}  Zustand '${prun.status}'  ${prun.stages.len} Stufen, davon ${open_n} offen"]
+                  - call: [log.info, "  ${prun.run_id}  state '${prun.status}'  ${prun.stages.len} stages, ${open_n} of them open"]
 
       - def:
           name: drop_node
@@ -120,18 +120,18 @@
                   - if: { condition: { ge: [{ call: [jdef.source.index_of, "\n    stages:"] }, 0] }, then: [{ set: [has_old, 1] }] }
                   - if:
                       condition: { eq: [has_old, 0] }
-                      then: [{ call: [log.info, "  ${jkey}: schon heutige Form — unberuehrt"] }]
+                      then: [{ call: [log.info, "  ${jkey}: already the current form - untouched"] }]
                       else:
                         - decl: [is_demo, i32, 0]
                         - if: { condition: { ge: [{ call: [jdef.source.index_of, "name: demo_build"] }, 0] }, then: [{ set: [is_demo, 1] }] }
                         - if:
                             condition: { eq: [is_demo, 0] }
-                            then: [{ call: [log.warn, "  ${jkey}: ALTE Form, aber eigener Inhalt — bitte von Hand umstellen (siehe doc/spec/106 §106.3a)"] }]
+                            then: [{ call: [log.warn, "  ${jkey}: OLD form, but own content - please convert by hand (see doc/spec/106 §106.3a)"] }]
                             else:
                               - set: [jdef.source, fresh]
                               - call: [<.job_defs.set, jkey, jdef]
                               - set: [done_n, { +: [done_n, 1] }]
-                              - call: [log.info, "  ${jkey}: Beispiel auf heutige Form gebracht"]
+                              - call: [log.info, "  ${jkey}: example brought to the current form"]
             - return: done_n
 
       # clear_reg_throttle: die Register-Bremse zuruecksetzen.  AUSDRUECKLICH
@@ -157,7 +157,7 @@
                   - decl: [one, string, { at: [keys, kix] }]
                   - set: [kix, { +: [kix, 1] }]
                   - call: [<.reg_throttle.delete, one]
-                  - call: [log.info, "  Register-Bremse geloescht fuer ${one}"]
+                  - call: [log.info, "  register throttle cleared for ${one}"]
                   - set: [gone, { +: [gone, 1] }]
             - return: gone
 
@@ -188,7 +188,7 @@
                       condition: { eq: [urun.run_id.len, 0] }
                       then:
                         - call: [<.pipelines.delete, ukey]
-                        - call: [log.info, "  unlesbarer Lauf entfernt: ${ukey}"]
+                        - call: [log.info, "  unreadable run removed: ${ukey}"]
                         - set: [gone, { +: [gone, 1] }]
             - return: gone
 
@@ -206,11 +206,11 @@
                 body:
                   - decl: [skey, string, { call: [sit.next] }]
                   - decl: [sdef, JobDef, { call: [<.job_defs.get_copy, skey] }]
-                  - decl: [mark, string, "neue Form"]
-                  - if: { condition: { ge: [{ call: [sdef.source.index_of, "stages:"] }, 0] }, then: [{ set: [mark, "ALT: stages:"] }] }
-                  - if: { condition: { ge: [{ call: [sdef.source.index_of, "timeout_s:"] }, 0] }, then: [{ set: [mark, "ALT: timeout_s:"] }] }
-                  - if: { condition: { ge: [{ call: [sdef.source.index_of, "label:"] }, 0] }, then: [{ set: [mark, "ALT: label:"] }] }
-                  - call: [log.info, "── ${sdef.job_id} (${mark}) ──"]
+                  - decl: [mark, string, "new form"]
+                  - if: { condition: { ge: [{ call: [sdef.source.index_of, "stages:"] }, 0] }, then: [{ set: [mark, "OLD: stages:"] }] }
+                  - if: { condition: { ge: [{ call: [sdef.source.index_of, "timeout_s:"] }, 0] }, then: [{ set: [mark, "OLD: timeout_s:"] }] }
+                  - if: { condition: { ge: [{ call: [sdef.source.index_of, "label:"] }, 0] }, then: [{ set: [mark, "OLD: label:"] }] }
+                  - call: [log.info, "-- ${sdef.job_id} (${mark}) --"]
                   - call: [log.info, sdef.source]
 
       # drop_prefix: Jobs UND ihre Laeufe, deren Kennung mit `pre` beginnt.
@@ -227,7 +227,7 @@
           args: [[pre, string]]
           return: i32
           body:
-            - if: { condition: { lt: [pre.len, 3] }, then: [{ call: [log.error, "Praefix zu kurz — das loescht zu viel"] }, { return: 0 }] }
+            - if: { condition: { lt: [pre.len, 3] }, then: [{ call: [log.error, "prefix too short - that deletes too much"] }, { return: 0 }] }
             - decl: [gone, i32, 0]
             - decl: [defs, list<string>]
             - decl: [dit, iterator<string>, { call: [<.job_defs.iter] }]
@@ -284,7 +284,7 @@
                 body:
                   - decl: [rkey, string, { at: [runs, rix] }]
                   - call: [<.pipelines.delete, rkey]
-                  - call: [log.info, "  Lauf entfernt: ${rkey}"]
+                  - call: [log.info, "  run removed: ${rkey}"]
                   - set: [gone, { +: [gone, 1] }]
                   - set: [rix, { +: [rix, 1] }]
             - decl: [defs, list<string>]

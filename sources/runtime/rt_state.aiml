@@ -43,10 +43,10 @@
             - set: [out.holds, 0]
             - if:
                 condition: { gt: [<.here.ident.len, 0] }
-                then: [{ set: [out.field, "id"] }, { set: [out.detail, "Kennung '${<.here.ident}' ist schon belegt (${<.here.status})"] }, { return: out }]
+                then: [{ set: [out.field, "id"] }, { set: [out.detail, "id '${<.here.ident}' is already taken (${<.here.status})"] }, { return: out }]
             - if:
                 condition: { eq: [con_id.len, 0] }
-                then: [{ set: [out.field, "id"] }, { set: [out.detail, "leere Kennung"] }, { return: out }]
+                then: [{ set: [out.field, "id"] }, { set: [out.detail, "empty id"] }, { return: out }]
             - set: [<.here.ociVersion, "1.0.2"]
             - set: [<.here.ident, con_id]
             - set: [<.here.bundle, bundle_at]
@@ -88,7 +88,7 @@
                 condition: { '&&': [{ neq: [<.here.status, "running"] }, { neq: [<.here.status, "created"] }] }
                 then:
                   - set: [out.field, "status"]
-                  - set: [out.detail, "'${<.here.status}' kann nicht enden"]
+                  - set: [out.detail, "'${<.here.status}' cannot end"]
                   - return: out
             - set: [<.here.status, "stopped"]
             - set: [<.here.pid, 0]
@@ -110,7 +110,7 @@
                 condition: { neq: [<.here.status, from] }
                 then:
                   - set: [out.field, "status"]
-                  - set: [out.detail, "'${want}' verlangt '${from}', ist aber '${<.here.status}'"]
+                  - set: [out.detail, "'${want}' requires '${from}', but is '${<.here.status}'"]
                   - return: out
             - set: [<.here.status, want]
             - set: [<.here.pid, pid]
@@ -130,10 +130,10 @@
             - set: [out.holds, 0]
             - if:
                 condition: { eq: [<.here.status, "running"] }
-                then: [{ set: [out.field, "status"] }, { set: [out.detail, "läuft noch (pid ${<.here.pid})"] }, { return: out }]
+                then: [{ set: [out.field, "status"] }, { set: [out.detail, "still running (pid ${<.here.pid})"] }, { return: out }]
             - if:
                 condition: { eq: [<.here.ident.len, 0] }
-                then: [{ set: [out.field, "id"] }, { set: [out.detail, "nichts zu löschen"] }, { return: out }]
+                then: [{ set: [out.field, "id"] }, { set: [out.detail, "nothing to delete"] }, { return: out }]
             - set: [out.holds, 1]
             - return: out
 

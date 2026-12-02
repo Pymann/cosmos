@@ -227,6 +227,7 @@
   "Start": ["Start", "Starten"],
   "state": ["state", "zustand"],
   "step": ["step", "schritt"],
+  "stop here": ["stop here", "hier anhalten"],
   "store": ["store", "speicher"],
   "succeeded": ["succeeded", "erfolgreich"],
   "sudo password (empty = as SSH)": ["sudo password (empty = as SSH)", "sudo-Passwort (leer = wie SSH)"],

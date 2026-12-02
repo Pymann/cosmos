@@ -34,7 +34,7 @@
                 then:
                   - call: [<.sess.update]
                   - if: { condition: { gt: [{ call: [<.sess.is_connected] }, 0] }, then: [{ return: 1 }] }
-                  - call: [log.warn, "[api] Verbindung zu ${<.url} verloren — neu verbinden"]
+                  - call: [log.warn, "[api] connection to ${<.url} lost - reconnecting"]
                   - call: [<.sess.close]
                   - set: [<.linked, 0]
             - set: [<.sess, { call: [mirror.connect_timeout, <.url, 4000] }]
@@ -42,5 +42,5 @@
             - call: [time.sleep_ms, 50]
             - call: [<.sess.update]
             - set: [<.linked, 1]
-            - call: [log.info, "[api] verbunden mit ${<.url}"]
+            - call: [log.info, "[api] connected to ${<.url}"]
             - return: 1

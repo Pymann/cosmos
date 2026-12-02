@@ -112,7 +112,7 @@
             - decl: [handle, file_handle, { call: [io.open, where, "w"] }]
             - if:
                 condition: { eq: [handle, null] }
-                then: [{ call: [log.warn, "[rt] ${leaf} nicht schreibbar (${where})"] }, { return: 0 }]
+                then: [{ call: [log.warn, "[rt] ${leaf} not writable (${where})"] }, { return: 0 }]
             - call: [io.write, handle, value]
             - call: [io.close, handle]
             - return: 1
@@ -125,9 +125,9 @@
           args: [[leaf, string]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { eq: [<.mine.len, 0] }, then: [{ return: "—" }] }
+            - if: { condition: { eq: [<.mine.len, 0] }, then: [{ return: "-" }] }
             - decl: [raw, string, { call: [io.read_file, "${<.mine}/${leaf}"] }]
-            - if: { condition: { eq: [raw.len, 0] }, then: [{ return: "—" }] }
+            - if: { condition: { eq: [raw.len, 0] }, then: [{ return: "-" }] }
             - return: { call: [raw.trim] }
 
       # event_count: eine Zahl aus `memory.events`.  Das ist das EIGENTLICHE

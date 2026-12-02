@@ -78,7 +78,7 @@
                           condition: { neq: [{ call: [conn.start_tls] }, 1] }
                           then:
                             - decl: [tls_err, string, { call: [conn.error] }]
-                            - set: [out.message, "LDAP: StartTLS gescheitert: ${tls_err}"]
+                            - set: [out.message, "LDAP: StartTLS failed: ${tls_err}"]
                             - call: [conn.close]
                             - return: out
                 - decl: [user_dn, string, ""]
@@ -121,7 +121,7 @@
                           then:
                             - decl: [bind_err, string, { call: [conn.error] }]
                             - call: [log.error, "[ldap] ${cfg.ldap.url}: ${bind_err}"]
-                            - set: [out.message, "LDAP nicht erreichbar"]
+                            - set: [out.message, "LDAP not reachable"]
                       - call: [conn.close]
                       - return: out
                 - decl: [mail_attr, string, cfg.ldap.mail_attr]
@@ -140,7 +140,7 @@
                     condition: { eq: [out.success, 1] }
                     then:
                       - call: [<.api_tokens.set_groups, eml, "ldap", groups]
-                      - call: [log.info, "[ldap] ${login} → ${eml}, ${groups.len} Gruppe(n)"]
+                      - call: [log.info, "[ldap] ${login} -> ${eml}, ${groups.len} group(s)"]
                 - return: out
 
           - def:
@@ -153,7 +153,7 @@
                 - decl: [cfg, CascConfig, { call: [<.casc.current] }]
                 - if:
                     condition: { eq: [cfg.saml.idp_sso_url.len, 0] }
-                    then: [{ set: [out.message, "SAML ist nicht erklaert (config.saml)"] }, { return: out }]
+                    then: [{ set: [out.message, "SAML is not declared (config.saml)"] }, { return: out }]
                 - set: [out.request_id, { call: [saml.new_request_id] }]
                 - set: [out.url, { call: [saml.authn_request_url, cfg.saml.idp_sso_url, cfg.saml.sp_entity_id, cfg.saml.acs_url, out.request_id, relay_state] }]
                 - call: [<.saml_remember, out.request_id]
@@ -172,10 +172,10 @@
                 - decl: [cfg, CascConfig, { call: [<.casc.current] }]
                 - if:
                     condition: { eq: [cfg.saml.idp_sso_url.len, 0] }
-                    then: [{ set: [out.message, "SAML ist nicht erklaert (config.saml)"] }, { return: out }]
+                    then: [{ set: [out.message, "SAML is not declared (config.saml)"] }, { return: out }]
                 - if:
                     condition: { eq: [{ call: [io.is_file, cfg.saml.idp_cert_file] }, false] }
-                    then: [{ set: [out.message, "SAML: IdP-Zertifikat fehlt (${cfg.saml.idp_cert_file})"] }, { return: out }]
+                    then: [{ set: [out.message, "SAML: IdP certificate missing (${cfg.saml.idp_cert_file})"] }, { return: out }]
                 - decl: [cert, string, { call: [io.read_file, cfg.saml.idp_cert_file] }]
                 # "" als erwartete Kennung: der Baustein meldet InResponseTo, und
                 # HIER wird entschieden — nur eine offene Kennung zaehlt, einmal.
@@ -192,8 +192,8 @@
                 - if:
                     condition: { eq: [{ call: [<.saml_consume, rid] }, 0] }
                     then:
-                      - call: [log.warn, "[saml] Antwort auf unbekannte oder verbrauchte Anfrage '${rid}' — abgewiesen"]
-                      - set: [out.message, "SAML: Antwort gehoert zu keiner offenen Anmeldung"]
+                      - call: [log.warn, "[saml] answer to an unknown or used request '${rid}' - rejected"]
+                      - set: [out.message, "SAML: response belongs to no open login"]
                       - return: out
                 - if:
                     condition: { gt: [cfg.saml.idp_entity_id.len, 0] }
@@ -201,7 +201,7 @@
                       - decl: [issuer, string, { call: [res.get, "issuer"] }]
                       - if:
                           condition: { neq: [issuer, cfg.saml.idp_entity_id] }
-                          then: [{ set: [out.message, "SAML: fremder Aussteller '${issuer}'"] }, { return: out }]
+                          then: [{ set: [out.message, "SAML: foreign issuer '${issuer}'"] }, { return: out }]
                 - decl: [eml, string, { call: [res.get, "name_id"] }]
                 - if:
                     condition: { gt: [cfg.saml.email_attr.len, 0] }
@@ -231,7 +231,7 @@
                     condition: { eq: [out.success, 1] }
                     then:
                       - call: [<.api_tokens.set_groups, eml, "saml", groups]
-                      - call: [log.info, "[saml] ${eml} angemeldet, ${groups.len} Gruppe(n)"]
+                      - call: [log.info, "[saml] ${eml} signed in, ${groups.len} group(s)"]
                 - return: out
 
       - instance: saml_begin

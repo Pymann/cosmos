@@ -35,7 +35,7 @@
           return: { type: string, lifetime: producer }
           body:
             - decl: [idx_raw, string, { call: [io.read_file, "${image}/index.json"] }]
-            - if: { condition: { eq: [idx_raw.len, 0] }, then: [{ return: "${image}/index.json fehlt — kein Image-Layout" }] }
+            - if: { condition: { eq: [idx_raw.len, 0] }, then: [{ return: "${image}/index.json missing - not an image layout" }] }
             - decl: [idx, OciIndex, { call: [sys.deserialize, idx_raw, "OciIndex"] }]
             - decl: [pick, OciRef]
             - decl: [found, i32, 0]
@@ -48,14 +48,14 @@
                   - if:
                       condition: { '||': [{ eq: [arch.len, 0] }, { eq: [cand.platform.architecture, arch] }] }
                       then: [{ set: [pick, cand] }, { set: [found, 1] }]
-            - if: { condition: { eq: [found, 0] }, then: [{ return: "kein Manifest fuer '${arch}'" }] }
+            - if: { condition: { eq: [found, 0] }, then: [{ return: "no manifest for '${arch}'" }] }
             - decl: [mhex, string, { call: [<.hex_of, pick.digest] }]
             - decl: [man_raw, string, { call: [io.read_file, "${image}/blobs/sha256/${mhex}"] }]
-            - if: { condition: { eq: [man_raw.len, 0] }, then: [{ return: "Blob ${mhex} fehlt" }] }
+            - if: { condition: { eq: [man_raw.len, 0] }, then: [{ return: "blob ${mhex} missing" }] }
             - decl: [man, OciManifest, { call: [sys.deserialize, man_raw, "OciManifest"] }]
             - decl: [chex, string, { call: [<.hex_of, man.config.digest] }]
             - decl: [cfg_raw, string, { call: [io.read_file, "${image}/blobs/sha256/${chex}"] }]
-            - if: { condition: { eq: [cfg_raw.len, 0] }, then: [{ return: "Konfiguration ${chex} fehlt" }] }
+            - if: { condition: { eq: [cfg_raw.len, 0] }, then: [{ return: "config ${chex} missing" }] }
             - decl: [icfg, OciImgCfg, { call: [sys.deserialize, cfg_raw, "OciImgCfg"] }]
             - set: [out, icfg]
             - return: ""

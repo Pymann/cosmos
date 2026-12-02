@@ -61,7 +61,7 @@
                           then:
                             - call: [<.catalog_change, plan, "add", "job ${ent.name}", "${ent.source_file}, Projekt '${ent.project}'"]
                           else:
-                            - if: { condition: { neq: [job.source, src] }, then: [{ call: [<.catalog_change, plan, "change", "job ${ent.name}", "Quelle (${ent.source_file})"] }] }
+                            - if: { condition: { neq: [job.source, src] }, then: [{ call: [<.catalog_change, plan, "change", "job ${ent.name}", "source (${ent.source_file})"] }] }
                             - if: { condition: { neq: [job.enabled, ent.enabled] }, then: [{ call: [<.catalog_change, plan, "change", "job ${ent.name}", "enabled ${job.enabled} -> ${ent.enabled}"] }] }
                             - if: { condition: { neq: [job.interval_s, ent.interval_s] }, then: [{ call: [<.catalog_change, plan, "change", "job ${ent.name}", "interval_s ${job.interval_s} -> ${ent.interval_s}"] }] }
                             - decl: [meta, CatalogEntry, { call: [<.entry_of, ent.job_id] }]
@@ -84,7 +84,7 @@
                           condition: { '&&': [{ eq: [old.origin, "catalog"] }, { eq: [{ call: [declared.contains, old.job_id] }, 0] }] }
                           then:
                             - decl: [ojob, JobDef, { call: [<.cluster.job_of, old.job_id] }]
-                            - if: { condition: { neq: [ojob.enabled, 0] }, then: [{ call: [<.catalog_change, plan, "disable", "job ${old.name}", "nicht mehr im Katalog — abgeschaltet, Geschichte bleibt"] }] }
+                            - if: { condition: { neq: [ojob.enabled, 0] }, then: [{ call: [<.catalog_change, plan, "disable", "job ${old.name}", "no longer in the catalog - switched off, history stays"] }] }
 
           # set_git_params: the job's parameters with its git_* rows replaced by `rows`
           # (F114-11); the job's own parameters stay.
@@ -216,7 +216,7 @@
                       - if:
                           condition: { eq: [saved, 0] }
                           then:
-                            - call: [out.errors.push, "job ${ent.name}: speichern scheiterte — Abbruch (F100-5)"]
+                            - call: [out.errors.push, "job ${ent.name}: saving failed - aborting (F100-5)"]
                             - set: [out.success, 0]
                             - return: out
                       - call: [<.set_entry, ent]
@@ -251,7 +251,7 @@
                                 then:
                                   - set: [ojob.enabled, 0]
                                   - call: [<.cluster.save_job, ojob]
-                - call: [log.info, "[casc] angewandt: ${out.changes.len} Aenderung(en)"]
+                - call: [log.info, "[casc] applied: ${out.changes.len} change(s)"]
                 - return: out
 
       # ── start_job_now: einen Job sofort starten (Kampagnen, doc/spec/111 §111.6).
@@ -286,7 +286,7 @@
                 - decl: [job, JobDef, { call: [<.job_of, job_id] }]
                 - if:
                     condition: { eq: [job.job_id.len, 0] }
-                    then: [{ call: [log.warn, "[start] ${job_id}: unbekannter Job (${reason})"] }, { return: "" }]
+                    then: [{ call: [log.warn, "[start] ${job_id}: unknown job (${reason})"] }, { return: "" }]
                 - if:
                     condition: { eq: [job.enabled, 0] }
                     then: [{ call: [log.warn, "[start] ${job.name}: abgeschaltet (${reason})"] }, { return: "" }]
@@ -313,7 +313,7 @@
                 - decl: [chk, SubmitCheck, { call: [<.submitter.check, source, chk_prm] }]
                 - if:
                     condition: { eq: [chk.accepted, 0] }
-                    then: [{ call: [log.warn, "[start] ${job.name}: Quelle abgelehnt: ${chk.message} (${reason})"] }, { return: "" }]
+                    then: [{ call: [log.warn, "[start] ${job.name}: source refused: ${chk.message} (${reason})"] }, { return: "" }]
                 - decl: [build, i32, { call: [<.take_build_number, job_id] }]
                 - decl: [run_id, string, "${job_id}-${build}"]
                 - decl: [run_prm, string, { call: [<.submitter.prm_bundle, bag, run_id] }]
@@ -322,7 +322,7 @@
                 - decl: [run, PipelineRun, { call: [<.submitter.expand, source, run_id, run_prm] }]
                 - if:
                     condition: { eq: [run.run_id.len, 0] }
-                    then: [{ call: [log.error, "[start] ${job.name} #${build}: Ausfaltung scheiterte (${reason})"] }, { return: "" }]
+                    then: [{ call: [log.error, "[start] ${job.name} #${build}: expansion failed (${reason})"] }, { return: "" }]
                 - set: [run.job_id, job_id]
                 - set: [run.build_number, build]
                 - set: [run.pipeline_name, job.name]
@@ -331,5 +331,5 @@
                 - call: [<.add_pipeline, run]
                 - call: [<.set_base, run_id, { call: [<.submitter.base_in, source, run_prm] }]
                 - call: [<.submitter.declare_in, source, run_prm, run_id, <.keys, <.secrets]
-                - call: [log.info, "[start] ${job.name} #${build} als ${run_id} (${reason})"]
+                - call: [log.info, "[start] ${job.name} #${build} as ${run_id} (${reason})"]
                 - return: run_id

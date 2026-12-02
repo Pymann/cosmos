@@ -55,7 +55,7 @@
                 - if:
                     condition: { neq: [own, 1] }
                     then:
-                      - set: [out.message, "Die Konsole ist derzeit nur fuer Admin-Konten (Freigabe 1); diese Sitzung hat ${own}."]
+                      - set: [out.message, "The console is currently for admin accounts only (level 1); this session has ${own}."]
                       - call: [session.reply_rpc, rpc, "set_result", 0, out]
                       - return: []
 
@@ -71,7 +71,7 @@
                           condition: { eq: [pres.finished, 0] }
                           then:
                             - set: [pres.success, 1]
-                            - set: [pres.message, "laeuft"]
+                            - set: [pres.message, "running"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, pres]
                       - return: []
 
@@ -96,7 +96,7 @@
                 - if:
                     condition: { eq: [started, 0] }
                     then:
-                      - set: [out.message, "Es laeuft bereits ein Skript — bitte warten."]
+                      - set: [out.message, "A script is already running - please wait."]
                       - call: [session.reply_rpc, rpc, "set_result", 0, out]
                       - return: []
                 - decl: [worker, thread_handle, { spawn: [console_worker_main, <.console] }]

@@ -35,7 +35,7 @@
                 - if:
                     condition: { eq: [pid.len, 0] }
                     then:
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 # Stufe 1: Struktur (F96-29).
@@ -45,7 +45,7 @@
                 - if:
                     condition: { eq: [chk.accepted, 0] }
                     then:
-                      - call: [log.info, "[run_pipeline] abgelehnt: ${chk.message}"]
+                      - call: [log.info, "[run_pipeline] refused: ${chk.message}"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 # Kennung aus der Uhr: ein Lauf je Millisekunde genuegt, und sie
@@ -56,7 +56,7 @@
                 - if:
                     condition: { eq: [run.run_id.len, 0] }
                     then:
-                      - set: [res.message, "Ausfaltung fehlgeschlagen"]
+                      - set: [res.message, "expansion failed"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - call: [<.cluster.add_pipeline, run]
@@ -68,6 +68,6 @@
                 - call: [<.submitter.declare_in, req.source, "", run_id, <.cluster.keys, <.cluster.secrets]
                 - set: [res.accepted, 1]
                 - set: [res.run_id, run_id]
-                - set: [res.message, "${chk.lane_count} Lanes, ${run.stages.len} Eintraege — angelegt als ${run_id}"]
-                - call: [log.info, "[run_pipeline] ${run_id} von pid=${pid}: ${chk.lane_count} Lanes"]
+                - set: [res.message, "${chk.lane_count} lanes, ${run.stages.len} entries - created as ${run_id}"]
+                - call: [log.info, "[run_pipeline] ${run_id} by pid=${pid}: ${chk.lane_count} lanes"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]

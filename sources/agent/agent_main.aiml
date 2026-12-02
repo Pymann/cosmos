@@ -22,7 +22,7 @@
       - if:
           condition: { gt: [cfg.agent_token.len, 0] }
           then:
-            - call: [log.warn, "[agent] Token aus der Kommandozeile — in der Prozessliste sichtbar; --agent-token-file oder COSMOS_AGENT_TOKEN ist sicherer"]
+            - call: [log.warn, "[agent] token from the command line - visible in the process list; --agent-token-file or COSMOS_AGENT_TOKEN is safer"]
             - return: cfg.agent_token
       - if:
           condition: { gt: [cfg.agent_token_file.len, 0] }
@@ -30,10 +30,10 @@
             - if:
                 condition: { eq: [{ call: [io.is_file, cfg.agent_token_file] }, false] }
                 then:
-                  - call: [log.error, "[agent] Token-Datei nicht gefunden: ${cfg.agent_token_file}"]
+                  - call: [log.error, "[agent] token file not found: ${cfg.agent_token_file}"]
                   - return: ""
             - decl: [src, file_handle, { call: [io.open, cfg.agent_token_file, "r"] }]
-            - if: { condition: { eq: [src, null] }, then: [{ call: [log.error, "[agent] Token-Datei nicht lesbar: ${cfg.agent_token_file}"] }, { return: "" }] }
+            - if: { condition: { eq: [src, null] }, then: [{ call: [log.error, "[agent] token file not readable: ${cfg.agent_token_file}"] }, { return: "" }] }
             - decl: [raw, string, { call: [io.read_all, src] }]
             - call: [io.close, src]
             - return: { call: [raw.trim] }
@@ -60,7 +60,7 @@
             - if:
                 condition: { eq: [fehlt.len, 0] }
                 then: [{ return: 0 }]
-            - call: [io.write, io.stderr, "Umgebung unvollstaendig —${fehlt}  (requires:, aiml spec/62 §18.2)\n"]
+            - call: [io.write, io.stderr, "environment incomplete -${fehlt}  (requires:, aiml spec/62 §18.2)\n"]
             - return: 127
       # Selbsttest zuerst: braucht weder Token noch Verbindung, und die
       # Einrichtung ruft genau das auf (doc/spec/94 Schritt 9).
@@ -76,9 +76,9 @@
                   # Einrichtung (doc/spec/94 Schritt 9).  log.* schreibt nach
                   # stderr — darueber gepruefte Marken sind unsichtbar.
                   - call: [io.write, io.stdout, "ISOLATION_OK\n"]
-                  - call: [log.info, "[agent] Isolation traegt: uid 0 innen, eigenes /tmp, Wurzel schreibgeschuetzt"]
+                  - call: [log.info, "[agent] isolation holds: uid 0 inside, own /tmp, root read-only"]
                   - return: 0
-            - call: [log.error, "[agent] Isolation traegt nicht bei: ${iso.step}"]
+            - call: [log.error, "[agent] isolation fails at: ${iso.step}"]
             - if: { condition: { gt: [iso.detail.len, 0] }, then: [{ call: [log.error, "[agent] ${iso.detail}"] }] }
             - return: 1
       - if:
@@ -88,7 +88,7 @@
             - if:
                 condition: { eq: [tok.len, 0] }
                 then:
-                  - call: [log.error, "[agent] kein Agent-Token — im Web-UI erzeugen (§AP1.9) und per --agent-token, --agent-token-file oder COSMOS_AGENT_TOKEN übergeben"]
+                  - call: [log.error, "[agent] no agent token - create one in the web UI (§AP1.9) and pass it with --agent-token, --agent-token-file or COSMOS_AGENT_TOKEN"]
             - decl: [exec, ptr<AgentExec>, { new: AgentExec }]
             - call: [exec.init, cfg, tok]
             - return: { call: [exec.run] }

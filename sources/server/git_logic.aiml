@@ -34,7 +34,7 @@
                 - if:
                     condition: { eq: [{ call: [<.verify, secret, req.body, req.signature] }, 0] }
                     then:
-                      - call: [log.warn, "[git] delivery ${req.delivery}: invalid signature — dropped"]
+                      - call: [log.warn, "[git] delivery ${req.delivery}: invalid signature - dropped"]
                       - set: [out.message, "invalid signature"]
                       - return: out
                 - set: [out.success, 1]
@@ -48,7 +48,7 @@
                 - if:
                     condition: { eq: [event.trigger.len, 0] }
                     then:
-                      - call: [log.info, "[git] ${req.delivery}: ${event.note} — nothing to run"]
+                      - call: [log.info, "[git] ${req.delivery}: ${event.note} - nothing to run"]
                       - set: [out.outcome, "ignored: ${event.note}"]
                       - return: out
                 # F114-7, F114-3: the jobs of this repository that take this trigger.
@@ -65,7 +65,7 @@
                 - if:
                     condition: { eq: [jobs.len, 0] }
                     then:
-                      - call: [log.info, "[git] ${req.delivery}: ${event.trigger} ${event.repo_key} ${event.ref} — no job takes it"]
+                      - call: [log.info, "[git] ${req.delivery}: ${event.trigger} ${event.repo_key} ${event.ref} - no job takes it"]
                       - set: [out.outcome, "ignored: no job for ${event.trigger} on ${event.repo_key}"]
                       - return: out
                 - decl: [token, string, { call: [<.casc.secret_value, cfg.token] }]
@@ -77,7 +77,7 @@
                       - set: [out.success, 0]
                       - set: [out.message, why]
                       - return: out
-                - call: [log.info, "[git] ${req.delivery}: ${event.trigger} ${event.repo_key} ${event.ref} @ ${event.sha} — fetching for ${jobs.len} job(s)"]
+                - call: [log.info, "[git] ${req.delivery}: ${event.trigger} ${event.repo_key} ${event.ref} @ ${event.sha} - fetching for ${jobs.len} job(s)"]
                 - set: [out.outcome, "fetching for ${jobs.len} job(s)"]
                 - return: out
 
@@ -112,7 +112,7 @@
                       - if:
                           condition: { '&&': [{ lt: [state, 0] }, { gt: [{ call: [time.now] }, { +: [item.started_ms, 360000] }] }] }
                           then:
-                            - call: [log.error, "[git] ${delivery}: ufo fetch ${item.event.url} did not end within 6 minutes — dropped"]
+                            - call: [log.error, "[git] ${delivery}: ufo fetch ${item.event.url} did not end within 6 minutes - dropped"]
                             - call: [<.finish_pending, delivery]
                 - call: [<.update_statuses]
 
@@ -136,7 +136,7 @@
                       - if:
                           condition: { neq: [{ at: [got, 0] }, "1"] }
                           then:
-                            - call: [log.info, "[git] ${job.name}: no ${src.path} at ${event.sha} — no run"]
+                            - call: [log.info, "[git] ${job.name}: no ${src.path} at ${event.sha} - no run"]
                           else:
                             - decl: [source, string, { at: [got, 1] }]
                             - decl: [rows, list<ParamRow>, { call: [git_param_rows, event.url, event.sha, event.ref, event.trigger, event.pr_num] }]
@@ -211,7 +211,7 @@
                 - decl: [token, string, { call: [<.casc.secret_value, cfg.token] }]
                 - if:
                     condition: { eq: [token.len, 0] }
-                    then: [{ call: [log.warn, "[git] ${origin.job_name}: no token (config.git.token) — no commit status"] }, { return: 0 }]
+                    then: [{ call: [log.warn, "[git] ${origin.job_name}: no token (config.git.token) - no commit status"] }, { return: 0 }]
                 - decl: [api, string, { call: [<.gitcfg.api_url] }]
                 - decl: [repo_path, string, { call: [owner_repo_of, origin.repo_key] }]
                 - decl: [target, url, { call: [http.parse_url, "${api}/repos/${repo_path}/statuses/${origin.sha}"] }]
@@ -228,7 +228,7 @@
                 - if:
                     condition: { '||': [{ lt: [code, 200] }, { ge: [code, 300] }] }
                     then: [{ call: [log.warn, "[git] ${origin.job_name} ${origin.sha}: status ${state} refused (HTTP ${code})"] }]
-                    else: [{ call: [log.info, "[git] ${origin.job_name} ${origin.sha}: ${state} — ${desc}"] }]
+                    else: [{ call: [log.info, "[git] ${origin.job_name} ${origin.sha}: ${state} - ${desc}"] }]
                 - return: code
 
       - instance: github_event

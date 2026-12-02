@@ -170,9 +170,9 @@
                               - decl: [boot_err, string, { call: [boot_plan.errors.get, eix] }]
                               - call: [log.error, "[casc] ${boot_req.path}: ${boot_err}"]
                               - set: [eix, { +: [eix, 1] }]
-                        - call: [log.error, "[casc] Erklaerung ${boot_req.path} fehlerhaft — cosmosd startet nicht"]
+                        - call: [log.error, "[casc] declaration ${boot_req.path} is faulty - cosmosd does not start"]
                         - return: []
-                  - call: [log.info, "[casc] ${boot_req.path} angewandt (${boot_plan.changes.len} Aenderung(en))"]
+                  - call: [log.info, "[casc] ${boot_req.path} applied (${boot_plan.changes.len} change(s))"]
             - decl: [sess, mirror_session]
             - decl: [with_tls, i32, 0]
             - if:
@@ -187,7 +187,7 @@
             - if:
                 condition: { eq: [sess, null] }
                 then:
-                  - call: [log.error, "[cosmos_daemon] listen auf ${<.bind_url} fehlgeschlagen — Port belegt? (läuft schon ein cosmosd?)"]
+                  - call: [log.error, "[cosmos_daemon] listen on ${<.bind_url} failed - port in use? (is a cosmosd already running?)"]
                   - return: []
             - if:
                 condition: { eq: [with_tls, 1] }
@@ -237,9 +237,9 @@
                   - if:
                       condition: { eq: [{ call: [<.spawner.ready] }, 0] }
                       then:
-                        - call: [log.warn, "[autoscale] Vorlage (${tmpl}) oder ${rtbin} fehlt — bleibt AUS"]
+                        - call: [log.warn, "[autoscale] template (${tmpl}) or ${rtbin} missing - stays OFF"]
                         - set: [<.autoscale, 0]
-                      else: [{ call: [log.info, "[autoscale] an, hoechstens ${<.max_containers} Container"] }]
+                      else: [{ call: [log.info, "[autoscale] on, at most ${<.max_containers} containers"] }]
 
             - decl: [disp, ptr<RpcDispatcher>, { new: RpcDispatcher }]
             - call: [<.install_handlers, disp]
@@ -336,7 +336,7 @@
                             condition: { '&&': [{ eq: [want.any, 1] }, { '&&': [{ eq: [have, 0] }, { lt: [{ call: [<.spawner.live_count] }, <.max_containers] }] }] }
                             then:
                               - set: [<.spawn_seq, { +: [<.spawn_seq, 1] }]
-                              - call: [log.info, "[autoscale] Arbeit wartet auf Abbild '${want.image}' — starte Container"]
+                              - call: [log.info, "[autoscale] work waits for image '${want.image}' - starting a container"]
                               # Die Vorgabe des Wirts einsetzen, wo die Stufe
                               # nichts verlangt (doc/spec/110 F110-91) — hier,
                               # wo beides bekannt ist.
@@ -392,7 +392,7 @@
                               - if:
                                   condition: { eq: [root_at.len, 0] }
                                   then:
-                                    - call: [log.error, "[push] ${ready.message}/${ready.from_stage}: Agent '${ready.agent}' ist kein Container dieses Wirts — nur den kann er schneiden"]
+                                    - call: [log.error, "[push] ${ready.message}/${ready.from_stage}: agent '${ready.agent}' is not a container of this host - only those can be cut"]
                                     - decl: [m_no, i32, { call: [g_runtime.cluster.push_mark, ready.message, ready.from_stage, "failed", ""] }]
                                   else:
                                     - decl: [started, i32, { call: [g_runtime.pusher.start, ready.message, ready.from_stage, ready.target, root_at] }]

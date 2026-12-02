@@ -190,7 +190,7 @@
           then:
             - decl: [unit, string, "steps"]
             - if: { condition: { eq: [magenta_steps, 1] }, then: [{ set: [unit, "step"] }] }
-            - set: [out, "${out} — version mismatch in ${magenta_steps} ${unit}"]
+            - set: [out, "${out} - version mismatch in ${magenta_steps} ${unit}"]
       - return: out
 
 - def:

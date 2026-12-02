@@ -171,13 +171,13 @@
             - if:
                 condition: { '&&': [{ gt: [client_ip.len, 0] }, { gt: [{ call: [<.ip_bans.has, client_ip] }, 0] }] }
                 then:
-                  - set: [out.message, "IP gesperrt (zu viele Versuche)"]
+                  - set: [out.message, "IP blocked (too many attempts)"]
                   - return: out
             - decl: [reg_now_ms, i64, { call: [time.now] }]
             - if:
                 condition: { '&&': [{ gt: [client_ip.len, 0] }, { gt: [{ call: [<.reg_block_remaining_ms, client_ip, reg_now_ms] }, 0] }] }
                 then:
-                  - set: [out.message, "zu viele Registrierungen — bitte kurz warten"]
+                  - set: [out.message, "too many registrations - please wait a moment"]
                   - return: out
             - if:
                 condition: { eq: [{ call: [validate_email, req.email] }, 0] }
@@ -292,7 +292,7 @@
             - if:
                 condition: { '&&': [{ gt: [client_ip.len, 0] }, { gt: [{ call: [<.ip_bans.has, client_ip] }, 0] }] }
                 then:
-                  - set: [out.message, "IP gesperrt (zu viele Fehlversuche)"]
+                  - set: [out.message, "IP blocked (too many failed attempts)"]
                   - return: out
             # Login-Identifier darf E-Mail ODER Nickname sein.  Ist req.email keine
             # bekannte E-Mail, als display_name (Nickname) auflösen und req.email auf
@@ -311,7 +311,7 @@
                 condition: { gt: [wait_ms, 0] }
                 then:
                   - decl: [wait_s, i64, { +: [{ '/': [wait_ms, 1000] }, 1] }]
-                  - set: [out.message, "zu viele Fehlversuche — bitte ${wait_s}s warten"]
+                  - set: [out.message, "too many failed attempts - please wait ${wait_s}s"]
                   - return: out
             - if:
                 condition: { eq: [{ call: [<.users.has, req.email] }, 0] }
@@ -364,7 +364,7 @@
             - decl: [out, AuthResult]
             - if:
                 condition: { eq: [{ call: [validate_email, eml] }, 0] }
-                then: [{ set: [out.message, "die Quelle liefert keine gueltige E-Mail ('${eml}')"] }, { return: out }]
+                then: [{ set: [out.message, "the source gives no valid email ('${eml}')"] }, { return: out }]
             - if:
                 condition: { eq: [{ call: [<.users.has, eml] }, 0] }
                 then:
@@ -384,7 +384,7 @@
                   - set: [usr.player_id, { call: [<.gen_player_id, eml, now] }]
                   - set: [usr.created_at, now]
                   - call: [<.users.set, eml, usr]
-                  - call: [log.info, "[identitaet] Konto ${eml} (${nick}) angelegt"]
+                  - call: [log.info, "[identity] account ${eml} (${nick}) created"]
             - call: [<.clear_login_fails, eml]
             - call: [<.index_user, eml]
             - decl: [known, User, { call: [<.users.get_copy, eml] }]

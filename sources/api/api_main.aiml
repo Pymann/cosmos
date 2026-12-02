@@ -319,7 +319,7 @@
       - if:
           condition: { eq: [srv, null] }
           then:
-            - call: [log.error, "cosmos-api: ${host}:${port} nicht bindbar"]
+            - call: [log.error, "cosmos-api: ${host}:${port} cannot be bound"]
             - return: 1
       - call: [srv.set_max_body, 16777216]
       - call: [srv.set_timeout, 120]
@@ -350,7 +350,7 @@
       - call: [srv.route, "POST", "/api/v1/hooks/github", on_github_hook]
       - call: [srv.route, "GET", "/api/v1/sso/saml/login", on_sso_login]
       - call: [srv.route, "POST", "/api/v1/sso/saml/acs", on_sso_acs]
-      - call: [log.info, "cosmos-api: http://${host}:${port}/api/v1 → ${upstream}"]
+      - call: [log.info, "cosmos-api: http://${host}:${port}/api/v1 -> ${upstream}"]
       - call: [srv.start]
-      - call: [log.error, "cosmos-api: beendet"]
+      - call: [log.error, "cosmos-api: stopped"]
       - return: 1

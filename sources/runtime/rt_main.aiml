@@ -41,7 +41,7 @@
       - if:
           condition: { eq: [args.bundle.len, 0] }
           then:
-            - call: [log.error, "cosmos-rt: --bundle <verzeichnis> fehlt"]
+            - call: [log.error, "cosmos-rt: --bundle <directory> missing"]
             - return: 2
 
       # ── Bundle lesen und pruefen ────────────────────────────────────────
@@ -50,13 +50,13 @@
       - if:
           condition: { eq: [read_ok.holds, 0] }
           then:
-            - call: [log.error, "cosmos-rt: ${read_ok.field} — ${read_ok.detail}"]
+            - call: [log.error, "cosmos-rt: ${read_ok.field} - ${read_ok.detail}"]
             - return: 3
       - decl: [ready, RtVerdict, { call: [bund.check] }]
       - if:
           condition: { eq: [ready.holds, 0] }
           then:
-            - call: [log.error, "cosmos-rt: ${ready.field} — ${ready.detail}"]
+            - call: [log.error, "cosmos-rt: ${ready.field} - ${ready.detail}"]
             - return: 4
 
       # ── Lebenszyklus mitfuehren (doc/spec/110 §110.11) ──────────────────
@@ -75,7 +75,7 @@
             - decl: [placed, i32, { call: [cgrp.open_group, run_id, bytes, args.pids, args.cpu] }]
             - if:
                 condition: { eq: [placed, 0] }
-                then: [{ call: [log.warn, "cosmos-rt: keine cgroup — Grenzen gelten NICHT"] }]
+                then: [{ call: [log.warn, "cosmos-rt: no cgroup - limits do NOT apply"] }]
 
       # ── Einrichtung und Lauf ────────────────────────────────────────────
       - decl: [plan, ptr<RtMounts>, { new: RtMounts }]
@@ -97,7 +97,7 @@
                   - if:
                       condition: { gt: [span, 0] }
                       then: [{ call: [log.info, "cosmos-rt: ${span} Kennungen abgebildet"] }]
-                      else: [{ call: [log.warn, "cosmos-rt: kein /etc/subuid-Eintrag fuer ${who} — nur EINE Kennung, kein apt/dpkg"] }]
+                      else: [{ call: [log.warn, "cosmos-rt: no /etc/subuid entry for ${who} - only ONE id, no apt/dpkg"] }]
       - call: [runner.keep_caps, args.build]
       - if:
           condition: { eq: [args.nested, 1] }
@@ -107,7 +107,7 @@
       - call: [life.start]
       - if:
           condition: { eq: [args.quiet, 0] }
-          then: [{ call: [log.info, "cosmos-rt: ${run_id} — ${steps} Einrichtungsschritte, ${bund.conf.process.args.len} Argumente"] }]
+          then: [{ call: [log.info, "cosmos-rt: ${run_id} - ${steps} setup steps, ${bund.conf.process.args.len} arguments"] }]
 
       - decl: [code, i32, { call: [runner.start, bund.conf] }]
       - call: [life.exited]
@@ -116,5 +116,5 @@
       - call: [cgrp.close_group]
       - if:
           condition: { eq: [args.quiet, 0] }
-          then: [{ call: [log.info, "cosmos-rt: ${run_id} endete mit ${code} (${{ call: [life.status] }})"] }]
+          then: [{ call: [log.info, "cosmos-rt: ${run_id} ended with ${code} (${{ call: [life.status] }})"] }]
       - return: code

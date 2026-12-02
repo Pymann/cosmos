@@ -98,7 +98,7 @@
                                       condition: { gt: [bad, 0] }
                                       then:
                                         - set: [item.state, "blocked"]
-                                        - set: [item.note, "${bad_dep} scheiterte"]
+                                        - set: [item.note, "${bad_dep} failed"]
                                         - set: [moved, 1]
                                       else:
                                         - if:
@@ -108,7 +108,7 @@
                                                   condition: { '&&': [{ gt: [item.needs.len, 0] }, { eq: [same, item.needs.len] }] }
                                                   then:
                                                     - set: [item.state, "skipped"]
-                                                    - set: [item.note, "alle Abhaengigkeiten byte-gleich"]
+                                                    - set: [item.note, "all dependencies byte-identical"]
                                                     - set: [moved, 1]
                                                   else:
                                                     - if:
@@ -118,14 +118,14 @@
                                                               condition: { eq: [item.state, "waiting"] }
                                                               then:
                                                                 - set: [item.state, "no_job"]
-                                                                - set: [item.note, "kein Katalog-Job mit project: ${item.project} und triggers: [kontor]"]
+                                                                - set: [item.note, "no catalog job with project: ${item.project} and triggers: [kontor]"]
                                                         else:
                                                           - decl: [run_id, string, { call: [<.cluster.start_job_now, item.job_id, "Kampagne ${work.campaign_id}"] }]
                                                           - if:
                                                               condition: { eq: [run_id.len, 0] }
                                                               then:
                                                                 - set: [item.state, "failed"]
-                                                                - set: [item.note, "Start abgelehnt (siehe Log)"]
+                                                                - set: [item.note, "start refused (see log)"]
                                                               else:
                                                                 - set: [item.state, "running"]
                                                                 - set: [item.run_id, run_id]
@@ -190,7 +190,7 @@
                             - set: [outcome, "${outcome}${camp.campaign_id} fortgesetzt; "]
                       - set: [cix, { +: [cix, 1] }]
                 - if: { condition: { gt: [outcome.len, 0] }, then: [{ return: outcome }] }
-                - if: { condition: { '||': [{ eq: [event.has_impact, 0] }, { eq: [event.items.len, 0] }] }, then: [{ return: "kein Neubau noetig" }] }
+                - if: { condition: { '||': [{ eq: [event.has_impact, 0] }, { eq: [event.items.len, 0] }] }, then: [{ return: "no rebuild needed" }] }
                 - decl: [fresh, Campaign]
                 - decl: [stamp, i64, { call: [time.now] }]
                 - decl: [tail, string, { call: [math.random_hex, 3] }]
@@ -208,7 +208,7 @@
                       - set: [item2.job_id, { call: [<.casc.job_for_project, item2.project] }]
                       - call: [fresh.items.push, item2]
                       - set: [iix2, { +: [iix2, 1] }]
-                - call: [log.info, "[kampagne] ${fresh.campaign_id}: ${event.name}@${event.version} → ${fresh.items.len} Projekt(e)"]
+                - call: [log.info, "[campaign] ${fresh.campaign_id}: ${event.name}@${event.version} -> ${fresh.items.len} project(s)"]
                 - decl: [opened, Campaign, { call: [<.advance, fresh] }]
                 - call: [<.save, opened]
                 - return: "Kampagne ${opened.campaign_id} (${opened.items.len} Posten)"
@@ -240,10 +240,10 @@
                                       then: [{ set: [item.state, "built"] }, { set: [hit, 1] }]
                                   - if:
                                       condition: { eq: [run_st, { call: [pipe_status_name, PipeStatus.failed] }] }
-                                      then: [{ set: [item.state, "failed"] }, { set: [item.note, "Lauf ${item.run_id} scheiterte"] }, { set: [hit, 1] }]
+                                      then: [{ set: [item.state, "failed"] }, { set: [item.note, "run ${item.run_id} failed"] }, { set: [hit, 1] }]
                                   - if:
                                       condition: { eq: [run_st.len, 0] }
-                                      then: [{ set: [item.state, "failed"] }, { set: [item.note, "Lauf ${item.run_id} nicht mehr vorhanden"] }, { set: [hit, 1] }]
+                                      then: [{ set: [item.state, "failed"] }, { set: [item.note, "run ${item.run_id} no longer exists"] }, { set: [hit, 1] }]
                                   - idx: [camp.items, iix, item]
                             - set: [iix, { +: [iix, 1] }]
                       - if:
@@ -267,24 +267,24 @@
                 - if:
                     condition: { eq: [secret.len, 0] }
                     then:
-                      - set: [out.message, "kein Webhook-Geheimnis erklaert (config.kontor.webhook_secret)"]
+                      - set: [out.message, "no webhook secret declared (config.kontor.webhook_secret)"]
                       - return: out
                 - if:
                     condition: { eq: [{ call: [<.verify, secret, req.body, req.signature] }, 0] }
                     then:
-                      - call: [log.warn, "[kontor] Zustellung ${req.delivery}: Signatur ungueltig — verworfen"]
-                      - set: [out.message, "Signatur ungueltig"]
+                      - call: [log.warn, "[kontor] delivery ${req.delivery}: signature invalid - dropped"]
+                      - set: [out.message, "signature invalid"]
                       - return: out
                 - set: [out.success, 1]
                 - if:
                     condition: { eq: [{ call: [<.was_seen, req.delivery] }, 1] }
-                    then: [{ set: [out.outcome, "duplicate"] }, { set: [out.message, "schon verarbeitet"] }, { return: out }]
+                    then: [{ set: [out.outcome, "duplicate"] }, { set: [out.message, "already processed"] }, { return: out }]
                 - decl: [inner, string, { call: [<.event_of, req.body] }]
                 - if:
                     condition: { neq: [inner, req.event] }
                     then:
                       - set: [out.success, 0]
-                      - set: [out.message, "Ereignis im Kopf (${req.event}) und im Koerper (${inner}) verschieden"]
+                      - set: [out.message, "event in the header (${req.event}) and in the body (${inner}) differ"]
                       - return: out
                 - call: [<.remember, req.delivery]
                 - set: [out.message, "ok"]
@@ -293,7 +293,7 @@
                     condition: { eq: [req.event, "package.published"] }
                     then:
                       - decl: [pub_ev, PublishedEvent, { call: [<.parse_published, req.body] }]
-                      - if: { condition: { eq: [pub_ev.name.len, 0] }, then: [{ set: [out.success, 0] }, { set: [out.message, "package.published ohne data.name"] }, { return: out }] }
+                      - if: { condition: { eq: [pub_ev.name.len, 0] }, then: [{ set: [out.success, 0] }, { set: [out.message, "package.published without data.name"] }, { return: out }] }
                       - set: [out.outcome, { call: [<.on_published, pub_ev, req.delivery] }]
                       - call: [log.info, "[kontor] ${pub_ev.name}@${pub_ev.version}: ${out.outcome}"]
                       - return: out
@@ -328,6 +328,6 @@
                 - decl: [eml, string, { call: [<.auth.email_for_token, req.token] }]
                 - if:
                     condition: { eq: [eml.len, 0] }
-                    then: [{ set: [out.message, "nicht angemeldet"] }, { call: [session.reply_rpc, rpc, "set_result", 0, out] }, { return: [] }]
+                    then: [{ set: [out.message, "not signed in"] }, { call: [session.reply_rpc, rpc, "set_result", 0, out] }, { return: [] }]
                 - set: [out, { call: [<.campaigns.list_all, 50] }]
                 - call: [session.reply_rpc, rpc, "set_result", 0, out]

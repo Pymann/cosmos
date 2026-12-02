@@ -60,7 +60,7 @@
           return: i32
           body:
             - if: { condition: { eq: [{ call: [<.link.ensure] }, 1] }, then: [{ return: 1 }] }
-            - call: [xch.error, 502, "upstream", "cosmosd nicht erreichbar"]
+            - call: [xch.error, 502, "upstream", "cosmosd not reachable"]
             - return: 0
 
       # authed: Token der Anfrage, wenn cosmosd es kennt; sonst 401 und "".
@@ -73,15 +73,15 @@
             - decl: [tok, string, { call: [xch.bearer] }]
             - if:
                 condition: { eq: [tok.len, 0] }
-                then: [{ call: [xch.error, 401, "unauthenticated", "Authorization: Bearer <token> fehlt"] }, { return: "" }]
+                then: [{ call: [xch.error, 401, "unauthenticated", "Authorization: Bearer <token> missing"] }, { return: "" }]
             - decl: [req, SetUserLevelReq]
             - set: [req.token, tok]
             - decl: [out, ptr<UserLevelResult>, { new: UserLevelResult }]
             - decl: [got, i32, { call: [<.link.sess.send_and_await, 0, "my_clearance", req, out, <.link.timeout_ms] }]
-            - if: { condition: { neq: [got, 1] }, then: [{ call: [xch.error, 504, "timeout", "cosmosd antwortet nicht"] }, { return: "" }] }
+            - if: { condition: { neq: [got, 1] }, then: [{ call: [xch.error, 504, "timeout", "cosmosd does not respond"] }, { return: "" }] }
             - if:
                 condition: { neq: [out.success, 1] }
-                then: [{ call: [xch.error, 401, "unauthenticated", "Token ungueltig oder abgelaufen"] }, { return: "" }]
+                then: [{ call: [xch.error, 401, "unauthenticated", "token invalid or expired"] }, { return: "" }]
             - return: tok
 
       # allowed: darf das Token `method`?  Sonst 403 und 0.  Nur fuer RPCs,
@@ -96,7 +96,7 @@
             - set: [req.method, method]
             - decl: [out, ptr<ApiMayResp>, { new: ApiMayResp }]
             - decl: [got, i32, { call: [<.link.sess.send_and_await, 0, "may_call", req, out, <.link.timeout_ms] }]
-            - if: { condition: { neq: [got, 1] }, then: [{ call: [xch.error, 504, "timeout", "cosmosd antwortet nicht"] }, { return: 0 }] }
+            - if: { condition: { neq: [got, 1] }, then: [{ call: [xch.error, 504, "timeout", "cosmosd does not respond"] }, { return: 0 }] }
             - if: { condition: { eq: [out.allowed, 1] }, then: [{ return: 1 }] }
             - call: [xch.error, 403, "forbidden", out.message]
             - return: 0
@@ -107,7 +107,7 @@
           return: i32
           body:
             - if: { condition: { eq: [got, 1] }, then: [{ return: 0 }] }
-            - call: [xch.error, 504, "timeout", "cosmosd antwortet nicht"]
+            - call: [xch.error, 504, "timeout", "cosmosd does not respond"]
             - return: 1
 
       # ---------------------------------------------------------------- Sitzung
@@ -408,7 +408,7 @@
             - decl: [got, i32, { call: [<.link.sess.send_and_await, 0, "revoke_api_token", req, out, <.link.timeout_ms] }]
             - if: { condition: { eq: [{ call: [<.no_answer, xch, got] }, 1] }, then: [{ return: [] }] }
             - decl: [code, i32, { call: [xch.status_for, out.success, out.message] }]
-            - if: { condition: { ge: [{ call: [out.message.index_of, "unbekannt"] }, 0] }, then: [{ set: [code, 404] }] }
+            - if: { condition: { ge: [{ call: [out.message.index_of, "unknown"] }, 0] }, then: [{ set: [code, 404] }] }
             - call: [xch.json, code, { call: [sys.serialize, out, <.style] }]
 
       # ---------------------------------------------------------------- SAML
@@ -442,7 +442,7 @@
             - decl: [req, SamlFinishReq]
             - set: [req.saml_response, { call: [xch.form, "SAMLResponse"] }]
             - decl: [relay, string, { call: [xch.form, "RelayState"] }]
-            - if: { condition: { eq: [req.saml_response.len, 0] }, then: [{ call: [xch.error, 400, "bad_request", "SAMLResponse fehlt"] }, { return: [] }] }
+            - if: { condition: { eq: [req.saml_response.len, 0] }, then: [{ call: [xch.error, 400, "bad_request", "SAMLResponse missing"] }, { return: [] }] }
             - decl: [out, ptr<AuthResult>, { new: AuthResult }]
             - decl: [got, i32, { call: [<.link.sess.send_and_await, 0, "saml_finish", req, out, <.link.timeout_ms] }]
             - if: { condition: { eq: [{ call: [<.no_answer, xch, got] }, 1] }, then: [{ return: [] }] }
@@ -476,7 +476,7 @@
                 condition: { neq: [out.success, 1] }
                 then:
                   - set: [code, 400]
-                  - if: { condition: { ge: [{ call: [out.message.index_of, "Signatur"] }, 0] }, then: [{ set: [code, 401] }] }
+                  - if: { condition: { ge: [{ call: [out.message.index_of, "signature"] }, 0] }, then: [{ set: [code, 401] }] }
             - call: [xch.json, code, { call: [sys.serialize, out, <.style] }]
 
       # github_hook: POST /hooks/github (doc/spec/114 §114.4).  As kontor_hook: no

@@ -270,7 +270,7 @@
                                     - set: [backoff_ms, 1000]   # geglueckt → wieder zuegig
                                   else:
                                     - call: [sess.close]
-                                    - call: [log.warn, "[agent_exec] naechster Anlauf in ${backoff_ms} ms"]
+                                    - call: [log.warn, "[agent_exec] next attempt in ${backoff_ms} ms"]
                                     - call: [time.sleep_ms, backoff_ms]
                                     - set: [backoff_ms, { '*': [backoff_ms, 2] }]
                                     - if: { condition: { gt: [backoff_ms, 30000] }, then: [{ set: [backoff_ms, 30000] }] }

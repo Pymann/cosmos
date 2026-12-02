@@ -124,17 +124,17 @@
                 condition: { eq: [{ call: [io.exists, lib_p] }, 0] }
                 then:
                   - set: [<.ready, 0]
-                  - call: [log.warn, "[console] Angebots-Bibliothek fehlt: ${<.offer_lib} — die Konsole bleibt zu (COSMOS_CONSOLE_LIB)"]
+                  - call: [log.warn, "[console] offer library missing: ${<.offer_lib} - the console stays closed (COSMOS_CONSOLE_LIB)"]
             - if:
                 condition: { eq: [{ call: [io.exists, exp_p] }, 0] }
                 then:
                   - set: [<.ready, 0]
-                  - call: [log.warn, "[console] Angebots-Tabelle fehlt: ${<.exports} (COSMOS_CONSOLE_EXPORTS)"]
+                  - call: [log.warn, "[console] offer table missing: ${<.exports} (COSMOS_CONSOLE_EXPORTS)"]
             - if:
                 condition: { eq: [{ call: [io.exists, pre_p] }, 0] }
                 then:
                   - set: [<.ready, 0]
-                  - call: [log.warn, "[console] Praeambel fehlt: ${<.preamble} (COSMOS_CONSOLE_PREAMBLE)"]
+                  - call: [log.warn, "[console] preamble missing: ${<.preamble} (COSMOS_CONSOLE_PREAMBLE)"]
             - if:
                 condition: { eq: [<.ready, 1] }
                 then: [{ call: [log.info, "[console] bereit (aiml=${<.aiml_bin})"] }]
@@ -302,7 +302,7 @@
             - if:
                 condition: { eq: [<.ready, 0] }
                 then:
-                  - set: [out.message, "Die Konsole ist nicht eingerichtet — siehe Serverprotokoll beim Start."]
+                  - set: [out.message, "The console is not set up - see the server log at startup."]
                   - return: out
 
             # Spur (F108-10): wer, wann, welcher Quelltext — als HASH, nicht als Text,
@@ -345,13 +345,13 @@
             - if:
                 condition: { eq: [proc, null] }
                 then:
-                  - set: [out.message, "Der Konsolen-Prozess liess sich nicht starten."]
+                  - set: [out.message, "The console process could not be started."]
                   - return: out
             - decl: [code, i32, { call: [proc.wait] }]
             - decl: [o_txt, string, { call: [proc.stdout_buffer] }]
             - decl: [e_txt, string, { call: [proc.stderr_buffer] }]
             - set: [out.duration_ms, { -: [{ call: [time.now] }, started_ms] }]
-            - call: [log.info, "[console] run #${<.seq} fertig rc=${code} in ${out.duration_ms} ms"]
+            - call: [log.info, "[console] run #${<.seq} done rc=${code} in ${out.duration_ms} ms"]
             - set: [out.exit_code, code]
             # Ausgabe und Befunde trennen — aber NICHT nach Strom.  `log.*` schreibt in
             # aiml auf stderr (gemessen 17.10.2026), also laege die eigene Ausgabe eines
@@ -365,8 +365,8 @@
             - set: [out.error_line, { call: [<.first_error_line, out.diagnostics] }]
             - if:
                 condition: { eq: [code, 0] }
-                then: [{ set: [out.message, "ausgefuehrt"] }]
-                else: [{ set: [out.message, "beendet mit ${code}"] }]
+                then: [{ set: [out.message, "executed"] }]
+                else: [{ set: [out.message, "ended with ${code}"] }]
             - return: out
 
 # Der Einstiegspunkt des Fadens: `spawn:` nimmt eine FUNKTION, keine Methode.

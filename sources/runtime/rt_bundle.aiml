@@ -28,14 +28,14 @@
                 condition: { eq: [{ call: [io.is_file, conf_at] }, false] }
                 then:
                   - set: [out.field, "config.json"]
-                  - set: [out.detail, "nicht gefunden unter ${conf_at}"]
+                  - set: [out.detail, "not found under ${conf_at}"]
                   - return: out
             - decl: [raw, string, { call: [io.read_file, conf_at] }]
             - if:
                 condition: { eq: [raw.len, 0] }
                 then:
                   - set: [out.field, "config.json"]
-                  - set: [out.detail, "leer oder nicht lesbar"]
+                  - set: [out.detail, "empty or not readable"]
                   - return: out
             - set: [<.conf, { call: [sys.deserialize, raw, "RtConfig"] }]
             - set: [out.holds, 1]
@@ -55,20 +55,20 @@
             - set: [out.holds, 0]
             - if:
                 condition: { eq: [<.conf.ociVersion.len, 0] }
-                then: [{ set: [out.field, "ociVersion"] }, { set: [out.detail, "fehlt"] }, { return: out }]
+                then: [{ set: [out.field, "ociVersion"] }, { set: [out.detail, "missing"] }, { return: out }]
             - if:
                 condition: { eq: [<.conf.root.path.len, 0] }
-                then: [{ set: [out.field, "root.path"] }, { set: [out.detail, "fehlt"] }, { return: out }]
+                then: [{ set: [out.field, "root.path"] }, { set: [out.detail, "missing"] }, { return: out }]
             - if:
                 condition: { eq: [<.conf.process.args.len, 0] }
-                then: [{ set: [out.field, "process.args"] }, { set: [out.detail, "leer — es gäbe nichts zu starten"] }, { return: out }]
+                then: [{ set: [out.field, "process.args"] }, { set: [out.detail, "empty - there would be nothing to start"] }, { return: out }]
             # Der rootfs-Pfad ist relativ zum Bundle (OCI-Spec), nie absolut
             # gemeint — sonst zeigte ein Bundle aus fremder Hand auf das Wurzel-
             # verzeichnis des Hosts.
             - decl: [rootfs_at, string, { call: [<.rootfs_path] }]
             - if:
                 condition: { eq: [{ call: [io.is_dir, rootfs_at] }, false] }
-                then: [{ set: [out.field, "root.path"] }, { set: [out.detail, "kein Verzeichnis: ${rootfs_at}"] }, { return: out }]
+                then: [{ set: [out.field, "root.path"] }, { set: [out.detail, "not a directory: ${rootfs_at}"] }, { return: out }]
             - set: [out.holds, 1]
             - return: out
 

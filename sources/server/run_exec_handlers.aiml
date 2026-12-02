@@ -98,7 +98,7 @@
                 - if:
                     condition: { eq: [owns, 0] }
                     then:
-                      - call: [log.warn, "[run_exec] agent ${bound} reported for a run it was not assigned — dropped"]
+                      - call: [log.warn, "[run_exec] agent ${bound} reported for a run it was not assigned - dropped"]
                       - return: []
                 # doc/spec/115 F115-17: masked before it is stored or shown.
                 - set: [chunk.chunk, { call: [<.runs.masked, chunk.run_ref, chunk.chunk] }]
@@ -129,7 +129,7 @@
                 - if:
                     condition: { neq: [mine, res.run_ref] }
                     then:
-                      - call: [log.warn, "[run_exec] agent ${bound} reported a result for a run it was not assigned — dropped"]
+                      - call: [log.warn, "[run_exec] agent ${bound} reported a result for a run it was not assigned - dropped"]
                       - return: []
                 - call: [<.runs.finish, res.run_ref, res.exit_code]
                 - call: [<.agents.set_current_run, bound, ""]

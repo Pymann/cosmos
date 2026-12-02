@@ -40,15 +40,15 @@
           then:
             - if:
                 condition: { eq: [{ call: [io.is_dir, args.cut] }, false] }
-                then: [{ call: [log.error, "cosmos-oci: ${args.cut} ist kein Verzeichnis"] }, { return: 3 }]
+                then: [{ call: [log.error, "cosmos-oci: ${args.cut} is not a directory"] }, { return: 3 }]
             # An EMPTY cut is no image (measured 21.10.2026: a mistyped call —
             # `--cut` instead of `--bundle` — replaced a layout's index.json).
             - decl: [probe, list<path>, { call: [io.list_dir, args.cut] }]
             - if:
                 condition: { eq: [probe.len, 0] }
                 then:
-                  - call: [log.error, "cosmos-oci: ${args.cut} ist LEER — daraus wird kein Abbild"]
-                  - call: [log.error, "  Wolltest du HEREIN? Dann `--image ${args.image} --bundle ${args.cut}`."]
+                  - call: [log.error, "cosmos-oci: ${args.cut} is EMPTY - no image comes from that"]
+                  - call: [log.error, "  Did you mean IN? Then `--image ${args.image} --bundle ${args.cut}`."]
                   - return: 1
             - return: { call: [kit.images.export_dir, args.cut, args.image, args.ref_name, args.arch] }
       - if:
@@ -58,9 +58,9 @@
             - decl: [code, i32, { call: [bundler.import_image, kit, args.image, args.bundle, args.arch] }]
             - if:
                 condition: { '&&': [{ eq: [code, 0] }, { eq: [args.quiet, 0] }] }
-                then: [{ call: [log.info, "[oci] ${args.image} → ${args.bundle}/rootfs"] }]
+                then: [{ call: [log.info, "[oci] ${args.image} -> ${args.bundle}/rootfs"] }]
             - return: code
-      - call: [log.error, "cosmos-oci: weder --cut/--layers noch --bundle genannt — welche Richtung?"]
+      - call: [log.error, "cosmos-oci: neither --cut/--layers nor --bundle given - which direction?"]
       - return: 2
 
 - def:
@@ -72,10 +72,10 @@
       - if:
           condition: { eq: [args.image.len, 0] }
           then:
-            - call: [log.error, "cosmos-oci: --image <verzeichnis> fehlt"]
-            - call: [log.error, "  hinaus: --cut <dir> --image <ziel>"]
-            - call: [log.error, "  hinaus (geschichtet): --layers <lauf>/layers --image <ziel>"]
-            - call: [log.error, "  herein: --image <image> --bundle <ziel>"]
+            - call: [log.error, "cosmos-oci: --image <directory> missing"]
+            - call: [log.error, "  out: --cut <dir> --image <target>"]
+            - call: [log.error, "  out (layered): --layers <run>/layers --image <target>"]
+            - call: [log.error, "  in: --image <image> --bundle <target>"]
             - return: 2
       - call: [io.mkdir_all, args.work]
       # No registry is involved here, so the layout kit; its root is never used.

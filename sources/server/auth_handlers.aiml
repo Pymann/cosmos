@@ -63,7 +63,7 @@
                 # Die BEGRUENDUNG gehoert hierher, das Passwort nie.
                 - if:
                     condition: { neq: [res.success, 1] }
-                    then: [{ call: [log.warn, "[login] abgelehnt fuer '${req.email}' von ${client_ip}: ${res.message}"] }]
+                    then: [{ call: [log.warn, "[login] refused for '${req.email}' from ${client_ip}: ${res.message}"] }]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]
       - instance: submit_register
         methods:

@@ -79,7 +79,7 @@
       - set: [fails, { +: [fails, { call: [expect, "failed is failure", { eq: [{ call: [commit_state, "failed"] }, "failure"] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "queued and running are pending", { '&&': [{ eq: [{ call: [commit_state, "queued"] }, "pending"] }, { eq: [{ call: [commit_state, "running"] }, "pending"] }] }] }] }]
       - decl: [desc, string, { call: [commit_description, "success", 7, 1] }]
-      - set: [fails, { +: [fails, { call: [expect, "magenta is said, not turned red (${desc})", { eq: [desc, "#7 passed — version mismatch in 1 step"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "magenta is said, not turned red (${desc})", { eq: [desc, "#7 passed - version mismatch in 1 step"] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "no mismatch, no words", { eq: [{ call: [commit_description, "failure", 3, 0] }, "#3 failed"] }] }] }]
 
       - if:

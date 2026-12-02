@@ -39,7 +39,7 @@
             - decl: [out, ApiTokenMade]
             - if:
                 condition: { eq: [email.len, 0] }
-                then: [{ set: [out.message, "kein Konto"] }, { return: out }]
+                then: [{ set: [out.message, "no account"] }, { return: out }]
             - decl: [raw, string, { call: [math.random_hex, 32] }]
             - decl: [secret, string, "cosmos_${raw}"]
             - decl: [digest, string, { call: [hash.sha256, secret] }]
@@ -54,7 +54,7 @@
             - set: [out.success, 1]
             - set: [out.token_id, tok.token_id]
             - set: [out.secret, secret]
-            - set: [out.message, "Token ${tok.token_id} fuer ${email} erzeugt"]
+            - set: [out.message, "token ${tok.token_id} for ${email} created"]
             - return: out
 
       # email_for: zu welchem Konto gehoert dieses Geheimnis?  "" wenn

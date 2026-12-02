@@ -228,7 +228,7 @@
                   - decl: [arg, string, { at: [conf.process.args, aix] }]
                   - if:
                       condition: { neq: [{ call: [rt_args_push, arg] }, 0] }
-                      then: [{ call: [log.error, "[rt] zu viele Argumente"] }, { return: 0 }]
+                      then: [{ call: [log.error, "[rt] too many arguments"] }, { return: 0 }]
                   - set: [aix, { +: [aix, 1] }]
             - decl: [eix, i32, 0]
             - while:
@@ -237,7 +237,7 @@
                   - decl: [one_env, string, { at: [conf.process.env, eix] }]
                   - if:
                       condition: { neq: [{ call: [rt_env_push, one_env] }, 0] }
-                      then: [{ call: [log.error, "[rt] zu viele Umgebungsvariablen"] }, { return: 0 }]
+                      then: [{ call: [log.error, "[rt] too many environment variables"] }, { return: 0 }]
                   - set: [eix, { +: [eix, 1] }]
             - set: [<.argc_now, conf.process.args.len]
             - return: 1

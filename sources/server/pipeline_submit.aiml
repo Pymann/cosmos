@@ -52,7 +52,7 @@
             - set: [out.stage_count, 0]
             - if:
                 condition: { eq: [source.len, 0] }
-                then: [{ set: [out.message, "leere Quelle"] }, { return: out }]
+                then: [{ set: [out.message, "empty source"] }, { return: out }]
 
             - decl: [kontext, ctx_handle, { call: [ctx.new] }]
             # doc/spec/106 §106.6c: die Parameter ZUERST — die Quelle liest sie
@@ -66,7 +66,7 @@
                   - if:
                       condition: { lt: [rc_prm, 0] }
                       then:
-                        - set: [out.message, "Parameter nicht uebersetzbar: ${ { call: [<.trouble, kontext] } }"]
+                        - set: [out.message, "parameters do not compile: ${ { call: [<.trouble, kontext] } }"]
                         - call: [kontext.close]
                         - return: out
             - decl: [rc_load, i32, { call: [kontext.load, { call: [sys.code_from, source] }] }]
@@ -80,13 +80,13 @@
             - if:
                 condition: { eq: [pname.len, 0] }
                 then:
-                  - set: [out.message, "keine '- pipeline:'-Deklaration gefunden"]
+                  - set: [out.message, "no '- pipeline:' declaration found"]
                   - call: [kontext.close]
                   - return: out
             - if:
                 condition: { eq: [pname, "mehrere"] }
                 then:
-                  - set: [out.message, "mehr als eine Pipeline in einer Einreichung — ein Auftrag ist eine Pipeline"]
+                  - set: [out.message, "more than one pipeline in one submission - one submission is one pipeline"]
                   - call: [kontext.close]
                   - return: out
 
@@ -97,13 +97,13 @@
             - if:
                 condition: { eq: [out.stage_count, 0] }
                 then:
-                  - set: [out.message, "keine Stufen — eine Pipeline ohne Stufe hat nichts zu tun"]
+                  - set: [out.message, "no stages - a pipeline without a stage has nothing to do"]
                   - call: [kontext.close]
                   - return: out
             - if:
                 condition: { le: [out.lane_count, 0] }
                 then:
-                  - set: [out.message, "`exclude` schliesst JEDE Lane aus — es bleibt nichts zu tun (aiml F62-5)"]
+                  - set: [out.message, "`exclude` excludes EVERY lane - nothing is left to do (aiml F62-5)"]
                   - call: [kontext.close]
                   - return: out
             - decl: [prm_bad, string, { call: [<.prm_trouble, pipe, prm_src] }]
@@ -122,7 +122,7 @@
                   - call: [kontext.close]
                   - return: out
             - set: [out.accepted, 1]
-            - set: [out.message, "ok: ${out.lane_count} Lane(s) x ${out.stage_count} Stufe(n)"]
+            - set: [out.message, "ok: ${out.lane_count} lane(s) x ${out.stage_count} stage(s)"]
             - call: [kontext.close]
             - return: out
 
@@ -474,7 +474,7 @@
                       condition: { gt: [bad.len, 0] }
                       then:
                         - decl: [sname, string, { call: [stg.name] }]
-                        - return: "stage '${sname}': `prm.${bad}` ist kein Parameter dieses Jobs (doc/spec/106 §106.6c)"
+                        - return: "stage '${sname}': `prm.${bad}` is not a parameter of this job (doc/spec/106 §106.6c)"
             - return: ""
 
       # param_problem: "" wenn die Liste brauchbar ist, sonst die Begruendung.
@@ -496,23 +496,23 @@
                   - set: [rix, { +: [rix, 1] }]
                   - if:
                       condition: { eq: [row.name.len, 0] }
-                      then: [{ return: "Ein Parameter braucht einen Namen" }]
+                      then: [{ return: "A parameter needs a name" }]
                   # F106-18: der Name wird ein SYMBOL, also gelten die Regeln
                   # von aiml — Buchstaben, Ziffern, Unterstrich, nicht mit
                   # einer Ziffer anfangen, mindestens drei Zeichen (spec/02).
                   - if:
                       condition: { eq: [{ call: [<.ident_ok, row.name] }, 0] }
-                      then: [{ return: "`${row.name}` ist kein Bezeichner — Buchstaben, Ziffern und `_`, nicht mit einer Ziffer beginnend, mindestens drei Zeichen (er wird ein Symbol, doc/spec/106 F106-18)" }]
+                      then: [{ return: "`${row.name}` is not an identifier - letters, digits and `_`, not starting with a digit, at least three characters (it becomes a symbol, doc/spec/106 F106-18)" }]
                   - if:
                       condition: { gt: [{ call: [seen.contains, row.name] }, 0] }
-                      then: [{ return: "`${row.name}` kommt zweimal vor — dann ist nicht entscheidbar, welchen Wert `prm.${row.name}` meint" }]
+                      then: [{ return: "`${row.name}` occurs twice - then it cannot be decided which value `prm.${row.name}` means" }]
                   - call: [seen.put, row.name, 1]
                   - if:
                       condition: { eq: [{ call: [<.kind_ok, row.kind] }, 0] }
-                      then: [{ return: "`${row.name}`: unbekannter Typ `${row.kind}` — text, langtext, zahl, bool oder datei" }]
+                      then: [{ return: "`${row.name}`: unknown type `${row.kind}` - text, langtext, zahl, bool or datei" }]
                   - if:
                       condition: { '&&': [{ eq: [row.kind, "zahl"] }, { eq: [{ call: [<.number_ok, row.value] }, 0] }] }
-                      then: [{ return: "`${row.name}`: `${row.value}` ist keine Zahl" }]
+                      then: [{ return: "`${row.name}`: `${row.value}` is not a number" }]
             - return: ""
 
       - def:
@@ -624,11 +624,11 @@
             - decl: [why, list<string>, { call: [kontext.errors] }]
             - if:
                 condition: { eq: [why.len, 0] }
-                then: [{ return: "die Quelle liess sich nicht uebersetzen (ohne Meldung)" }]
+                then: [{ return: "the source did not compile (no message)" }]
             - decl: [first, string, { at: [why, 0] }]
             - if: { condition: { eq: [why.len, 1] }, then: [{ return: first }] }
             - decl: [more, i32, { -: [why.len, 1] }]
-            - return: "${first} (und ${more} weitere)"
+            - return: "${first} (and ${more} more)"
 
       # ── Hilfen am gelesenen Wert ─────────────────────────────────────────
       - def:
@@ -782,8 +782,8 @@
             - if:
                 condition: { eq: [{ call: [img_want.starts_with, "oci:"] }, 1] }
                 then:
-                  - return: "`image: ${img_want}` — dieses Abbild gibt es noch nicht.  Es entsteht durch den `push:` einer anderen Pipeline; erst die laufen lassen, dann diese hier."
-            - return: "`image: ${img_want}` — dieses Abbild kennt der Wirt nicht, und diese Pipeline stellt es auch nicht her.  Bekannt sind: ${{ call: [<.image_list] }}"
+                  - return: "`image: ${img_want}` - this image does not exist yet.  It is made by the `push:` of another pipeline; run that one first, then this one."
+            - return: "`image: ${img_want}` - the host does not know this image, and this pipeline does not make it.  Known are: ${{ call: [<.image_list] }}"
 
       # known_image: kennt der Wirt dieses Abbild?  Die Zuordnung Name → Ort
       # steht in COSMOS_RT_IMAGES (doc/spec/110 F110-72); eine Pipeline traegt
@@ -838,5 +838,5 @@
           return: { type: string, lifetime: producer }
           body:
             - decl: [env_all, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { eq: [{ call: [env_all.contains, "COSMOS_RT_IMAGES"] }, 0] }, then: [{ return: "(keine — COSMOS_RT_IMAGES ist nicht gesetzt)" }] }
+            - if: { condition: { eq: [{ call: [env_all.contains, "COSMOS_RT_IMAGES"] }, 0] }, then: [{ return: "(none - COSMOS_RT_IMAGES is not set)" }] }
             - return: { call: [env_all.get, "COSMOS_RT_IMAGES"] }

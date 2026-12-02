@@ -117,8 +117,8 @@ COSMOS_AGENT_TOKEN="$TOKEN" ./agent --exec-url "$URL" --agent-id agent-e2e --lab
 APID=$!
 echo "[chaos]   Agent wieder da ($APID)"
 wait "$CLIENT"; RC=$?
-STARTS=$(grep -c 'gestartet (pid' "$LOGS/e2echaos_agentC.log" || true)
-RESUMED=$(grep -c 'laeuft noch\|war fertig, Rueckgabewert' "$LOGS/e2echaos_agentC.log" || true)
+STARTS=$(grep -c 'started (pid' "$LOGS/e2echaos_agentC.log" || true)
+RESUMED=$(grep -c 'still running (pid\|was done, return code' "$LOGS/e2echaos_agentC.log" || true)
 if [ "$RC" -eq 0 ]; then echo "[chaos] ok   Fall C: der Lauf kommt zu Ende"
 else echo "[chaos] FAIL Fall C (rc=$RC)"; tail -12 "$LOGS/e2echaos_runC.log"; FAILED=$((FAILED+1)); fi
 if [ "$RESUMED" -ge 1 ]; then echo "[chaos] ok   Fall C: der Schritt wurde WIEDER AUFGENOMMEN ($RESUMED)"
@@ -161,7 +161,7 @@ COSMOS_STEP_SLEEP=12 COSMOS_E2E_URL="$URL" ./e2e_pipeline_run > "$LOGS/e2echaos_
 CLIENT=$!
 SPID=""
 for _ in $(seq 1 60); do
-    SPID=$(sed -n 's/.*gestartet (pid \([0-9]*\)).*/\1/p' "$LOGS/e2echaos_agentD.log" | tail -1)
+    SPID=$(sed -n 's/.*started (pid \([0-9]*\)).*/\1/p' "$LOGS/e2echaos_agentD.log" | tail -1)
     [ -n "$SPID" ] && break
     sleep 0.3
 done
@@ -188,13 +188,13 @@ else
     echo "[chaos]   Agent wieder da ($APID)"
     GAVE=0
     for _ in $(seq 1 40); do          # 12 s Deckel — das Lehen laeuft erst nach 30 s ab
-        grep -q "zurueckgegeben" "$LOGS/e2echaos_agentD.log" && { GAVE=1; break; }
+        grep -q "returned - will be reassigned" "$LOGS/e2echaos_agentD.log" && { GAVE=1; break; }
         sleep 0.3
     done
     DT=$((SECONDS - T0))
     if [ "$GAVE" -eq 1 ]; then echo "[chaos] ok   Fall D: Verlust nach ${DT}s gemeldet (Lehen waere 30s)"
     else echo "[chaos] FAIL Fall D: keine Verlustmeldung binnen ${DT}s"; FAILED=$((FAILED+1)); fi
-    grep -q "spurlos verschwunden" "$LOGS/e2echaos_agentD.log" \
+    grep -q "vanished without trace" "$LOGS/e2echaos_agentD.log" \
         && echo "[chaos] ok   Fall D: der Agent hat den Verlust in seiner Ablage erkannt" \
         || { echo "[chaos] FAIL Fall D: Verlust nicht erkannt"; FAILED=$((FAILED+1)); }
     # Mit Geduld: das Protokoll des Servers wird blockweise geschrieben, nicht
@@ -202,7 +202,7 @@ else
     # Verhalten.
     SRV=0
     for _ in $(seq 1 30); do
-        grep -q "gab .* zurueck" "$LOGS/e2echaos_cosmosd.log" && { SRV=1; break; }
+        grep -q "returned .*: .* - will be reassigned" "$LOGS/e2echaos_cosmosd.log" && { SRV=1; break; }
         sleep 0.3
     done
     if [ "$SRV" -eq 1 ]; then echo "[chaos] ok   Fall D: der Server hat die Stufe neu zugeteilt"

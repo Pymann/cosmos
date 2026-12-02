@@ -64,8 +64,8 @@
             - set: [bix, { +: [bix, 1] }]
       - set: [fails, { +: [fails, { call: [expect, "bad: unknown key grnats", { call: [bool_i32, { ge: [{ call: [bad_txt.index_of, "'grnats'"] }, 0] }] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "bad: unknown key in role", { call: [bool_i32, { ge: [{ call: [bad_txt.index_of, "'extra'"] }, 0] }] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "bad: duplicate job", { call: [bool_i32, { ge: [{ call: [bad_txt.index_of, "doppelt"] }, 0] }] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "bad: missing source", { call: [bool_i32, { ge: [{ call: [bad_txt.index_of, "Quelle fehlt"] }, 0] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "bad: duplicate job", { call: [bool_i32, { ge: [{ call: [bad_txt.index_of, "twice"] }, 0] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "bad: missing source", { call: [bool_i32, { ge: [{ call: [bad_txt.index_of, "source missing"] }, 0] }] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "bad: neither config nor catalog", { call: [bool_i32, { ge: [{ call: [bad_txt.index_of, "weder"] }, 0] }] }] }] }]
 
       - if: { condition: { gt: [fails, 0] }, then: [{ print: ["test_casc FAIL (${fails})"] }, { return: 1 }] }

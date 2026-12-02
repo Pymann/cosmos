@@ -177,7 +177,7 @@
             - if:
                 condition: { eq: [sess, null] }
                 then:
-                  - call: [log.error, "controller: Port ${<.cfg.port} nicht bindbar — belegt? (laeuft schon ein controller?)"]
+                  - call: [log.error, "controller: port ${<.cfg.port} cannot be bound - in use? (is a controller already running?)"]
                   - return: 1
             - call: [log.info, "controller listening on port ${<.cfg.port}"]
             - call: [<.report, "startup"]

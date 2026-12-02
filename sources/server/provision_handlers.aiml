@@ -40,14 +40,14 @@
                     condition: { eq: [req_pid.len, 0] }
                     then:
                       - set: [res.failed_step, "unauthorized"]
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - if:
                     condition: { eq: [req.host.len, 0] }
                     then:
                       - set: [res.failed_step, "host"]
-                      - set: [res.message, "kein Host angegeben"]
+                      - set: [res.message, "no host given"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
 
@@ -67,7 +67,7 @@
                       - set: [res.failed_step, probe.failed_step]
                       - set: [res.message, probe.message]
                       - set: [res.fingerprint, probe.fingerprint]
-                      - call: [log.info, "[provision] ${req.host}: Fingerprint zur Bestaetigung geliefert"]
+                      - call: [log.info, "[provision] ${req.host}: fingerprint delivered for confirmation"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
 
@@ -87,7 +87,7 @@
                     condition: { eq: [tok_new.secret.len, 0] }
                     then:
                       - set: [res.failed_step, "token"]
-                      - set: [res.message, "Enrollment-Token liess sich nicht erzeugen"]
+                      - set: [res.message, "enrollment token could not be created"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - set: [res.token_id, tok_new.token_id]
@@ -114,7 +114,7 @@
                     condition: { eq: [{ call: [<.prov_job.is_running] }, 1] }
                     then:
                       - set: [res.failed_step, "busy"]
-                      - set: [res.message, "Es laeuft bereits eine Einrichtung — bitte abwarten."]
+                      - set: [res.message, "A setup is already running - please wait."]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - call: [<.prov_job.prepare]
@@ -123,8 +123,8 @@
                 - call: [worker.detach]
                 - set: [res.success, 0]
                 - set: [res.running, 1]
-                - set: [res.message, "Einrichtung laeuft — der Stand kommt ueber provision_status."]
-                - call: [log.info, "[provision] ${req.host}: Einrichtung im Hintergrund gestartet (${steps.len} Schritte)"]
+                - set: [res.message, "Setup running - progress comes through provision_status."]
+                - call: [log.info, "[provision] ${req.host}: setup started in the background (${steps.len} steps)"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]
 
       # ── provision_status: wie weit ist die Einrichtung? ─────────────────
@@ -148,7 +148,7 @@
                     condition: { eq: [req_pid.len, 0] }
                     then:
                       - set: [res.failed_step, "unauthorized"]
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - decl: [snap, ProvisionResult, { call: [<.prov_job.snapshot] }]
@@ -157,7 +157,7 @@
                 - set: [res.failed_step, snap.failed_step]
                 - set: [res.message, snap.message]
                 - set: [res.steps_done, snap.steps_done]
-                - if: { condition: { eq: [res.running, 1] }, then: [{ set: [res.message, "Einrichtung laeuft…"] }] }
+                - if: { condition: { eq: [res.running, 1] }, then: [{ set: [res.message, "Setup running..."] }] }
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]
 
       - instance: deprovision_agent
@@ -180,7 +180,7 @@
                     condition: { eq: [req_pid.len, 0] }
                     then:
                       - set: [res.failed_step, "unauthorized"]
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
 
@@ -224,8 +224,8 @@
                     condition: { eq: [{ call: [<.prov_job.is_running] }, 1] }
                     then:
                       - set: [res.failed_step, "busy"]
-                      - set: [res.message, "Es laeuft noch eine Einrichtung — Rueckbau erst danach (Token widerrufen=${revoked})."]
-                      - call: [log.info, "[deprovision] ${req.host}: busy, Einrichtung laeuft (Token widerrufen=${revoked})"]
+                      - set: [res.message, "A setup is still running - teardown only afterwards (token revoked=${revoked})."]
+                      - call: [log.info, "[deprovision] ${req.host}: busy, setup running (token revoked=${revoked})"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
 
@@ -238,7 +238,7 @@
                 - set: [res.steps_done, out.steps_done]
                 - if:
                     condition: { '&&': [{ gt: [req.token_id.len, 0] }, { neq: [revoked, 1] }] }
-                    then: [{ set: [res.message, "${out.message} (Hinweis: Token ${req.token_id} liess sich NICHT widerrufen)"] }]
+                    then: [{ set: [res.message, "${out.message} (note: token ${req.token_id} could NOT be revoked)"] }]
                 - call: [log.info, "[deprovision] ${req.host}: success=${out.success} step='${out.failed_step}' steps=${out.steps_done}"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]
 

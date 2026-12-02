@@ -184,7 +184,7 @@ else echo "  ok   kaputte Erklaerung verhindert den Start"; fi
 ( cd "$WORK" && exec env COSMOS_CASC="$FIX/cosmos.yaml" COSMOS_BIND="ws://127.0.0.1:$WS_PORT" ./cosmosd > "$LOGS/e2e_api_srv4.log" 2>&1 ) &
 SRV_PID=$!
 for _ in $(seq 1 80); do grep -q "listening on" "$LOGS/e2e_api_srv4.log" 2>/dev/null && break; sleep 0.25; done
-grep -q "angewandt" "$LOGS/e2e_api_srv4.log" && echo "  ok   gueltige Erklaerung beim Start angewandt" || { echo "  FAIL Start mit Erklaerung"; tail -5 "$LOGS/e2e_api_srv4.log"; FAILS=$((FAILS+1)); }
+grep -q "applied" "$LOGS/e2e_api_srv4.log" && echo "  ok   gueltige Erklaerung beim Start angewandt" || { echo "  FAIL Start mit Erklaerung"; tail -5 "$LOGS/e2e_api_srv4.log"; FAILS=$((FAILS+1)); }
 
 echo
 if [ "$FAILS" -eq 0 ]; then echo "E2E API: PASS"; exit 0; fi

@@ -169,17 +169,17 @@
                   - decl: [mnt0, RtMount, { at: [conf.mounts, 0] }]
                   - set: [fails, { +: [fails, { call: [expect, "erster Mount nach /proc", { call: [str_is, mnt0.destination, "/proc"] }] }] }]
                   - set: [fails, { +: [fails, { call: [expect, "dessen Optionen (${mnt0.options.len})", { eq: [mnt0.options.len, 3] }] }] }]
-            - set: [fails, { +: [fails, { call: [expect, "fünf Namespaces (${conf.linux.namespaces.len})", { eq: [conf.linux.namespaces.len, 5] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "five namespaces (${conf.linux.namespaces.len})", { eq: [conf.linux.namespaces.len, 5] }] }] }]
             - set: [fails, { +: [fails, { call: [expect, "user-Namespace verlangt", { call: [bund.wants_namespace, "user"] }] }] }]
-            - set: [fails, { +: [fails, { call: [expect, "kein network-Namespace verlangt", { eq: [{ call: [bund.wants_namespace, "network"] }, 0] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "no network namespace required", { eq: [{ call: [bund.wants_namespace, "network"] }, 0] }] }] }]
             - set: [fails, { +: [fails, { call: [expect, "zwei maskierte Pfade (${conf.linux.maskedPaths.len})", { eq: [conf.linux.maskedPaths.len, 2] }] }] }]
 
       # ── 2. Ein fehlendes Bundle wird benannt, nicht verschwiegen ────────
       - call: [log.info, "[rt] Fehlerbilder"]
       - decl: [gone, ptr<RtBundle>, { new: RtBundle }]
       - decl: [miss, RtVerdict, { call: [gone.load, "${base}/gibt_es_nicht"] }]
-      - set: [fails, { +: [fails, { call: [expect, "fehlendes Bundle wird abgelehnt", { eq: [miss.holds, 0] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "und benennt das Feld", { call: [str_is, miss.field, "config.json"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "missing bundle is refused", { eq: [miss.holds, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "and names the field", { call: [str_is, miss.field, "config.json"] }] }] }]
 
       # ── 3. check(): ohne rootfs kein Start ──────────────────────────────
       # Die Fixture hat bewusst KEIN rootfs-Verzeichnis: ein Bundle, das
@@ -188,8 +188,8 @@
           condition: { eq: [got.holds, 1] }
           then:
             - decl: [ready, RtVerdict, { call: [bund.check] }]
-            - set: [fails, { +: [fails, { call: [expect, "ohne rootfs nicht startbar", { eq: [ready.holds, 0] }] }] }]
-            - set: [fails, { +: [fails, { call: [expect, "und zwar wegen root.path", { call: [str_is, ready.field, "root.path"] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "cannot start without rootfs", { eq: [ready.holds, 0] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "namely because of root.path", { call: [str_is, ready.field, "root.path"] }] }] }]
             # Der rootfs-Pfad ist RELATIV zum Bundle aufzulösen.
             - decl: [rootfs_at, string, { call: [bund.rootfs_path] }]
             - set: [fails, { +: [fails, { call: [expect, "rootfs relativ zum Bundle", { call: [str_is, rootfs_at, "${base}/minimal/rootfs"] }] }] }]
@@ -198,50 +198,50 @@
       - call: [log.info, "[rt] Lebenszyklus"]
       - decl: [life, ptr<RtLifecycle>, { new: RtLifecycle }]
       - decl: [v_begin, RtVerdict, { call: [life.begin, "rt-1", "${base}/minimal"] }]
-      - set: [fails, { +: [fails, { call: [expect, "begin → creating", { '&&': [v_begin.holds, { call: [str_is, { call: [life.status] }, "creating"] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "begin -> creating", { '&&': [v_begin.holds, { call: [str_is, { call: [life.status] }, "creating"] }] }] }] }]
       - decl: [v_ready, RtVerdict, { call: [life.ready, 4711] }]
-      - set: [fails, { +: [fails, { call: [expect, "ready → created", { '&&': [v_ready.holds, { call: [str_is, { call: [life.status] }, "created"] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "ready -> created", { '&&': [v_ready.holds, { call: [str_is, { call: [life.status] }, "created"] }] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "pid gemerkt", { eq: [{ call: [life.pid_now] }, 4711] }] }] }]
       - decl: [v_start, RtVerdict, { call: [life.start] }]
-      - set: [fails, { +: [fails, { call: [expect, "start → running", { '&&': [v_start.holds, { call: [str_is, { call: [life.status] }, "running"] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "start -> running", { '&&': [v_start.holds, { call: [str_is, { call: [life.status] }, "running"] }] }] }] }]
 
       # ── 5. Lebenszyklus: die VERBOTENEN Kanten ──────────────────────────
       # Das ist der eigentliche Zweck des Automaten: hier entstehen Waisen.
       - decl: [v_twice, RtVerdict, { call: [life.begin, "rt-2", "${base}/minimal"] }]
-      - set: [fails, { +: [fails, { call: [expect, "zweites begin wird abgelehnt", { eq: [v_twice.holds, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "a second begin is refused", { eq: [v_twice.holds, 0] }] }] }]
       - decl: [v_del, RtVerdict, { call: [life.removable] }]
-      - set: [fails, { +: [fails, { call: [expect, "löschen während running verweigert", { eq: [v_del.holds, 0] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "und nennt den Grund", { gt: [v_del.detail.len, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "delete while running refused", { eq: [v_del.holds, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "and names the reason", { gt: [v_del.detail.len, 0] }] }] }]
       - decl: [v_restart, RtVerdict, { call: [life.start] }]
-      - set: [fails, { +: [fails, { call: [expect, "start auf running verweigert", { eq: [v_restart.holds, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "start on running refused", { eq: [v_restart.holds, 0] }] }] }]
 
       - decl: [v_exit, RtVerdict, { call: [life.exited] }]
-      - set: [fails, { +: [fails, { call: [expect, "exited → stopped", { '&&': [v_exit.holds, { call: [str_is, { call: [life.status] }, "stopped"] }] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "pid ist weg", { eq: [{ call: [life.pid_now] }, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "exited -> stopped", { '&&': [v_exit.holds, { call: [str_is, { call: [life.status] }, "stopped"] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "pid is gone", { eq: [{ call: [life.pid_now] }, 0] }] }] }]
       - decl: [v_undead, RtVerdict, { call: [life.start] }]
-      - set: [fails, { +: [fails, { call: [expect, "ein beendeter Container wird nicht wieder lebendig", { eq: [v_undead.holds, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "a stopped container does not come back to life", { eq: [v_undead.holds, 0] }] }] }]
       - decl: [v_now, RtVerdict, { call: [life.removable] }]
-      - set: [fails, { +: [fails, { call: [expect, "beendet darf gelöscht werden", v_now.holds] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "stopped may be deleted", v_now.holds] }] }]
 
       # ── 6. state.json ist eine SCHNITTSTELLE, kein internes Abbild ──────
       - decl: [as_json, string, { call: [life.to_json] }]
-      - set: [fails, { +: [fails, { call: [expect, "state.json trägt kein __type", { eq: [{ call: [as_json.index_of, "__type"] }, -1] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "und nennt den Status", { gt: [{ call: [as_json.index_of, "\"status\":\"stopped\""] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "state.json carries no __type", { eq: [{ call: [as_json.index_of, "__type"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "and names the status", { gt: [{ call: [as_json.index_of, "\"status\":\"stopped\""] }, -1] }] }] }]
       # Und sie ist wieder lesbar — mit demselben Mittel wie die config.json.
-      - set: [fails, { +: [fails, { call: [expect, "und die Kennung unter dem OCI-Schlüssel", { gt: [{ call: [as_json.index_of, '"id":"rt-1"'] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "and the id under the OCI key", { gt: [{ call: [as_json.index_of, '"id":"rt-1"'] }, -1] }] }] }]
       # Zurücklesen: alles bis auf `id` ordnet sich über den Feldnamen zu —
       # `id` kann es nicht, weil aiml zwei Zeichen nicht zulässt (F110-15).
       - decl: [back, RtState, { call: [sys.deserialize, as_json, "RtState"] }]
-      - set: [fails, { +: [fails, { call: [expect, "state.json liest sich zurück", { call: [str_is, back.status, "stopped"] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "mit Bundle-Pfad", { call: [str_is, back.bundle, "${base}/minimal"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "state.json reads back", { call: [str_is, back.status, "stopped"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "with bundle path", { call: [str_is, back.bundle, "${base}/minimal"] }] }] }]
       # Und die Kennung ebenfalls — über den Alias (aiml spec/15).  Vorher ging
       # genau dieses eine Feld verloren (doc/spec/110 F110-15).
-      - set: [fails, { +: [fails, { call: [expect, "samt Kennung über den Alias", { call: [str_is, back.ident, "rt-1"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "including the id through the alias", { call: [str_is, back.ident, "rt-1"] }] }] }]
       # Ein FREMDES state.json (von runc geschrieben) liest sich damit ebenso.
       - decl: [foreign_state, string, '{"ociVersion":"1.0.2","id":"fremd-1","status":"running","pid":7,"bundle":"/anderswo"}']
       - decl: [alien, RtState, { call: [sys.deserialize, foreign_state, "RtState"] }]
-      - set: [fails, { +: [fails, { call: [expect, "fremdes state.json wird gelesen", { call: [str_is, alien.ident, "fremd-1"] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "mit pid", { eq: [alien.pid, 7] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "a foreign state.json is read", { call: [str_is, alien.ident, "fremd-1"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "with pid", { eq: [alien.pid, 7] }] }] }]
 
       # ── 7. Namespaces aus dem Bundle rechnen (doc/spec/110 M1) ──────────
       # Nur die RECHNUNG — ob der Kernel sie ausfuehrt, misst `rt_probe` auf dem
@@ -251,23 +251,23 @@
       - decl: [runner, ptr<RtRunner>, { new: RtRunner }]
       - decl: [user_bit, i32, { call: [runner.bit_for, "user"] }]
       - decl: [mount_bit, i32, { call: [runner.bit_for, "mount"] }]
-      - set: [fails, { +: [fails, { call: [expect, "user-Bit ist bekannt", { gt: [user_bit, 0] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "mount-Bit ist bekannt", { gt: [mount_bit, 0] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "und sie sind verschieden", { neq: [user_bit, mount_bit] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "user bit is known", { gt: [user_bit, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "mount bit is known", { gt: [mount_bit, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "and they differ", { neq: [user_bit, mount_bit] }] }] }]
       # Ein unbekannter Typ liefert 0 und wird uebergangen: die OCI-Spec waechst,
       # ein neues Schluesselwort darf den Leser nicht umwerfen.
-      - set: [fails, { +: [fails, { call: [expect, "unbekannter Namespace-Typ ist 0", { eq: [{ call: [runner.bit_for, "quantum"] }, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "unknown namespace type is 0", { eq: [{ call: [runner.bit_for, "quantum"] }, 0] }] }] }]
 
       - if:
           condition: { eq: [got.holds, 1] }
           then:
             - decl: [bits, i32, { call: [runner.ns_flags, bund.conf] }]
-            - set: [fails, { +: [fails, { call: [expect, "das Bundle verlangt user", { eq: [{ band: [bits, user_bit] }, user_bit] }] }] }]
-            - set: [fails, { +: [fails, { call: [expect, "und mount", { eq: [{ band: [bits, mount_bit] }, mount_bit] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "the bundle requires user", { eq: [{ band: [bits, user_bit] }, user_bit] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "and mount", { eq: [{ band: [bits, mount_bit] }, mount_bit] }] }] }]
             - set: [fails, { +: [fails, { call: [expect, "aber NICHT network", { eq: [{ band: [bits, { call: [runner.bit_for, "network"] }] }, 0] }] }] }]
             # Argumente und Umgebung in die C-Schicht schieben, ohne zu starten.
-            - set: [fails, { +: [fails, { call: [expect, "Argumentliste wird aufgebaut", { call: [runner.prepare, bund.conf] }] }] }]
-            - set: [fails, { +: [fails, { call: [expect, "mit drei Argumenten", { eq: [runner.argc_now, 3] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "argument list is built", { call: [runner.prepare, bund.conf] }] }] }]
+            - set: [fails, { +: [fails, { call: [expect, "with three arguments", { eq: [runner.argc_now, 3] }] }] }]
 
       # ── 8. Mount-Optionen uebersetzen (doc/spec/110 M2) ─────────────────
       - call: [log.info, "[rt] Mount-Optionen"]
@@ -286,11 +286,11 @@
       - call: [opts_bits_only.push, "nosuid"]
       - call: [opts_bits_only.push, "noexec"]
       - call: [opts_bits_only.push, "nodev"]
-      - set: [fails, { +: [fails, { call: [expect, "Daten-Woerter aendern die Bits nicht", { eq: [bits_opt, { call: [mounts.ms_flags, opts_bits_only] }] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "und werden eingesammelt", { call: [str_is, data_opt, "mode=1777,size=64k"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "data words do not change the bits", { eq: [bits_opt, { call: [mounts.ms_flags, opts_bits_only] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "and are collected", { call: [str_is, data_opt, "mode=1777,size=64k"] }] }] }]
       - decl: [leer, list<string>]
-      - set: [fails, { +: [fails, { call: [expect, "ohne Optionen keine Bits", { eq: [{ call: [mounts.ms_flags, leer] }, 0] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "und keine Daten", { call: [str_is, { call: [mounts.ms_data, leer] }, ""] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "no options, no bits", { eq: [{ call: [mounts.ms_flags, leer] }, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "and no data", { call: [str_is, { call: [mounts.ms_data, leer] }, ""] }] }] }]
 
       # ── 9. Der Plan aus dem Bundle ──────────────────────────────────────
       - if:
@@ -313,18 +313,18 @@
       - decl: [keeper, ptr<RtKeeper>, { new: RtKeeper }]
       - call: [keeper.put, "rt-auto-1", "bundle/pfad"]
       - set: [fails, { +: [fails, { call: [expect, "Liste hat einen Eintrag", { eq: [{ call: [keeper.size] }, 1] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "Kennung ueberlebt die Liste", { call: [str_is, { call: [keeper.name_at, 0] }, "rt-auto-1"] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "und der zweite String auch", { call: [str_is, { call: [keeper.path_at, 0] }, "bundle/pfad"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "id survives the list", { call: [str_is, { call: [keeper.name_at, 0] }, "rt-auto-1"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "and the second string too", { call: [str_is, { call: [keeper.path_at, 0] }, "bundle/pfad"] }] }] }]
       # Und jetzt in der Form, die der Starter benutzt (Schleife + if + remove).
       # Pushen UND zurueckgeben — die Form, die der Starter benutzt.
       - decl: [twin, ptr<RtKeeper>, { new: RtKeeper }]
       - decl: [given, RtNote, { call: [twin.put_and_return, "rt-auto-9", "bundle/neun"] }]
-      - set: [fails, { +: [fails, { call: [expect, "Rueckgabe traegt die Kennung (${given.name})", { call: [str_is, given.name, "rt-auto-9"] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "und die LISTE auch (${{ call: [twin.name_at, 0] }})", { call: [str_is, { call: [twin.name_at, 0] }, "rt-auto-9"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "the return carries the id (${given.name})", { call: [str_is, given.name, "rt-auto-9"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "and the LIST too (${{ call: [twin.name_at, 0] }})", { call: [str_is, { call: [twin.name_at, 0] }, "rt-auto-9"] }] }] }]
 
       - decl: [swept, string, { call: [keeper.sweep_like_reap, -1] }]
-      - set: [fails, { +: [fails, { call: [expect, "Kennung auch in der Schleifen-Form (${swept})", { call: [str_is, swept, "rt-auto-1"] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "und der Eintrag ist weg", { eq: [{ call: [keeper.size] }, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "id also in the loop form (${swept})", { call: [str_is, swept, "rt-auto-1"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "and the entry is gone", { eq: [{ call: [keeper.size] }, 0] }] }] }]
 
       - if:
           condition: { neq: [fails, 0] }

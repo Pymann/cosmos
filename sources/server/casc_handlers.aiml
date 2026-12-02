@@ -55,7 +55,7 @@
                 - decl: [doc, CascDoc, { call: [<.casc.doc_for, req] }]
                 - set: [out, { call: [<.casc.apply, doc] }]
                 - decl: [who, string, { call: [<.auth.email_for_token, req.token] }]
-                - call: [log.info, "[casc] apply durch ${who}: success=${out.success}, ${out.changes.len} Aenderung(en), ${out.errors.len} Fehler"]
+                - call: [log.info, "[casc] apply by ${who}: success=${out.success}, ${out.changes.len} change(s), ${out.errors.len} error(s)"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, out]
 
       - instance: config_read
@@ -93,9 +93,9 @@
                 - decl: [eml, string, { call: [<.auth.email_for_token, req.token] }]
                 - if:
                     condition: { eq: [eml.len, 0] }
-                    then: [{ set: [out.message, "nicht angemeldet"] }, { call: [session.reply_rpc, rpc, "set_result", 0, out] }, { return: [] }]
+                    then: [{ set: [out.message, "not signed in"] }, { call: [session.reply_rpc, rpc, "set_result", 0, out] }, { return: [] }]
                 - set: [out, { call: [<.api_tokens.mint, eml, req.label] }]
-                - call: [log.info, "[api_token] ${out.token_id} fuer ${eml} ('${req.label}')"]
+                - call: [log.info, "[api_token] ${out.token_id} for ${eml} ('${req.label}')"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, out]
 
       - instance: list_api_tokens
@@ -112,7 +112,7 @@
                 - decl: [eml, string, { call: [<.auth.email_for_token, req.token] }]
                 - if:
                     condition: { eq: [eml.len, 0] }
-                    then: [{ set: [out.message, "nicht angemeldet"] }, { call: [session.reply_rpc, rpc, "set_result", 0, out] }, { return: [] }]
+                    then: [{ set: [out.message, "not signed in"] }, { call: [session.reply_rpc, rpc, "set_result", 0, out] }, { return: [] }]
                 - decl: [all, i32, 0]
                 - if: { condition: { eq: [{ call: [<.auth.clearance_for_email, eml] }, 1] }, then: [{ set: [all, 1] }] }
                 - set: [out.tokens, { call: [<.api_tokens.list_for, eml, all] }]
@@ -134,14 +134,14 @@
                 - decl: [eml, string, { call: [<.auth.email_for_token, req.token] }]
                 - if:
                     condition: { eq: [eml.len, 0] }
-                    then: [{ set: [out.message, "nicht angemeldet"] }, { call: [session.reply_rpc, rpc, "set_result", 0, out] }, { return: [] }]
+                    then: [{ set: [out.message, "not signed in"] }, { call: [session.reply_rpc, rpc, "set_result", 0, out] }, { return: [] }]
                 - decl: [any, i32, 0]
                 - if: { condition: { eq: [{ call: [<.auth.clearance_for_email, eml] }, 1] }, then: [{ set: [any, 1] }] }
                 - decl: [revoked, i32, { call: [<.api_tokens.revoke, eml, req.token_id, any] }]
                 - set: [out.token_id, req.token_id]
                 - if: { condition: { eq: [revoked, 1] }, then: [{ set: [out.success, 1] }, { set: [out.message, "widerrufen"] }] }
-                - if: { condition: { eq: [revoked, 0] }, then: [{ set: [out.message, "unbekanntes Token"] }] }
-                - if: { condition: { eq: [revoked, 2] }, then: [{ set: [out.message, "fremdes Token — nur Admins duerfen das"] }] }
+                - if: { condition: { eq: [revoked, 0] }, then: [{ set: [out.message, "unknown token"] }] }
+                - if: { condition: { eq: [revoked, 2] }, then: [{ set: [out.message, "someone else's token - only admins may do that"] }] }
                 - call: [session.reply_rpc, rpc, "set_result", 0, out]
 
       - instance: may_call
@@ -165,5 +165,5 @@
                 - if:
                     condition: { gt: [eml.len, 0] }
                     then: [{ set: [out.allowed, 1] }, { set: [out.message, "ok"] }]
-                    else: [{ set: [out.message, "keine Rolle erlaubt ${req.method}"] }]
+                    else: [{ set: [out.message, "no role allows ${req.method}"] }]
                 - call: [session.reply_rpc, rpc, "set_result", 0, out]

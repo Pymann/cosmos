@@ -33,7 +33,7 @@
                 - if:
                     condition: { neq: [bound, req.agent_id] }
                     then:
-                      - call: [log.warn, "[dispatch] claim_step unter fremdem Namen: ${req.agent_id}"]
+                      - call: [log.warn, "[dispatch] claim_step under another name: ${req.agent_id}"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, out]
                       - return: []
                 - decl: [nowm, i64, { call: [time.now] }]
@@ -71,7 +71,7 @@
                                 then:
                                   # No quiet fallback to the agent's disk (aiml
                                   # F62-170): the stage runs, nothing is kept.
-                                  - call: [log.warn, "[dispatch] ${out.stage_name}: layerstore ${where}, but no kontor is configured (config.kontor.url) — runs without the step cache"]
+                                  - call: [log.warn, "[dispatch] ${out.stage_name}: layerstore ${where}, but no kontor is configured (config.kontor.url) - runs without the step cache"]
                                   - set: [out.cache_class, 0]
                                   - set: [out.resolve, ""]
                                   - set: [out.prev_key, ""]
@@ -140,7 +140,7 @@
                 - set: [ack.accepted, took]
                 # F103-4: abgelehnt heisst "Lehen war abgelaufen" — der Agent
                 # verwirft dann sein Ergebnis, statt es zu wiederholen.
-                - if: { condition: { eq: [took, 0] }, then: [{ set: [ack.reason, "Lehen abgelaufen oder fremder Schritt"] }] }
+                - if: { condition: { eq: [took, 0] }, then: [{ set: [ack.reason, "lease expired or not your step"] }] }
                 - call: [<.agents.set_current_run, req.agent_id, ""]
                 - call: [session.reply_rpc, rpc, "set_result", 0, ack]
 
@@ -176,9 +176,9 @@
                 - if:
                     condition: { eq: [gave, 1] }
                     then:
-                      - call: [log.warn, "[dispatch] ${req.agent_id} gab ${req.stage_id} zurueck: ${req.output} — wird neu zugeteilt"]
+                      - call: [log.warn, "[dispatch] ${req.agent_id} returned ${req.stage_id}: ${req.output} - will be reassigned"]
                       - call: [<.agents.set_current_run, req.agent_id, ""]
-                    else: [{ set: [ack.reason, "nicht sein Schritt oder schon abgeschlossen"] }]
+                    else: [{ set: [ack.reason, "not its step or already finished"] }]
                 - call: [session.reply_rpc, rpc, "set_result", 0, ack]
 
       # ── renew_lease: ich lebe noch und arbeite daran ─────────────────────

@@ -186,8 +186,8 @@
             - if:
                 condition: { gt: [bad, 0] }
                 then:
-                  - call: [log.error, "[schema] ${bad} Lauf/Laeufe sind unlesbar (Modell geaendert, Schema-Fingerabdruck passt nicht)."]
-                  - call: [log.error, "[schema] Bereinigen bei GESTOPPTEM Server: COSMOS_DROP_UNREADABLE=1 ./purge_demo"]
+                  - call: [log.error, "[schema] ${bad} run(s) unreadable (model changed, schema fingerprint does not match)."]
+                  - call: [log.error, "[schema] clean up with the server STOPPED: COSMOS_DROP_UNREADABLE=1 ./purge_demo"]
             - return: bad
 
       # ── Die Frist, an EINER Stelle (doc/spec/101 F101-3) ────────────────
@@ -337,10 +337,10 @@
                   - if:
                       condition: { eq: [found.len, 0] }
                       then:
-                        - call: [log.error, "[lauf] ${run_id}: '${base}' — von diesem Job ist kein Lauf FERTIG geworden.  Dieser Lauf startet ohne Unterbau."]
+                        - call: [log.error, "[run] ${run_id}: '${base}' - no run of this job has FINISHED.  This run starts without a base."]
                         - return: null
                   - set: [use, "run:${found}"]
-                  - call: [log.info, "[lauf] ${run_id}: '${base}' → ${use}"]
+                  - call: [log.info, "[run] ${run_id}: '${base}' -> ${use}"]
             - decl: [bag, RunLayers]
             - if:
                 condition: { gt: [{ call: [<.run_layers.has, run_id] }, 0] }
@@ -348,7 +348,7 @@
             - set: [bag.run_id, run_id]
             - set: [bag.base, use]
             - call: [<.run_layers.set, run_id, bag]
-            - call: [log.info, "[lauf] ${run_id} setzt auf '${use}' auf"]
+            - call: [log.info, "[run] ${run_id} builds on '${use}'"]
 
       - def:
           name: base_of
@@ -746,7 +746,7 @@
                       then:
                         - set: [run.status, { call: [<.phase_of, rkey, run] }]
                         - call: [<.pipelines.set, rkey, run]
-                        - call: [log.warn, "[lehen] ${rkey}: ${freed} Schritt(e) zurueckgeholt — der Agent kam nicht wieder"]
+                        - call: [log.warn, "[lease] ${rkey}: ${freed} step(s) taken back - the agent did not come back"]
                         - set: [freed_all, { +: [freed_all, freed] }]
                   - set: [kix, { +: [kix, 1] }]
             - return: freed_all
@@ -1196,9 +1196,9 @@
           body:
             - if:
                 condition: { eq: [alive, 1] }
-                then: [{ call: [log.info, "[spawn] ${host_id} hat einen Container gestartet"] }]
+                then: [{ call: [log.info, "[spawn] ${host_id} started a container"] }]
                 else:
-                  - call: [log.error, "[spawn] ${host_id}: Container nicht gestartet — ${reason}"]
+                  - call: [log.error, "[spawn] ${host_id}: container not started - ${reason}"]
                   - if: { condition: { gt: [{ call: [<.spawn_out.contains, host_id] }, 0] }, then: [{ call: [<.spawn_out.remove, host_id] }] }
 
       # ── push: das Ergebnis einer Stufe ablegen (aiml spec/62 §18) ───────
@@ -1741,10 +1741,10 @@
             - if:
                 condition: { eq: [want_demo, 1] }
                 then:
-                  - call: [log.warn, "cosmos: COSMOS_SEED_DEMO=1 — schreibe BEISPIEL-Daten in den Speicher"]
+                  - call: [log.warn, "cosmos: COSMOS_SEED_DEMO=1 - writing EXAMPLE data into the store"]
                   - call: [<.seed_demo_cluster]
                 else:
-                  - call: [log.info, "cosmos: keine Beispiel-Daten (COSMOS_SEED_DEMO=1 setzt sie)"]
+                  - call: [log.info, "cosmos: no example data (COSMOS_SEED_DEMO=1 sets it)"]
             - call: [<.promote_pipeline, "pipeline-api-main"]
             - call: [<.reconcile_workload, "workload-build"]
             - call: [<.reconcile_workload, "workload-api"]

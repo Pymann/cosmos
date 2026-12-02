@@ -100,7 +100,7 @@
             - call: [io.mkdir_all, root_path]
             - if:
                 condition: { eq: [{ call: [io.is_dir, root_path] }, false] }
-                then: [{ call: [log.error, "[step] Arbeitswurzel ${<.work_root} nicht anlegbar — dieser Agent kann keinen Schritt nehmen"] }]
+                then: [{ call: [log.error, "[step] work root ${<.work_root} cannot be created - this agent cannot take any step"] }]
             - set: [<.notes, { call: [db.open_kv, "agent_steps", {persist: true}] }]
             # Lagen beim letzten Mal Schritte offen?
             - call: [<.resume]
@@ -451,9 +451,9 @@
                   - set: [txt, "${txt}    LD_LIBRARY_PATH=/opt/cosmos/lib /opt/cosmos/agent --require-check '${needs}' || exit 127\n"]
             - set: [txt, "${txt}    exec /bin/sh -lc \"$COSMOS_STEP_CMD\"\n"]
             - set: [txt, "${txt}  fi\n"]
-            - set: [txt, "${txt}  echo \"[schicht] pivot_root scheiterte ($(head -1 /tmp/piv.err 2>/dev/null)) — Schritt laeuft OHNE eigene Schicht\" >&2\n"]
+            - set: [txt, "${txt}  echo \"[layer] pivot_root failed ($(head -1 /tmp/piv.err 2>/dev/null)) - step runs WITHOUT its own layer\" >&2\n"]
             - set: [txt, "${txt}else\n"]
-            - set: [txt, "${txt}  echo \"[schicht] overlay nicht moeglich ($(head -1 /tmp/ovl.err 2>/dev/null)) — Schritt laeuft OHNE eigene Schicht\" >&2\n"]
+            - set: [txt, "${txt}  echo \"[layer] overlay not possible ($(head -1 /tmp/ovl.err 2>/dev/null)) - step runs WITHOUT its own layer\" >&2\n"]
             - set: [txt, "${txt}fi\n"]
             - set: [txt, "${txt}cd '${cwd}' 2>/dev/null || true\n"]
             - set: [txt, "${txt}exec /bin/sh -lc \"$COSMOS_STEP_CMD\"\n"]
@@ -661,7 +661,7 @@
                   # fuenf vergeblichen Anfragen ist es kein Zufall mehr.
                   - if:
                       condition: { eq: [<.dumb_runs, 5] }
-                      then: [{ call: [log.error, "[step] claim_step bleibt ohne brauchbare Antwort — dieser Agent ist vermutlich AELTER als der Server (Modell geaendert). Er bleibt verbunden, kann aber nichts annehmen: bitte im Agenten-Menue „Aktualisieren\" druecken."] }]
+                      then: [{ call: [log.error, "[step] claim_step gets no usable answer - this agent is probably OLDER than the server (model changed). It stays connected but cannot take anything: press Renew on the Agents page."] }]
                   # Und danach nicht mehr im Zweisekundentakt fragen: ein
                   # veralteter Agent soll das Protokoll nicht zumuellen.
                   - if: { condition: { ge: [<.dumb_runs, 5] }, then: [{ set: [<.last_claim, { +: [now_ms, 28000] }] }] }
@@ -673,8 +673,8 @@
             - if:
                 condition: { eq: [got.command.len, 0] }
                 then:
-                  - call: [log.error, "[step] ${got.stage_name}: kein Befehl (run: fehlt) — abgelehnt"]
-                  - call: [<.send_report, sess, got.run_id, got.stage_id, 125, "kein Befehl am Schritt"]
+                  - call: [log.error, "[step] ${got.stage_name}: no command (run: missing) - refused"]
+                  - call: [<.send_report, sess, got.run_id, got.stage_id, 125, "no command on the step"]
                   - return: 0
             # doc/spec/115 F115-12: a secret the server could not bind ends the
             # stage now, with the server's reason (it names the secret, never
@@ -712,8 +712,8 @@
             - if:
                 condition: { eq: [{ call: [io.is_dir, dir_path] }, false] }
                 then:
-                  - call: [log.error, "[step] ${got.stage_name}: Arbeitsverzeichnis ${<.step_dir} nicht anlegbar"]
-                  - call: [<.send_report, sess, got.run_id, got.stage_id, 127, "Arbeitsverzeichnis ${<.step_dir} nicht anlegbar — laeuft der Dienst in einem beschreibbaren WorkingDirectory?"]
+                  - call: [log.error, "[step] ${got.stage_name}: work directory ${<.step_dir} cannot be created"]
+                  - call: [<.send_report, sess, got.run_id, got.stage_id, 127, "work directory ${<.step_dir} cannot be created - does the service run in a writable WorkingDirectory?"]
                   - set: [<.run_id, ""]
                   - set: [<.stage_id, ""]
                   - return: 0
@@ -759,9 +759,9 @@
             - if:
                 condition: { gt: [miss.len, 0] }
                 then:
-                  - call: [log.error, "[step] ${got.stage_name}: Umgebung unvollstaendig —${miss}"]
-                  - call: [<.note_err, "Umgebung unvollstaendig —${miss}  (requires:, aiml spec/62 §18.2)"]
-                  - call: [<.send_report, sess, got.run_id, got.stage_id, 127, "Umgebung unvollstaendig: ${miss} (requires:, aiml spec/62 §18.2)"]
+                  - call: [log.error, "[step] ${got.stage_name}: environment incomplete -${miss}"]
+                  - call: [<.note_err, "environment incomplete -${miss}  (requires:, aiml spec/62 §18.2)"]
+                  - call: [<.send_report, sess, got.run_id, got.stage_id, 127, "environment incomplete: ${miss} (requires:, aiml spec/62 §18.2)"]
                   - call: [<.forget, got.stage_id]
                   - set: [<.run_id, ""]
                   - set: [<.stage_id, ""]
@@ -797,7 +797,7 @@
                         - decl: [tossed, i32, { call: [<.drop_from, got.run_id, sidx] }]
                         - if:
                             condition: { gt: [tossed, 0] }
-                            then: [{ call: [log.info, "[schicht] ${got.stage_id}: ${tossed} Schicht(en) ab ${sidx} verworfen"] }]
+                            then: [{ call: [log.info, "[layer] ${got.stage_id}: ${tossed} layer(s) from ${sidx} dropped"] }]
                         # Herkunft neben die Schicht (kontor doc/ecosystem.md §3): beim
                         # Export werden daraus die Annotationen cosmos.* — so weiss ein
                         # Leser des Abbilds (ufo layer pull), welche Stufe sie schrieb.
@@ -813,12 +813,12 @@
                         - if:
                             condition: { neq: [{ call: [cache.store.route, got.layer_url, got.layer_repo, got.layer_token] }, 0] }
                             then:
-                              - call: [log.warn, "[cache] ${got.stage_name}: store ${got.layer_url} is not available to this agent — runs without the step cache"]
+                              - call: [log.warn, "[cache] ${got.stage_name}: store ${got.layer_url} is not available to this agent - runs without the step cache"]
                               - set: [got.cache_class, 0]
                         - if:
                             condition: { eq: [{ call: [<.try_reuse, cache, got, ldir] }, 1] }
                             then:
-                              - call: [log.info, "[cache] ${got.stage_name}: ohne Ausfuehrung entschieden (Schritt-Cache oder Sonde)"]
+                              - call: [log.info, "[cache] ${got.stage_name}: decided without running (step cache or probe)"]
                               - return: 1
                         - call: [io.write_file, script, { call: [<.layer_script, ldir, { call: [<.lower_chain, got.run_id, sidx, got.base] }, <.step_dir, got.requires, <.run_ws] }]
                         - call: [argv.push, "unshare"]
@@ -847,14 +847,14 @@
             - if:
                 condition: { le: [proc.pid, 0] }
                 then:
-                  - call: [log.error, "[step] ${got.stage_name}: Sandkasten liess sich nicht starten"]
-                  - call: [<.note_err, "Der Schritt konnte nicht gestartet werden (Sandkasten/Prozess).  Protokoll des Agenten: ${<.step_dir}"]
-                  - call: [<.send_report, sess, got.run_id, got.stage_id, 126, "Sandkasten startete nicht"]
+                  - call: [log.error, "[step] ${got.stage_name}: sandbox could not be started"]
+                  - call: [<.note_err, "The step could not be started (sandbox/process).  Agent log: ${<.step_dir}"]
+                  - call: [<.send_report, sess, got.run_id, got.stage_id, 126, "sandbox did not start"]
                   - call: [<.forget, got.stage_id]
                   - set: [<.run_id, ""]
                   - set: [<.stage_id, ""]
                   - return: 0
-            - call: [log.info, "[step] ${got.stage_name} gestartet (pid ${proc.pid})"]
+            - call: [log.info, "[step] ${got.stage_name} started (pid ${proc.pid})"]
             # Merkzettel: ueberlebt den eigenen Neustart.  Ohne ihn vergisst der
             # Agent seinen laufenden Schritt, und das Ergebnis — das der
             # abgekoppelte Beobachter sehr wohl noch schreibt — geht verloren;
@@ -950,7 +950,7 @@
                   - if:
                       condition: { '&&': [{ eq: [found, 0] }, { eq: [note.done, 1] }] }
                       then:
-                        - call: [log.warn, "[step] ${note.stage_id} war fertig (${note.exit_code}), Meldung offen — wird nachgeholt"]
+                        - call: [log.warn, "[step] ${note.stage_id} was done (${note.exit_code}), report pending - sending it now"]
                         - call: [<.pending.push, note]
                         - call: [<.sfiles.remove, note.step_dir]
                         - set: [found, 5]
@@ -961,7 +961,7 @@
                   - if:
                       condition: { '&&': [{ eq: [found, 0] }, { le: [note.pid, 0] }] }
                       then:
-                        - call: [log.warn, "[step] ${note.stage_id} war nur vorgemerkt — unklar, ob er lief; wird zurueckgegeben"]
+                        - call: [log.warn, "[step] ${note.stage_id} was only noted - unclear whether it ran; returning it"]
                         - call: [<.lost.push, note]
                         - call: [<.notes.delete, key]
                         - call: [<.sfiles.remove, note.step_dir]
@@ -969,7 +969,7 @@
                   - if:
                       condition: { eq: [found, 0] }
                       then:
-                        - call: [log.warn, "[step] nach Neustart offen: ${note.stage_id} (pid ${note.pid})"]
+                        - call: [log.warn, "[step] open after restart: ${note.stage_id} (pid ${note.pid})"]
                         # spec/23 §5.4 — der dauerhafte Prozess.  Der Beobachter
                         # laeuft in EIGENER Sitzung und Prozessgruppe und
                         # ueberlebt den Agenten; mit `process_attach` nehmen wir
@@ -1001,14 +1001,14 @@
                               - if: { condition: { lt: [got_masks, 0] }, then: [{ call: [<.pump_io.mute] }] }
                               - if:
                                   condition: { eq: [found, 1] }
-                                  then: [{ call: [log.info, "[step] laeuft noch (pid ${note.pid}) — wird weiter beobachtet"] }]
-                                  else: [{ call: [log.info, "[step] war fertig, Rueckgabewert ${back.returncode} — wird gemeldet"] }]
+                                  then: [{ call: [log.info, "[step] still running (pid ${note.pid}) - keeps being watched"] }]
+                                  else: [{ call: [log.info, "[step] was done, return code ${back.returncode} - reporting it"] }]
                         # Weder laufend noch mit Ergebnis: der Rechner hat ihn
                         # mitgenommen.  Der Server erfaehrt es, nicht die Frist.
                         - if:
                             condition: { eq: [found, 0] }
                             then:
-                              - call: [log.warn, "[step] ${note.stage_id} spurlos verschwunden — wird zurueckgegeben"]
+                              - call: [log.warn, "[step] ${note.stage_id} vanished without trace - returning it"]
                               - call: [<.lost.push, note]
                               - call: [<.notes.delete, key]
                               - call: [<.sfiles.remove, note.step_dir]
@@ -1030,7 +1030,7 @@
                   - decl: [ready, AgentStepNote, { at: [<.pending, pix] }]
                   - set: [pix, { +: [pix, 1] }]
                   - set: [<.attempt, ready.attempt]
-                  - decl: [acked, i32, { call: [<.send_report, sess, ready.run_id, ready.stage_id, ready.exit_code, "nach Neustart nachgemeldet"] }]
+                  - decl: [acked, i32, { call: [<.send_report, sess, ready.run_id, ready.stage_id, ready.exit_code, "reported after restart"] }]
                   # Nicht durchgekommen?  Dann bleibt ALLES liegen und wir
                   # versuchen es beim naechsten Mal wieder — die Ablage haelt
                   # das Ergebnis, nicht dieser Durchlauf.
@@ -1060,7 +1060,7 @@
                   - set: [req.run_id, gone.run_id]
                   - set: [req.stage_id, gone.stage_id]
                   - set: [req.attempt, gone.attempt]
-                  - set: [req.output, "Prozess ${gone.pid} nach Neustart des Agenten/Rechners nicht mehr vorhanden"]
+                  - set: [req.output, "process ${gone.pid} gone after restart of the agent/machine"]
                   - decl: [ack, StepAck]
                   - decl: [sent, i32, { call: [sess.send_and_await, 0, "release_step", req, ack, 4000] }]
                   # Kam die Meldung nicht an, bleibt die Frist als Netz: der
@@ -1068,12 +1068,12 @@
                   - if:
                       condition: { neq: [sent, 1] }
                       then:
-                        - call: [log.warn, "[step] Verlustmeldung fuer ${gone.stage_id} kam nicht durch — das Lehen uebernimmt"]
+                        - call: [log.warn, "[step] loss report for ${gone.stage_id} did not get through - the lease takes over"]
                         - return: []
                   - if:
                       condition: { eq: [ack.accepted, 1] }
-                      then: [{ call: [log.info, "[step] ${gone.stage_id} zurueckgegeben — wird neu zugeteilt"] }]
-                      else: [{ call: [log.info, "[step] ${gone.stage_id} war schon abgeschlossen: ${ack.reason}"] }]
+                      then: [{ call: [log.info, "[step] ${gone.stage_id} returned - will be reassigned"] }]
+                      else: [{ call: [log.info, "[step] ${gone.stage_id} was already finished: ${ack.reason}"] }]
             - call: [<.lost.clear]
 
       # ── Die Ausgabe zum Server bringen (doc/spec/103 §103.4e) ──────────
@@ -1130,7 +1130,7 @@
                 condition: { '&&': [{ eq: [<.said_cut, 0] }, { '||': [{ ge: [<.out_off, cap] }, { ge: [<.err_off, cap] }] }] }
                 then:
                   - set: [<.said_cut, 1]
-                  - call: [<.pump_io.send_text, sess, <.stage_id, OutStream.out, "\n… Ausgabe abgeschnitten (Grenze 2 MiB) — vollstaendig auf dem Agenten in ${<.step_dir} …\n", <.out_off]
+                  - call: [<.pump_io.send_text, sess, <.stage_id, OutStream.out, "\n... output cut (limit 2 MiB) - complete on the agent in ${<.step_dir} ...\n", <.out_off]
             - if: { condition: { eq: [moved, 1] }, then: [{ call: [<.note_offsets] }] }
             - return: moved
 
@@ -1198,7 +1198,7 @@
             # 124 ist die Zeitgrenze (spec/23 §5.3).  Ohne Begruendung sieht ein
             # abgebrochener Schritt wie ein beliebiger Fehlschlag aus.
             - decl: [why, string, ""]
-            - if: { condition: { eq: [code, 124] }, then: [{ set: [why, "Zeitgrenze ueberschritten — der Schritt wurde abgebrochen"] }] }
+            - if: { condition: { eq: [code, 124] }, then: [{ set: [why, "time limit exceeded - the step was aborted"] }] }
             - decl: [acked, i32, { call: [<.send_report, sess, <.run_id, <.stage_id, code, why] }]
             - if:
                 condition: { neq: [acked, 1] }
@@ -1208,7 +1208,7 @@
                   # weiter erneuert, damit niemand sonst ihn nimmt, solange wir
                   # ein Ergebnis in der Hand haben.
                   - return: []
-            - call: [log.info, "[step] fertig, Rueckgabewert ${code}"]
+            - call: [log.info, "[step] done, return code ${code}"]
             - call: [<.forget, <.stage_id]
             - set: [<.run_id, ""]
             - set: [<.stage_id, ""]
@@ -1277,7 +1277,7 @@
                   - if:
                       condition: { eq: [got.resolve.len, 0] }
                       then:
-                        - call: [log.warn, "[cache] ${got.stage_name}: resolved ohne resolve: — laeuft ohne Cache"]
+                        - call: [log.warn, "[cache] ${got.stage_name}: resolved without resolve: - runs without cache"]
                         - return: 0
                   - decl: [answer, list<string>, { call: [<.probe, got.resolve] }]
                   # A failed probe FAILS the stage (aiml F62-160, §9): an
@@ -1285,8 +1285,8 @@
                   - if:
                       condition: { neq: [{ at: [answer, 0] }, "0"] }
                       then:
-                        - call: [log.warn, "[cache] ${got.stage_name}: Sonde endete mit ${{ at: [answer, 0] }} — Stufe fehlgeschlagen"]
-                        - call: [io.write_file, "${<.step_dir}/err", "[cosmos] resolve: endete mit ${{ at: [answer, 0] }} — der Schluessel ist unbekannt, die Stufe schlaegt fehl (aiml spec/62 F62-160)\n"]
+                        - call: [log.warn, "[cache] ${got.stage_name}: probe ended with ${{ at: [answer, 0] }} - stage failed"]
+                        - call: [io.write_file, "${<.step_dir}/err", "[cosmos] resolve: ended with ${{ at: [answer, 0] }} - the key is unknown, the stage fails (aiml spec/62 F62-160)\n"]
                         - call: [io.write_file, "${<.step_dir}/status", "125\n"]
                         - return: 1
                   - set: [kin.probe_out, { at: [answer, 1] }]
@@ -1298,7 +1298,7 @@
             - if: { condition: { neq: [{ call: [cache.store.restore, step_key, "${ldir}/upper"] }, 0] }, then: [{ return: 0 }] }
             - decl: [code, i32, { call: [cache.store.exit_of, step_key] }]
             - call: [io.write_file, "${<.step_dir}/reused", "1\n"]
-            - call: [io.write_file, "${<.step_dir}/out", "[cosmos] Schicht aus dem Schritt-Cache (Schluessel ${step_key}) — nicht ausgefuehrt\n"]
+            - call: [io.write_file, "${<.step_dir}/out", "[cosmos] layer from the step cache (key ${step_key}) - not executed\n"]
             - call: [io.write_file, "${<.step_dir}/status", "${code}\n"]
             - return: 1
 
@@ -1320,8 +1320,8 @@
             - decl: [upper, string, "${{ call: [<.layer_root, <.run_id] }}/${sidx}/upper"]
             - if:
                 condition: { eq: [{ call: [cache.store.keep, step_key, upper, code] }, 0] }
-                then: [{ call: [log.info, "[cache] ${<.stage_id}: Schicht unter ${step_key} aufgehoben"] }]
-                else: [{ call: [log.warn, "[cache] ${<.stage_id}: Schicht liess sich nicht aufheben — der naechste Lauf fuehrt die Stufe aus"] }]
+                then: [{ call: [log.info, "[cache] ${<.stage_id}: layer kept under ${step_key}"] }]
+                else: [{ call: [log.warn, "[cache] ${<.stage_id}: layer could not be kept - the next run executes the stage"] }]
 
       # Rueckgabe: 1 = der Server hat GEANTWORTET (angenommen oder abgelehnt —
       # beides ist eine Entscheidung), 0 = die Nachricht kam nicht durch.
@@ -1371,10 +1371,10 @@
             - if:
                 condition: { neq: [sent, 1] }
                 then:
-                  - call: [log.warn, "[step] Bericht kam nicht durch — bleibt vorgemerkt und wird wiederholt"]
+                  - call: [log.warn, "[step] report did not get through - stays noted and will be retried"]
                   - return: 0
             # F103-4: abgelehnt heisst, das Lehen war weg — wir verwerfen.
             - if:
                 condition: { eq: [ack.accepted, 0] }
-                then: [{ call: [log.warn, "[step] Bericht abgelehnt: ${ack.reason} — verworfen"] }]
+                then: [{ call: [log.warn, "[step] report refused: ${ack.reason} - dropped"] }]
             - return: 1

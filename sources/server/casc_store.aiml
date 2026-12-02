@@ -227,7 +227,7 @@
                 body:
                   - decl: [role, CascRole, { at: [want.roles, rix] }]
                   - set: [rix, { +: [rix, 1] }]
-                  - if: { condition: { gt: [{ call: [names.contains, role.name] }, 0] }, then: [{ call: [plan.errors.push, "role '${role.name}' doppelt"] }] }
+                  - if: { condition: { gt: [{ call: [names.contains, role.name] }, 0] }, then: [{ call: [plan.errors.push, "role '${role.name}' twice"] }] }
                   - call: [names.push, role.name]
             - decl: [gix, i32, 0]
             - while:
@@ -235,7 +235,7 @@
                 body:
                   - decl: [grant, CascGrant, { at: [want.grants, gix] }]
                   - set: [gix, { +: [gix, 1] }]
-                  - if: { condition: { eq: [{ call: [names.contains, grant.role] }, 0] }, then: [{ call: [plan.errors.push, "grant ${grant.subject}: Rolle '${grant.role}' ist nicht erklaert"] }] }
+                  - if: { condition: { eq: [{ call: [names.contains, grant.role] }, 0] }, then: [{ call: [plan.errors.push, "grant ${grant.subject}: role '${grant.role}' is not declared"] }] }
             - decl: [secs, list<string>]
             - decl: [six, i32, 0]
             - while:
@@ -256,7 +256,7 @@
                   - set: [fix, { +: [fix, 1] }]
                   - if:
                       condition: { '&&': [{ gt: [one_ref.len, 0] }, { eq: [{ call: [secs.contains, one_ref] }, 0] }] }
-                      then: [{ call: [plan.errors.push, "Geheimnis '${one_ref}' wird benutzt, ist aber nicht unter secrets: erklaert"] }]
+                      then: [{ call: [plan.errors.push, "secret '${one_ref}' is used but not declared under secrets:"] }]
 
       - def:
           name: apply_config

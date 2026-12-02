@@ -30,12 +30,12 @@
           args: [[code, i32]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { eq: [code, 11] }, then: [{ return: "ID-Abbildung im Namespace (innen nicht uid 0)" }] }
-            - if: { condition: { eq: [code, 12] }, then: [{ return: "eigenes /tmp im Sandkasten" }] }
-            - if: { condition: { eq: [code, 13] }, then: [{ return: "Wurzel ist NICHT schreibgeschuetzt — keine Isolation" }] }
+            - if: { condition: { eq: [code, 11] }, then: [{ return: "ID mapping in the namespace (not uid 0 inside)" }] }
+            - if: { condition: { eq: [code, 12] }, then: [{ return: "own /tmp in the sandbox" }] }
+            - if: { condition: { eq: [code, 13] }, then: [{ return: "root is NOT read-only - no isolation" }] }
             # bwrap selbst: Namespace liess sich nicht erzeugen (AppArmor-Profil).
-            - if: { condition: { eq: [code, 1] }, then: [{ return: "User-Namespace erzeugen (AppArmor-Profil fuer bwrap?)" }] }
-            - return: "unbekannt (Rueckgabewert ${code})"
+            - if: { condition: { eq: [code, 1] }, then: [{ return: "create user namespace (AppArmor profile for bwrap?)" }] }
+            - return: "unknown (return code ${code})"
 
       - def:
           name: run
@@ -50,7 +50,7 @@
                 then:
                   - set: [res.holds, 0]
                   - set: [res.step, "bwrap vorhanden"]
-                  - set: [res.detail, "${bwrap_path} fehlt — gehoert ins Buendel (deploy/collect_runtime.sh)"]
+                  - set: [res.detail, "${bwrap_path} missing - belongs in the bundle (deploy/collect_runtime.sh)"]
                   - return: res
             # Geprueft wird, was die Jobs spaeter WIRKLICH benutzen: der
             # Sandkasten, nicht ein blankes unshare.  Drei Aussagen: die
@@ -87,7 +87,7 @@
                 then:
                   - set: [res.holds, 0]
                   - set: [res.step, "bwrap starten"]
-                  - set: [res.detail, "Prozess liess sich nicht starten"]
+                  - set: [res.detail, "process could not be started"]
                   - return: res
             - decl: [code, i32, { call: [proc.wait] }]
             - decl: [out_txt, string, { call: [proc.stdout_buffer] }]

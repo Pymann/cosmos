@@ -33,14 +33,14 @@
                 - if:
                     condition: { eq: [pid.len, 0] }
                     then:
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - decl: [ctl, RunControl, { call: [<.cluster.set_mode, req.run_id, RunMode.halted, 0, pid] }]
                 - set: [res.accepted, 1]
                 - set: [res.mode, ctl.mode]
-                - set: [res.message, "angehalten — eine laufende Stufe laeuft zu Ende"]
-                - call: [log.info, "[pause_run] ${req.run_id} von pid=${pid}"]
+                - set: [res.message, "paused - a running stage runs to its end"]
+                - call: [log.info, "[pause_run] ${req.run_id} by pid=${pid}"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]
 
       - instance: resume_run
@@ -62,7 +62,7 @@
                 - if:
                     condition: { eq: [pid.len, 0] }
                     then:
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - decl: [ctl, RunControl, { call: [<.cluster.set_mode, req.run_id, RunMode.free, 0, pid] }]
@@ -70,8 +70,8 @@
                 - set: [res.mode, ctl.mode]
                 # F62-56: ein fortgesetzter Lauf ist nichts Eigenes — er teilt
                 # weiter zu, was noch offen ist.
-                - set: [res.message, "laeuft weiter"]
-                - call: [log.info, "[resume_run] ${req.run_id} von pid=${pid}"]
+                - set: [res.message, "keeps running"]
+                - call: [log.info, "[resume_run] ${req.run_id} by pid=${pid}"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]
 
       - instance: step_run
@@ -93,15 +93,15 @@
                 - if:
                     condition: { eq: [pid.len, 0] }
                     then:
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - decl: [ctl, RunControl, { call: [<.cluster.set_mode, req.run_id, RunMode.stepping, req.steps, pid] }]
                 - set: [res.accepted, 1]
                 - set: [res.mode, ctl.mode]
                 - set: [res.release, ctl.release]
-                - set: [res.message, "${ctl.release} Stufe(n) freigegeben, danach steht er wieder"]
-                - call: [log.info, "[step_run] ${req.run_id} +${ctl.release} von pid=${pid}"]
+                - set: [res.message, "${ctl.release} stage(s) released, then it stops again"]
+                - call: [log.info, "[step_run] ${req.run_id} +${ctl.release} by pid=${pid}"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]
 
       # ── Haltepunkt setzen und loeschen (doc/spec/107 §107.1d) ───────────
@@ -127,16 +127,16 @@
                 - if:
                     condition: { eq: [pid.len, 0] }
                     then:
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - decl: [done_n, i32, { call: [<.cluster.break_set, req.run_id, req.stage_id, 1] }]
                 - set: [res.accepted, done_n]
                 - if:
                     condition: { eq: [done_n, 1] }
-                    then: [{ set: [res.message, "Flagge gesetzt — der Lauf haelt vor dieser Stufe"] }]
-                    else: [{ set: [res.message, "geht nicht: nur eine WARTENDE Stufe kann eine Flagge tragen"] }]
-                - call: [log.info, "[set_break] ${req.run_id}/${req.stage_id} von pid=${pid} → ${done_n}"]
+                    then: [{ set: [res.message, "flag set - the run stops before this stage"] }]
+                    else: [{ set: [res.message, "not possible: only a WAITING stage can carry a flag"] }]
+                - call: [log.info, "[set_break] ${req.run_id}/${req.stage_id} by pid=${pid} -> ${done_n}"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]
 
       - instance: clear_break
@@ -158,13 +158,13 @@
                 - if:
                     condition: { eq: [pid.len, 0] }
                     then:
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - decl: [done_n, i32, { call: [<.cluster.break_set, req.run_id, req.stage_id, 0] }]
                 - set: [res.accepted, done_n]
-                - set: [res.message, "Flagge weg — der Lauf darf weiter"]
-                - call: [log.info, "[clear_break] ${req.run_id}/${req.stage_id} von pid=${pid} → ${done_n}"]
+                - set: [res.message, "flag removed - the run may continue"]
+                - call: [log.info, "[clear_break] ${req.run_id}/${req.stage_id} by pid=${pid} -> ${done_n}"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]
 
       # ── „ab hier nochmal" (doc/spec/101 §101.8) ─────────────────────────
@@ -190,7 +190,7 @@
                 - if:
                     condition: { eq: [pid.len, 0] }
                     then:
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - decl: [back_n, i32, { call: [<.cluster.rewind_to, req.run_id, req.stage_id] }]
@@ -198,7 +198,7 @@
                 - set: [res.release, back_n]
                 - if:
                     condition: { gt: [back_n, 0] }
-                    then: [{ set: [res.message, "${back_n} Stufe(n) wieder wartend — der Stand bleibt, wie er ist"] }]
-                    else: [{ set: [res.message, "nichts zurueckgesetzt (Stufe unbekannt oder sie laeuft gerade)"] }]
-                - call: [log.info, "[rewind_run] ${req.run_id} ab ${req.stage_id} von pid=${pid} → ${back_n}"]
+                    then: [{ set: [res.message, "${back_n} stage(s) waiting again - the state stays as it is"] }]
+                    else: [{ set: [res.message, "nothing reset (stage unknown or it is running right now)"] }]
+                - call: [log.info, "[rewind_run] ${req.run_id} from ${req.stage_id} by pid=${pid} -> ${back_n}"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]

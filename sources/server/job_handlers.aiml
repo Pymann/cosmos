@@ -39,14 +39,14 @@
                 - if:
                     condition: { eq: [pid.len, 0] }
                     then:
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - decl: [job, JobDef, { call: [<.cluster.job_of, req.job_id] }]
                 - if:
                     condition: { eq: [job.job_id.len, 0] }
                     then:
-                      - set: [res.message, "unbekannter Job"]
+                      - set: [res.message, "unknown job"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - decl: [bag, JobParams]
@@ -67,7 +67,7 @@
                 - if:
                     condition: { eq: [chk.accepted, 0] }
                     then:
-                      - set: [res.message, "Mit diesen Parametern laeuft die Quelle nicht: ${chk.message}"]
+                      - set: [res.message, "the source does not run with these parameters: ${chk.message}"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - call: [<.cluster.jobcfg.set_job_params, req.job_id, bag]
@@ -78,7 +78,7 @@
                 - call: [<.cluster.jobcfg.set_job_priority, req.job_id, req.priority]
                 - set: [res.accepted, 1]
                 - set: [res.job_id, req.job_id]
-                - set: [res.message, "${req.rows.len} Parameter gespeichert, Vorrang ${req.priority}"]
+                - set: [res.message, "${req.rows.len} parameters saved, priority ${req.priority}"]
                 - call: [log.info, "[set_job_params] ${job.name}: ${req.rows.len} Parameter"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]
 
@@ -103,13 +103,13 @@
                 - if:
                     condition: { eq: [pid.len, 0] }
                     then:
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - if:
                     condition: { eq: [req.name.len, 0] }
                     then:
-                      - set: [res.message, "Ein Job braucht einen Namen"]
+                      - set: [res.message, "A job needs a name"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 # F106-5: Speichern PRUEFT die Quelle.  Ein Job, dessen Quelle
@@ -125,7 +125,7 @@
                 - if:
                     condition: { eq: [chk.accepted, 0] }
                     then:
-                      - set: [res.message, "Quelle abgelehnt: ${chk.message}"]
+                      - set: [res.message, "source refused: ${chk.message}"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - decl: [job, JobDef]
@@ -146,8 +146,8 @@
                 - set: [res.job_id, job.job_id]
                 - if:
                     condition: { eq: [okay, 1] }
-                    then: [{ set: [res.message, "${job.name} gespeichert (${chk.lane_count} Lanes)"] }]
-                    else: [{ set: [res.message, "Job liess sich nicht speichern"] }]
+                    then: [{ set: [res.message, "${job.name} saved (${chk.lane_count} lanes)"] }]
+                    else: [{ set: [res.message, "job could not be saved"] }]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]
 
       # ── tick_schedule: faellige Jobs starten (doc/spec/106 G2) ──────────
@@ -176,7 +176,7 @@
                 - if:
                     condition: { eq: [chk_tick.accepted, 0] }
                     then:
-                      - call: [log.error, "[zeitplan] ${job.name}: Quelle abgelehnt: ${chk_tick.message}"]
+                      - call: [log.error, "[schedule] ${job.name}: source refused: ${chk_tick.message}"]
                       - return: 0
                 - decl: [build, i32, { call: [<.take_build_number, job_id] }]
                 - decl: [run_id, string, "${job_id}-${build}"]
@@ -190,7 +190,7 @@
                 - if:
                     condition: { eq: [run.run_id.len, 0] }
                     then:
-                      - call: [log.error, "[zeitplan] ${job.name} #${build}: Ausfaltung scheiterte trotz bestandener Pruefung"]
+                      - call: [log.error, "[schedule] ${job.name} #${build}: expansion failed although the check passed"]
                       - return: 0
                 - set: [run.job_id, job_id]
                 - set: [run.build_number, build]
@@ -205,7 +205,7 @@
                 # doc/spec/96 §96.6): a scheduled run is the same run.
                 - call: [<.set_base, run_id, { call: [<.submitter.base_in, job.source, tick_run_prm] }]
                 - call: [<.submitter.declare_in, job.source, tick_run_prm, run_id, <.keys, <.secrets]
-                - call: [log.info, "[zeitplan] ${job.name} #${build} gestartet (alle ${job.interval_s} s)"]
+                - call: [log.info, "[schedule] ${job.name} #${build} started (every ${job.interval_s} s)"]
                 - return: 1
 
       # ── run_job: einen Lauf dieses Jobs starten ──────────────────────────
@@ -229,20 +229,20 @@
                 - if:
                     condition: { eq: [pid.len, 0] }
                     then:
-                      - set: [res.message, "nicht angemeldet"]
+                      - set: [res.message, "not signed in"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - decl: [job, JobDef, { call: [<.cluster.job_of, req.job_id] }]
                 - if:
                     condition: { eq: [job.job_id.len, 0] }
                     then:
-                      - set: [res.message, "Unbekannter Job"]
+                      - set: [res.message, "Unknown job"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - if:
                     condition: { eq: [job.enabled, 0] }
                     then:
-                      - set: [res.message, "${job.name} ist abgeschaltet"]
+                      - set: [res.message, "${job.name} is switched off"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 # F106-13: ERST pruefen, DANN die Nummer ziehen.  Vorher wurde
@@ -259,8 +259,8 @@
                       # Und es GEHOERT ins Protokoll: eine abgelehnte Anfrage
                       # hinterliess bisher keine Spur, der Nutzer sah nur, dass
                       # nichts geschah.
-                      - call: [log.warn, "[run_job] ${job.name}: Quelle abgelehnt: ${chk_run.message}"]
-                      - set: [res.message, "Quelle abgelehnt: ${chk_run.message}"]
+                      - call: [log.warn, "[run_job] ${job.name}: source refused: ${chk_run.message}"]
+                      - set: [res.message, "source refused: ${chk_run.message}"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 # F106-2: die Nummer vergibt der SERVER, monoton.
@@ -275,8 +275,8 @@
                 - if:
                     condition: { eq: [run.run_id.len, 0] }
                     then:
-                      - call: [log.error, "[run_job] ${job.name} #${build}: Ausfaltung scheiterte, obwohl die Pruefung zustimmte"]
-                      - set: [res.message, "Ausfaltung fehlgeschlagen (die Pruefung hatte zugestimmt — bitte melden)"]
+                      - call: [log.error, "[run_job] ${job.name} #${build}: expansion failed although the check agreed"]
+                      - set: [res.message, "expansion failed (the check had agreed - please report)"]
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - set: [run.job_id, job.job_id]
@@ -299,6 +299,6 @@
                 - set: [res.accepted, 1]
                 - set: [res.run_id, run_id]
                 - set: [res.build, build]
-                - set: [res.message, "${job.name} #${build} gestartet (${run.stages.len} Eintraege)"]
-                - call: [log.info, "[run_job] ${job.name} #${build} als ${run_id}"]
+                - set: [res.message, "${job.name} #${build} started (${run.stages.len} entries)"]
+                - call: [log.info, "[run_job] ${job.name} #${build} as ${run_id}"]
                 - call: [session.reply_rpc, rpc, "set_result", 0, res]

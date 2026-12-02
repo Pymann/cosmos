@@ -97,7 +97,7 @@
                       condition: { eq: [<.said_mute, 0] }
                       then:
                         - set: [<.said_mute, 1]
-                        - call: [<.send_text, sess, run_ref, stream, "\n… output withheld: the agent restarted and lost the masks of this stage's secrets (doc/spec/115 F115-20) — full output on the agent …\n", off]
+                        - call: [<.send_text, sess, run_ref, stream, "\n... output withheld: the agent restarted and lost the masks of this stage's secrets (doc/spec/115 F115-20) - full output on the agent ...\n", off]
                   - return: { +: [off, text.len] }
             - if:
                 condition: { gt: [{ call: [<.mask.count] }, 0] }
