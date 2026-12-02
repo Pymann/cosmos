@@ -10,6 +10,7 @@
 - import: "sources/models/agent_list.aiml"
 - import: "sources/models/agent_proto.aiml"   # AgentStatus
 - import: "sources/shared/presence.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: Dashboard
@@ -40,7 +41,7 @@
                         - if:
                             condition: { eq: [stg.status, "running"] }
                             then:
-                              - decl: [who, string, "(noch nicht zugeteilt)"]
+                              - decl: [who, string, { call: [tr_word, "(not assigned yet)"] }]
                               - if: { condition: { gt: [stg.agent.len, 0] }, then: [{ set: [who, stg.agent] }] }
                               - decl: [label, string, run.pipeline_name]
                               - if: { condition: { gt: [run.build_number, 0] }, then: [{ set: [label, "${run.pipeline_name} #${run.build_number}"] }] }
@@ -49,8 +50,9 @@
                                   condition: { gt: [run.started_ms, 0] }
                                   then:
                                     - decl: [span, string, { call: [<.pres.ago, run.started_ms, now_ms] }]
-                                    - set: [age, "  seit ${span}"]
-                              - set: [out, "${out}${label}  ${stg.name}  auf ${who}${age}\n"]
+                                    - set: [age, { call: [tr_fmt, "  for {1}", span, ""] }]
+                              - decl: [busy_line, string, { call: [tr_fmt3, "{1}  {2}  on {3}", label, stg.name, who] }]
+                              - set: [out, "${out}${busy_line}${age}\n"]
                               - set: [count, { +: [count, 1] }]
                         - set: [six, { +: [six, 1] }]
                   - set: [rix, { +: [rix, 1] }]
@@ -69,6 +71,7 @@
                         - decl: [wlabel, string, wrun.pipeline_name]
                         - if: { condition: { gt: [wrun.build_number, 0] }, then: [{ set: [wlabel, "${wrun.pipeline_name} #${wrun.build_number}"] }] }
                         - decl: [need, string, ""]
+                        - decl: [wait_line, string, ""]
                         - decl: [wsix, i32, 0]
                         - while:
                             condition: { lt: [wsix, wrun.stages.len] }
@@ -78,12 +81,13 @@
                               - set: [wsix, { +: [wsix, 1] }]
                         - if:
                             condition: { gt: [need.len, 0] }
-                            then: [{ set: [out, "${out}${wlabel}  wartet auf einen Agenten mit „${need}“\n"] }]
-                            else: [{ set: [out, "${out}${wlabel}  wartet auf einen freien Agenten\n"] }]
+                            then: [{ set: [wait_line, { call: [tr_fmt, "{1}  waits for an agent with '{2}'", wlabel, need] }] }]
+                            else: [{ set: [wait_line, { call: [tr_fmt, "{1}  waits for a free agent", wlabel, ""] }] }]
+                        - set: [out, "${out}${wait_line}\n"]
                         - set: [count, { +: [count, 1] }]
                   - set: [wix, { +: [wix, 1] }]
             # F106-4: leerer Zustand ist eine Aussage, keine leere Flaeche.
-            - if: { condition: { eq: [count, 0] }, then: [{ return: "Nichts laeuft gerade." }] }
+            - if: { condition: { eq: [count, 0] }, then: [{ return: { call: [tr_word, "Nothing is running."] } }] }
             - return: out
 
       # ── Frage 2: Was gibt es? ───────────────────────────────────────────
@@ -94,22 +98,23 @@
           args: [[view, ref<ClusterView>]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { eq: [view.job_defs.len, 0] }, then: [{ return: "Kein Job angelegt." }] }
+            - if: { condition: { eq: [view.job_defs.len, 0] }, then: [{ return: { call: [tr_word, "No job created."] } }] }
             - decl: [out, string, ""]
             - decl: [jix, i32, 0]
             - while:
                 condition: { lt: [jix, view.job_defs.len] }
                 body:
                   - decl: [job, JobDef, { at: [view.job_defs, jix] }]
-                  - decl: [last, string, "noch nie gelaufen"]
+                  - decl: [last, string, { call: [tr_word, "never run"] }]
                   - if:
                       condition: { gt: [job.last_status.len, 0] }
                       then:
                         - decl: [secs, i64, { /: [job.last_ms, 1000] }]
                         - set: [last, "${job.last_status} in ${secs} s"]
                   - decl: [mark, string, "  "]
-                  - if: { condition: { eq: [job.enabled, 0] }, then: [{ set: [mark, "(aus) "] }] }
-                  - set: [out, "${out}${mark}${job.name}\n   ${last}   ${job.runs_failed}/${job.runs_total} gescheitert\n"]
+                  - if: { condition: { eq: [job.enabled, 0] }, then: [{ set: [mark, { call: [tr_word, "(off) "] }] }] }
+                  - decl: [fail_part, string, { call: [tr_fmt, "{1}/{2} failed", "${job.runs_failed}", "${job.runs_total}"] }]
+                  - set: [out, "${out}${mark}${job.name}\n   ${last}   ${fail_part}\n"]
                   - set: [jix, { +: [jix, 1] }]
             - return: out
 
@@ -141,11 +146,11 @@
                   # zwei haengenden Laeufen verschweigt, dass niemand arbeitet.
                   - if: { condition: { eq: [prun.status, "queued"] }, then: [{ set: [waiting, { +: [waiting, 1] }] }] }
                   - set: [fix, { +: [fix, 1] }]
-            - if: { condition: { '&&': [{ eq: [busy, 0] }, { eq: [waiting, 0] }] }, then: [{ return: "kein Lauf aktiv" }] }
-            - if: { condition: { eq: [busy, 0] }, then: [{ return: "${waiting} wartend" }] }
-            - decl: [txt, string, "${busy} Läufe aktiv"]
-            - if: { condition: { eq: [busy, 1] }, then: [{ set: [txt, "${first} läuft"] }] }
-            - if: { condition: { gt: [waiting, 0] }, then: [{ set: [txt, "${txt}, ${waiting} wartend"] }] }
+            - if: { condition: { '&&': [{ eq: [busy, 0] }, { eq: [waiting, 0] }] }, then: [{ return: { call: [tr_word, "no run active"] } }] }
+            - if: { condition: { eq: [busy, 0] }, then: [{ return: { call: [tr_fmt, "{1} waiting", "${waiting}", ""] } }] }
+            - decl: [txt, string, { call: [tr_fmt, "{1} runs active", "${busy}", ""] }]
+            - if: { condition: { eq: [busy, 1] }, then: [{ set: [txt, { call: [tr_fmt, "{1} running", first, ""] }] }] }
+            - if: { condition: { gt: [waiting, 0] }, then: [{ set: [txt, { call: [tr_fmt, "{1}, {2} waiting", txt, "${waiting}"] }] }] }
             - return: txt
 
       # ── Frage 3: Wer koennte arbeiten? ──────────────────────────────────
@@ -165,7 +170,7 @@
           body:
             - decl: [out, string, ""]
             - decl: [count, i32, 0]
-            - if: { condition: { peq: [lst, null] }, then: [{ return: "Kein Agent verbunden." }] }
+            - if: { condition: { peq: [lst, null] }, then: [{ return: { call: [tr_word, "No agent connected."] } }] }
             - decl: [nix, i32, 0]
             - while:
                 condition: { lt: [nix, lst.agents.len] }
@@ -175,24 +180,24 @@
                   # die eigene, alternde Kopie befragen — der Client erklaerte
                   # lebendige Agenten fuer weg (2026-10-15).
                   - decl: [mark, string, "o "]
-                  - decl: [said, string, "nicht verbunden"]
+                  - decl: [said, string, { call: [tr_word, "not connected"] }]
                   - if:
                       condition: { eq: [row.online, 1] }
                       then:
                         - set: [mark, "* "]
-                        - set: [said, "verbunden"]
+                        - set: [said, { call: [tr_word, "connected"] }]
                       else:
                         - if:
                             condition: { eq: [row.status, AgentStatus.connected] }
-                            then: [{ set: [said, "weg seit ${{ call: [<.pres.ago, row.last_seen_ms, now_ms] }}"] }]
-                  - decl: [doing, string, "bereit"]
+                            then: [{ set: [said, { call: [tr_fmt, "gone for {1}", { call: [<.pres.ago, row.last_seen_ms, now_ms] }, ""] }] }]
+                  - decl: [doing, string, { call: [tr_word, "ready"] }]
                   - if: { condition: { gt: [row.current_run.len, 0] }, then: [{ set: [doing, row.current_run] }] }
                   - decl: [able, i32, { call: [row.caps.index_of, "steps"] }]
-                  - if: { condition: { lt: [able, 0] }, then: [{ set: [doing, "veraltet"] }] }
-                  - set: [out, "${out}${mark}${row.agent_id}  ${said}  —  ${doing}\n"]
+                  - if: { condition: { lt: [able, 0] }, then: [{ set: [doing, { call: [tr_word, "outdated"] }] }] }
+                  - set: [out, "${out}${mark}${row.agent_id}  ${said}  -  ${doing}\n"]
                   - set: [count, { +: [count, 1] }]
                   - set: [nix, { +: [nix, 1] }]
-            - if: { condition: { eq: [count, 0] }, then: [{ return: "Kein Agent verbunden." }] }
+            - if: { condition: { eq: [count, 0] }, then: [{ return: { call: [tr_word, "No agent connected."] } }] }
             - return: out
 
       # ── doc/spec/106 G3: die Laeufe EINES Jobs ──────────────────────────
@@ -205,7 +210,7 @@
           args: [[view, ref<ClusterView>], [job_id, string]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { eq: [job_id.len, 0] }, then: [{ return: "Kein Job gewaehlt." }] }
+            - if: { condition: { eq: [job_id.len, 0] }, then: [{ return: { call: [tr_word, "No job selected."] } }] }
             - decl: [out, string, ""]
             - decl: [count, i32, 0]
             - decl: [hix, i32, 0]
@@ -216,7 +221,7 @@
                   - if:
                       condition: { eq: [run.job_id, job_id] }
                       then:
-                        - decl: [took, string, "laeuft"]
+                        - decl: [took, string, { call: [tr_word, "running"] }]
                         - if:
                             condition: { '&&': [{ gt: [run.ended_ms, 0] }, { gt: [run.started_ms, 0] }] }
                             then:
@@ -225,7 +230,7 @@
                         - set: [out, "${out}#${run.build_number}  ${run.status}  ${took}\n"]
                         - set: [count, { +: [count, 1] }]
                   - set: [hix, { +: [hix, 1] }]
-            - if: { condition: { eq: [count, 0] }, then: [{ return: "Noch kein Lauf." }] }
+            - if: { condition: { eq: [count, 0] }, then: [{ return: { call: [tr_word, "No run yet."] } }] }
             - return: out
 
       # running_count: wie viele Laeufe gerade ARBEITEN (doc/spec/109, Controller-Reiter).

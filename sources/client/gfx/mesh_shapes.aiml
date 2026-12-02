@@ -64,7 +64,7 @@
             - if:
                 condition: { eq: [{ call: [scene.valid] }, 0] }
                 then:
-                  - call: [log.warn, "[shapes] ${stem} nicht lesbar: ${{ call: [scene.error] }}"]
+                  - call: [log.warn, "[shapes] ${stem} not readable: ${{ call: [scene.error] }}"]
                   - return: []
             - decl: [meshes, list<gltf_mesh>, { call: [scene.meshes] }]
             - decl: [mix, i32, 0]

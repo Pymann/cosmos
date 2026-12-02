@@ -132,7 +132,7 @@
                         - call: [log.info, "[net] server from /servers.json: ${<.server_url}"]
                       else:
                         - set: [<.server_url, "${scheme}://${web_host}:8765"]
-                        - call: [log.info, "[net] web build — server url from page: ${<.server_url}"]
+                        - call: [log.info, "[net] web build - server url from page: ${<.server_url}"]
                 else:
                   # map.get → null bei fehlendem Key; mit contains guarden (sonst .len-Crash).
                   - decl: [envm, map<string:string>, { call: [sys.env] }]
@@ -163,7 +163,7 @@
             - if:
                 condition: { eq: [<.conn, null] }
                 then:
-                  - call: [log.error, "[net] mirror.connect_timeout failed — server unreachable"]
+                  - call: [log.error, "[net] mirror.connect_timeout failed - server unreachable"]
                   - return: 0
             - call: [time.sleep_ms, 120]
             - call: [<.conn.update]
@@ -190,7 +190,7 @@
             - if:
                 condition: { eq: [{ call: [<.conn.is_connected] }, 0] }
                 then:
-                  - call: [log.warn, "[net] Verbindung weg — Anzeige auf „nicht verbunden“"]
+                  - call: [log.warn, "[net] connection lost - showing not connected"]
                   - set: [<.conn, null]
                   - set: [<.connected, 0]
 
@@ -218,11 +218,11 @@
             - if:
                 condition: { neq: [res.success, 1] }
                 then:
-                  - call: [log.warn, "[net] Sitzung nicht mehr gueltig: ${res.message}"]
+                  - call: [log.warn, "[net] session no longer valid: ${res.message}"]
                   - call: [<.close_session]
                   - return: 0
             - set: [<.retry_gap, 1000]
-            - call: [log.info, "[net] Sitzung wieder aufgenommen"]
+            - call: [log.info, "[net] session resumed"]
             - return: 1
 
       - def:

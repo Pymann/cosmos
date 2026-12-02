@@ -91,5 +91,6 @@ console_runs/
 /client.js
 /client.wasm
 
-# Erzeugte Wortlisten (doc/spec/44_8): stehen im Quelltext, nicht als Datei.
+# Generated assets.  The word lists (doc/spec/44_8) live in sources/client/vocab/
+# and are copied in by tools/stamp_build_version.aiml.
 assets/

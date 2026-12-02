@@ -33,4 +33,4 @@
                       else:
                         - decl: [taken, i32, { call: [<.live.apply_push, rpc] }]
                         - if: { condition: { eq: [taken, 0] }, then: [{ set: [taken, { call: [<.agents_state.apply_push, rpc] }] }] }
-                        - if: { condition: { eq: [taken, 0] }, then: [{ call: [log.warn, "[push] unbehandelt: ${rpc.method}"] }] }
+                        - if: { condition: { eq: [taken, 0] }, then: [{ call: [log.warn, "[push] unhandled: ${rpc.method}"] }] }

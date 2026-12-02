@@ -103,7 +103,7 @@
           return: { type: RunAck, lifetime: producer }
           body:
             - decl: [ack, RunAck]
-            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [ack.reason, "keine Verbindung"] }, { return: ack }] }
+            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [ack.reason, "no connection"] }, { return: ack }] }
             - decl: [req, RunReq]
             - set: [req.token, <.session.token]
             - set: [req.agent_id, agent_id]
@@ -111,7 +111,7 @@
             - set: [req.cwd, cwd]
             - decl: [out, ptr<RunAck>, { new: RunAck }]
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "run_on_agent", req, out, 4000] }]
-            - if: { condition: { neq: [got, 1] }, then: [{ set: [ack.reason, "Server antwortet nicht"] }, { return: ack }] }
+            - if: { condition: { neq: [got, 1] }, then: [{ set: [ack.reason, "server not responding"] }, { return: ack }] }
             - set: [ack.accepted, out.accepted]
             - set: [ack.run_ref, out.run_ref]
             - set: [ack.reason, out.reason]
@@ -204,6 +204,6 @@
                       then:
                         - set: [<.run_exit, res.exit_code]
                         - set: [<.run_live, 0]
-                        - call: [<.tail_push, "\n", "── exit ${res.exit_code} ──\n"]
+                        - call: [<.tail_push, "\n", "-- exit ${res.exit_code} --\n"]
                   - return: 1
             - return: 0

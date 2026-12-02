@@ -7,6 +7,7 @@
 - import: "sources/client/net/live_state.aiml"
 - import: "sources/shared/dashboard.aiml"
 - import: "sources/shared/demo_pipeline.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: PipelineScreen
@@ -49,8 +50,8 @@
             - set: [<.sel_job, -1]
             - call: [<.scene.set_text, "intvl_inpt", "0"]
             - call: [<.scene.set_text, "src_box", ""]
-            - call: [<.scene.set_text, "diag_box", "noch nicht geprüft"]
-            - call: [<.scene.set_text, "status_lbl", "Kein Job gewählt - unter Jobs einen öffnen oder Neuer Job anlegen"]
+            - call: [<.scene.set_text, "diag_box", "not checked yet"]
+            - call: [<.scene.set_text, "status_lbl", "No job selected - open one under Jobs or create a New job"]
             - call: [<.highlight]
             - set: [<.initialized, 1]
             - set: [<.is_visible, 1]
@@ -81,12 +82,12 @@
           body:
             - if: { condition: { eq: [<.initialized, 0] }, then: [{ call: [<.init] }] }
             - set: [<.sel_job, -1]
-            - call: [<.scene.set_text, "title_lbl", "Neuer Job"]
+            - call: [<.scene.set_text, "title_lbl", "New job"]
             - call: [<.scene.set_text, "name_input", ""]
             - call: [<.scene.set_text, "intvl_inpt", "0"]
             - call: [<.scene.set_text, "src_box", { call: [<.demo.source] }]
-            - call: [<.scene.set_text, "diag_box", "noch nicht geprüft"]
-            - call: [<.scene.set_text, "status_lbl", "Name vergeben, Quelle anpassen, dann Speichern"]
+            - call: [<.scene.set_text, "diag_box", "not checked yet"]
+            - call: [<.scene.set_text, "status_lbl", "Give it a name, adjust the source, then Save"]
             - call: [<.highlight]
             - set: [<.shown_seq, -1]
 
@@ -107,7 +108,7 @@
             - call: [<.scene.set_text, "intvl_inpt", "${job.interval_s}"]
             - if: { condition: { gt: [job.source.len, 0] }, then: [{ call: [<.scene.set_text, "src_box", job.source] }] }
             - call: [<.highlight]
-            - call: [<.scene.set_text, "status_lbl", "${job.name} geladen - bearbeiten, speichern, starten"]
+            - call: [<.scene.set_text, "status_lbl", { call: [tr_fmt, "{1} loaded - edit, save, start", job.name, ""] }]
             # Die Liste im Editor neu zeichnen lassen (Marke steht jetzt anders).
             - set: [<.shown_seq, -1]
 
@@ -214,7 +215,7 @@
                                           - set: [<.sel_job, wix]
                                           - set: [<.want_id, ""]
                                           - call: [<.scene.set_text, "title_lbl", wjob.name]
-                                          - call: [<.scene.set_text, "status_lbl", "${wjob.name} gespeichert - Starten führt ihn aus"]
+                                          - call: [<.scene.set_text, "status_lbl", { call: [tr_fmt, "{1} saved - Start runs it", wjob.name, ""] }]
                                     - set: [wix, { +: [wix, 1] }]
                         # Die Laeufe stehen seit F107-10 in der Lauf-Ansicht
                         # (eigene Spalte, anklickbar) — hier waeren sie eine
@@ -228,8 +229,8 @@
                 condition: { eq: [{ call: [<.scene.child_clicked, "sample_btn"] }, 1] }
                 then:
                   - call: [<.scene.set_text, "src_box", { call: [<.demo.source] }]
-                  - call: [<.scene.set_text, "status_lbl", "Beispiel eingesetzt - pruefen, dann speichern."]
-                  - call: [<.scene.set_text, "diag_box", "noch nicht geprueft"]
+                  - call: [<.scene.set_text, "status_lbl", "Example inserted - check, then save."]
+                  - call: [<.scene.set_text, "diag_box", "not checked yet"]
 
             # Speichern: Name + Quelle als JOB (F106-5 — der Server prueft).
             - if:
@@ -266,8 +267,8 @@
             - if:
                 condition: { eq: [{ call: [<.scene.child_clicked, "check_btn"] }, 1] }
                 then:
-                  - call: [<.scene.set_text, "diag_box", "Prüfung läuft serverseitig (spec/98 F98-7) - noch nicht angebunden."]
-                  - call: [<.scene.set_text, "status_lbl", "check_pipeline RPC fehlt noch"]
+                  - call: [<.scene.set_text, "diag_box", "The check runs on the server (spec/98 F98-7) - not wired up yet."]
+                  - call: [<.scene.set_text, "status_lbl", "check_pipeline RPC still missing"]
             - if:
                 condition: { eq: [{ call: [<.scene.child_clicked, "start_btn"] }, 1] }
                 then:
@@ -279,10 +280,10 @@
                   - if:
                       condition: { eq: [job_id.len, 0] }
                       then:
-                        - call: [<.scene.set_text, "status_lbl", "Erst einen Job waehlen oder speichern"]
+                        - call: [<.scene.set_text, "status_lbl", "Select or save a job first"]
                       else:
                         - decl: [rack, JobAck, { call: [<.pipelines.start_job, job_id] }]
                         - if:
                             condition: { eq: [rack.accepted, 1] }
                             then: [{ call: [<.scene.set_text, "status_lbl", rack.message] }]
-                            else: [{ call: [<.scene.set_text, "status_lbl", "abgelehnt - ${rack.message}"] }]
+                            else: [{ call: [<.scene.set_text, "status_lbl", { call: [tr_fmt, "refused - {1}", rack.message, ""] }] }]

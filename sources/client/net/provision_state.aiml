@@ -23,14 +23,14 @@
             - decl: [out, ProvisionResp]
             - if:
                 condition: { eq: [<.session.connected, 0] }
-                then: [{ set: [out.message, "keine Verbindung"] }, { return: out }]
+                then: [{ set: [out.message, "no connection"] }, { return: out }]
             - decl: [req, ProvisionReq, req_in]
             - set: [req.token, <.session.token]
             - decl: [res, ptr<ProvisionResp>, { new: ProvisionResp }]
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "deprovision_agent", req, res, 120000] }]
             - if:
                 condition: { neq: [got, 1] }
-                then: [{ set: [out.message, "keine Antwort vom Server"] }, { return: out }]
+                then: [{ set: [out.message, "no answer from the server"] }, { return: out }]
             - set: [out.success, res.success]
             - set: [out.failed_step, res.failed_step]
             - set: [out.message, res.message]
@@ -51,14 +51,14 @@
             - decl: [out, ProvisionResp]
             - if:
                 condition: { eq: [<.session.connected, 0] }
-                then: [{ set: [out.message, "keine Verbindung"] }, { return: out }]
+                then: [{ set: [out.message, "no connection"] }, { return: out }]
             - decl: [req, ProvisionReq]
             - set: [req.token, <.session.token]
             - decl: [res, ptr<ProvisionResp>, { new: ProvisionResp }]
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "provision_status", req, res, 4000] }]
             - if:
                 condition: { neq: [got, 1] }
-                then: [{ set: [out.message, "keine Antwort vom Server"] }, { return: out }]
+                then: [{ set: [out.message, "no answer from the server"] }, { return: out }]
             - set: [out.running, res.running]
             - set: [out.success, res.success]
             - set: [out.failed_step, res.failed_step]
@@ -75,7 +75,7 @@
             - decl: [out, ProvisionResp]
             - if:
                 condition: { eq: [<.session.connected, 0] }
-                then: [{ set: [out.message, "keine Verbindung"] }, { return: out }]
+                then: [{ set: [out.message, "no connection"] }, { return: out }]
             - decl: [req, ProvisionReq, req_in]
             - set: [req.token, <.session.token]
             - decl: [res, ptr<ProvisionResp>, { new: ProvisionResp }]
@@ -86,7 +86,7 @@
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "provision_agent", req, res, 15000] }]
             - if:
                 condition: { neq: [got, 1] }
-                then: [{ set: [out.message, "keine Antwort vom Server"] }, { return: out }]
+                then: [{ set: [out.message, "no answer from the server"] }, { return: out }]
             - set: [out.success, res.success]
             - set: [out.failed_step, res.failed_step]
             - set: [out.message, res.message]

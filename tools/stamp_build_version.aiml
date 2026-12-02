@@ -4,9 +4,9 @@
 # The client shows a build stamp on its login and shell screens
 # (io.read_asset "build_version").  This writes it: the config's version,
 # the git commit and the build time in ms.  It also gives the asset
-# directory the two vocab assets the client loads at boot (aiml spec/44_8)
-# when they are not there yet: English only, no translations.  Existing
-# files are left alone.
+# directory the two vocab assets the client loads at boot (aiml spec/44_8):
+# copied from sources/client/vocab/ on every build (English source texts,
+# German translations; doc/spec/107 §107.10).
 - def:
     name: main
     return: i32
@@ -33,6 +33,10 @@
       - decl: [name, string, { call: [vars.get, "AIML_BUILD_NAME"] }]
       - decl: [stamp, i64, { call: [time.now] }]
       - call: [io.write_file, "assets/build_version.txt", "${name} ${commit} ${stamp}"]
-      - if: { condition: { eq: [{ call: [io.is_file, "assets/languages.json"] }, false] }, then: [{ call: [io.write_file, "assets/languages.json", "{ \"0\": \"en\" }"] }] }
-      - if: { condition: { eq: [{ call: [io.is_file, "assets/vocab.json"] }, false] }, then: [{ call: [io.write_file, "assets/vocab.json", "{}"] }] }
+      - decl: [langs, string, "{ \"0\": \"en\" }"]
+      - decl: [words, string, "{}"]
+      - if: { condition: { eq: [{ call: [io.is_file, "sources/client/vocab/languages.json"] }, true] }, then: [{ set: [langs, { call: [io.read_file, "sources/client/vocab/languages.json"] }] }] }
+      - if: { condition: { eq: [{ call: [io.is_file, "sources/client/vocab/vocab.json"] }, true] }, then: [{ set: [words, { call: [io.read_file, "sources/client/vocab/vocab.json"] }] }] }
+      - call: [io.write_file, "assets/languages.json", langs]
+      - call: [io.write_file, "assets/vocab.json", words]
       - return: 0

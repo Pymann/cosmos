@@ -9,6 +9,7 @@
 - import: "sources/client/prefabs.aiml"
 - import: "sources/client/net/session_state.aiml"
 - import: "sources/client/localized_docs.aiml"   # localized_doc() für Terms/Privacy-Overlay
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: LoginScreen
@@ -223,23 +224,23 @@
                         - decl: [rpw,  string, { call: [<.scene.text_value, "reg_pw_input"]    }]
                         - if:
                             condition: { lt: [nick.len, 3] }
-                            then: [{ call: [<.scene.set_text, "reg_status", "Nickname braucht mind. 3 Zeichen"] }]
+                            then: [{ call: [<.scene.set_text, "reg_status", "Nickname needs at least 3 characters"] }]
                             else:
                               - if:
                                   condition: { '||': [{ eq: [rem.len, 0] }, { eq: [rpw.len, 0] }] }
-                                  then: [{ call: [<.scene.set_text, "reg_status", "Email und Password erforderlich"] }]
+                                  then: [{ call: [<.scene.set_text, "reg_status", "Email and password required"] }]
                                   else:
                                     - if:
                                         condition: { eq: [{ call: [<.scene.is_checked, "reg_disc_chk"] }, 0] }
-                                        then: [{ call: [<.scene.set_text, "reg_status", "Bitte die Bedingungen akzeptieren (» anzeigen)"] }]
+                                        then: [{ call: [<.scene.set_text, "reg_status", "Please accept the terms (» show)"] }]
                                         else:
-                                          - call: [<.scene.set_text, "reg_status", "registriere ${nick}…"]
+                                          - call: [<.scene.set_text, "reg_status", { call: [tr_fmt, "registering {1}...", nick, ""] }]
                                           - decl: [rres, AuthResult, { call: [<.session.register, rem, rpw, nick] }]
                                           - if:
                                               condition: { eq: [rres.success, 1] }
                                               then:
                                                 - call: [<.close_register]
-                                                - call: [<.scene.set_text, "status_lbl", "Willkommen, ${rres.display_name}!"]
+                                                - call: [<.scene.set_text, "status_lbl", { call: [tr_fmt, "Welcome, {1}!", rres.display_name, ""] }]
                                                 - set: [<.done, 1]
                                               else:
                                                 - call: [<.scene.set_text, "reg_status", rres.message]
@@ -253,9 +254,9 @@
                   - if:
                       condition: { '||': [{ eq: [em1.len, 0] }, { eq: [pw1.len, 0] }] }
                       then:
-                        - call: [<.scene.set_text, "status_lbl", "email und password erforderlich"]
+                        - call: [<.scene.set_text, "status_lbl", "Email and password required"]
                       else:
-                        - call: [<.scene.set_text, "status_lbl", "logging in as ${em1}…"]
+                        - call: [<.scene.set_text, "status_lbl", { call: [tr_fmt, "signing in as {1}...", em1, ""] }]
                         - decl: [res, AuthResult, { call: [<.session.login, em1, pw1] }]
                         - if:
                             condition: { eq: [res.success, 1] }

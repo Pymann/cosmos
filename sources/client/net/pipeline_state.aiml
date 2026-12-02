@@ -26,7 +26,7 @@
             - set: [out.accepted, 0]
             - if:
                 condition: { eq: [<.session.connected, 0] }
-                then: [{ set: [out.message, "keine Verbindung"] }, { return: out }]
+                then: [{ set: [out.message, "no connection"] }, { return: out }]
             - decl: [req, PipelineSubmitReq]
             - set: [req.token, <.session.token]
             - set: [req.source, source]
@@ -34,7 +34,7 @@
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "run_pipeline", req, res, 15000] }]
             - if:
                 condition: { neq: [got, 1] }
-                then: [{ set: [out.message, "keine Antwort vom Server"] }, { return: out }]
+                then: [{ set: [out.message, "no answer from the server"] }, { return: out }]
             - set: [out.accepted, res.accepted]
             - set: [out.run_id, res.run_id]
             - set: [out.message, res.message]
@@ -52,7 +52,7 @@
           return: { type: JobAck, lifetime: producer }
           body:
             - decl: [ack, JobAck]
-            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [ack.message, "keine Verbindung"] }, { return: ack }] }
+            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [ack.message, "no connection"] }, { return: ack }] }
             - decl: [req, SaveJobReq]
             - set: [req.token, <.session.token]
             - set: [req.job_id, job_id]
@@ -62,7 +62,7 @@
             - set: [req.interval_s, interval_s]
             - decl: [out, ptr<JobAck>, { new: JobAck }]
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "save_job", req, out, 4000] }]
-            - if: { condition: { neq: [got, 1] }, then: [{ set: [ack.message, "Server antwortet nicht"] }, { return: ack }] }
+            - if: { condition: { neq: [got, 1] }, then: [{ set: [ack.message, "server not responding"] }, { return: ack }] }
             - set: [ack.accepted, out.accepted]
             - set: [ack.message, out.message]
             - set: [ack.job_id, out.job_id]
@@ -79,7 +79,7 @@
           return: { type: JobAck, lifetime: producer }
           body:
             - decl: [ack, JobAck]
-            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [ack.message, "keine Verbindung"] }, { return: ack }] }
+            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [ack.message, "no connection"] }, { return: ack }] }
             - decl: [req, SetJobParamsReq]
             - set: [req.token, <.session.token]
             - set: [req.job_id, job_id]
@@ -87,7 +87,7 @@
             - set: [req.priority, prio]
             - decl: [out, ptr<JobAck>, { new: JobAck }]
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "set_job_params", req, out, 4000] }]
-            - if: { condition: { neq: [got, 1] }, then: [{ set: [ack.message, "Server antwortet nicht"] }, { return: ack }] }
+            - if: { condition: { neq: [got, 1] }, then: [{ set: [ack.message, "server not responding"] }, { return: ack }] }
             - set: [ack.accepted, out.accepted]
             - set: [ack.message, out.message]
             - set: [ack.job_id, out.job_id]
@@ -138,14 +138,14 @@
           args: [[run_id, string], [stage_id, string]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ return: "keine Verbindung" }] }
+            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ return: "no connection" }] }
             - decl: [req, RunCtrlReq]
             - set: [req.token, <.session.token]
             - set: [req.run_id, run_id]
             - set: [req.stage_id, stage_id]
             - decl: [out, ptr<RunCtrlResp>, { new: RunCtrlResp }]
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "rewind_run", req, out, 4000] }]
-            - if: { condition: { neq: [got, 1] }, then: [{ return: "Server antwortet nicht" }] }
+            - if: { condition: { neq: [got, 1] }, then: [{ return: "server not responding" }] }
             - if: { condition: { eq: [out.accepted, 0] }, then: [{ return: "${out.message}" }] }
             - return: ""
 
@@ -157,13 +157,13 @@
           return: { type: JobAck, lifetime: producer }
           body:
             - decl: [ack, JobAck]
-            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [ack.message, "keine Verbindung"] }, { return: ack }] }
+            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [ack.message, "no connection"] }, { return: ack }] }
             - decl: [req, RunJobReq]
             - set: [req.token, <.session.token]
             - set: [req.job_id, job_id]
             - decl: [out, ptr<JobAck>, { new: JobAck }]
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "run_job", req, out, 4000] }]
-            - if: { condition: { neq: [got, 1] }, then: [{ set: [ack.message, "Server antwortet nicht"] }, { return: ack }] }
+            - if: { condition: { neq: [got, 1] }, then: [{ set: [ack.message, "server not responding"] }, { return: ack }] }
             - set: [ack.accepted, out.accepted]
             - set: [ack.message, out.message]
             - set: [ack.run_id, out.run_id]

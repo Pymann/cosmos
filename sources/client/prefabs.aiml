@@ -15,7 +15,7 @@
       - { name: title, type: label, x: 440, y: 368, width: 400, height: 24, anchor: center,
           valign: center, font_size: 20, color: 0xEECC88FF, label: "Login" }
       - { name: email_lbl, type: label, x: 460, y: 420, anchor: left,
-          font_size: 12, color: 0xCCCCCCFF, label: "Email oder Nickname" }
+          font_size: 12, color: 0xCCCCCCFF, label: "Email or nickname" }
       - { name: email_input, type: text_input, x: 460, y: 440, width: 360, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 14 }
@@ -63,7 +63,7 @@
           color: 0x00000000, bg_color: 0x0A0F1AF7,
           border_color: 0x88AACCFF, border_width: 2.0, corner_radius: 12.0 }
       - { name: reg_title, type: label, x: 640, y: 192, anchor: center,
-          font_size: 20, color: 0xEECC88FF, label: "Konto erstellen" }
+          font_size: 20, color: 0xEECC88FF, label: "Create account" }
       - { name: reg_nick_lbl, type: label, x: 430, y: 224, anchor: left,
           font_size: 12, color: 0xAADDFFFF, label: "Nickname" }
       - { name: reg_nick_input, type: text_input, x: 430, y: 244, width: 420, height: 32,
@@ -81,22 +81,22 @@
           border_width: 1.5, corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 14 }
       - { name: reg_disc_chk, type: checkbox, x: 430, y: 420, width: 250, height: 20,
           font_size: 12, color: 0xCCCCCCFF,
-          label: "Ich akzeptiere die Bedingungen" }
+          label: "I accept the terms" }
       - { name: reg_terms_link, type: button, x: 690, y: 417, width: 160, height: 24,
           bg_color: 0x1A2030CC, border_color: 0x6688AAFF, border_width: 1.0,
           corner_radius: 4.0, hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF,
-          color: 0xAADDFFFF, font_size: 12, label: "» anzeigen" }
+          color: 0xAADDFFFF, font_size: 12, label: "» show" }
       - { name: reg_submit_btn, type: button, x: 430, y: 462, width: 195, height: 40,
           bg_texture: "stone_tileable_button_texture", tile_size: 64,
           frame_border_texture: "mini_border_button2", frame_border_size: 6,
           hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 15, label: "Registrieren",
+          color: 0xFFFFFFFF, font_size: 15, label: "Register",
           outline_color: 0x66AAFFFF, outline_px: 1.0 }
       - { name: reg_cancel_btn, type: button, x: 655, y: 462, width: 195, height: 40,
           bg_texture: "stone_tileable_button_texture", tile_size: 64,
           frame_border_texture: "mini_border_button2", frame_border_size: 6,
           hover_color: 0xAAAAAAFF, active_color: 0x888888FF,
-          color: 0xFFFFFFFF, font_size: 15, label: "Abbrechen",
+          color: 0xFFFFFFFF, font_size: 15, label: "Cancel",
           outline_color: 0x66AAFFFF, outline_px: 1.0 }
       - { name: reg_status, type: label, x: 640, y: 560, anchor: center,
           font_size: 12, color: 0xFFAA88FF, label: "" }
@@ -114,7 +114,7 @@
           border_color: 0x6688AAFF, border_width: 2.0, corner_radius: 10.0 }
       - { name: title, type: label, x: 240, y: 60, width: 800, height: 32,
           anchor: center, valign: center, font_size: 22, color: 0xEECC88FF,
-          label: "Cosmos — Terms & Privacy" }
+          label: "Cosmos - Terms & Privacy" }
       - { name: close_btn, type: button, x: 992, y: 60, width: 40, height: 40,
           texture: "icon_remove_cross",
           hover_color: 0xDDDDDDFF, active_color: 0xAAAAAAFF,
@@ -123,12 +123,12 @@
           bg_texture: "stone_tileable_button_texture", tile_size: 64,
           frame_border_texture: "mini_border_button2", frame_border_size: 6,
           hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 14, label: "Nutzungsbedingungen" }
+          color: 0xFFFFFFFF, font_size: 14, label: "Terms of use" }
       - { name: privacy_tab, type: button, x: 520, y: 108, width: 240, height: 34,
           bg_texture: "stone_tileable_button_texture", tile_size: 64,
           frame_border_texture: "mini_border_button2", frame_border_size: 6,
           hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 14, label: "Datenschutz" }
+          color: 0xFFFFFFFF, font_size: 14, label: "Privacy" }
       - { name: terms_body, type: textbox, x: 264, y: 154, width: 752, height: 500,
           scrollable: true, tail: false, font_size: 13, color: 0xDDDDDDFF, label: "" }
 
@@ -148,20 +148,20 @@
       - { name: bg_layer, type: rect, x: 168, y: 0, width: 1112, height: 720,
           color: 0x00000000, bg_color: 0x080B12FF }
       - { name: title, type: label, x: 185, y: 92, width: 261, height: 34, anchor: left,
-          valign: center, font_size: 20, color: 0xEECC88FF, label: "Konto" }
+          valign: center, font_size: 20, color: 0xEECC88FF, label: "Account" }
       - { name: cur_email_lbl, type: label, x: 196, y: 134, width: 608, height: 20,
           anchor: left, valign: center, font_size: 13, color: 0x99AABBFF, label: "" }
 
       # ── E-Mail ändern ──
       - { name: sec_email_lbl, type: label, x: 196, y: 176, width: 466, height: 22,
-          anchor: left, valign: center, font_size: 15, color: 0xEECC88FF, label: "E-Mail ändern" }
+          anchor: left, valign: center, font_size: 15, color: 0xEECC88FF, label: "Change email" }
       - { name: us_email_lbl, type: label, x: 196, y: 206, width: 466, height: 18,
-          anchor: left, valign: center, font_size: 13, color: 0xCCCCCCFF, label: "Neue E-Mail:" }
+          anchor: left, valign: center, font_size: 13, color: 0xCCCCCCFF, label: "New email:" }
       - { name: us_email_input, type: text_input, x: 196, y: 226, width: 466, height: 30,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 14 }
       - { name: us_email_pw_lbl, type: label, x: 196, y: 262, width: 313, height: 18,
-          anchor: left, valign: center, font_size: 13, color: 0xCCCCCCFF, label: "Passwort (Bestätigung):" }
+          anchor: left, valign: center, font_size: 13, color: 0xCCCCCCFF, label: "Password (confirm):" }
       - { name: us_email_pw, type: text_input, x: 196, y: 282, width: 313, height: 30, secret: true,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 14 }
@@ -169,24 +169,24 @@
           bg_texture: "stone_tileable_button_texture", tile_size: 64,
           frame_border_texture: "mini_border_button2", frame_border_size: 6,
           hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 13, label: "E-Mail ändern",
+          color: 0xFFFFFFFF, font_size: 13, label: "Change email",
           outline_color: 0x66AAFFFF, outline_px: 1.0 }
 
       # ── Passwort ändern ──
       - { name: sec_pw_lbl, type: label, x: 196, y: 340, width: 466, height: 22,
-          anchor: left, valign: center, font_size: 15, color: 0xEECC88FF, label: "Passwort ändern" }
+          anchor: left, valign: center, font_size: 15, color: 0xEECC88FF, label: "Change password" }
       - { name: us_old_pw_lbl, type: label, x: 196, y: 370, width: 466, height: 18,
-          anchor: left, valign: center, font_size: 13, color: 0xCCCCCCFF, label: "Aktuelles Passwort:" }
+          anchor: left, valign: center, font_size: 13, color: 0xCCCCCCFF, label: "Current password:" }
       - { name: us_old_pw, type: text_input, x: 196, y: 390, width: 466, height: 30, secret: true,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 14 }
       - { name: us_new_pw_lbl, type: label, x: 196, y: 426, width: 226, height: 18,
-          anchor: left, valign: center, font_size: 13, color: 0xCCCCCCFF, label: "Neues Passwort (min. 6):" }
+          anchor: left, valign: center, font_size: 13, color: 0xCCCCCCFF, label: "New password (min. 6):" }
       - { name: us_new_pw, type: text_input, x: 196, y: 446, width: 226, height: 30, secret: true,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 14 }
       - { name: us_new_pw2_lbl, type: label, x: 436, y: 426, width: 226, height: 18,
-          anchor: left, valign: center, font_size: 13, color: 0xCCCCCCFF, label: "Wiederholen:" }
+          anchor: left, valign: center, font_size: 13, color: 0xCCCCCCFF, label: "Repeat:" }
       - { name: us_new_pw2, type: text_input, x: 436, y: 446, width: 226, height: 30, secret: true,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 14 }
@@ -194,7 +194,7 @@
           bg_texture: "stone_tileable_button_texture", tile_size: 64,
           frame_border_texture: "mini_border_button2", frame_border_size: 6,
           hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 13, label: "Passwort ändern",
+          color: 0xFFFFFFFF, font_size: 13, label: "Change password",
           outline_color: 0x66AAFFFF, outline_px: 1.0 }
 
       - { name: us_status, type: label, x: 196, y: 552, width: 695, height: 22,
@@ -217,25 +217,25 @@
       - { name: kpi_val0, type: label, x: 200, y: 100, width: 232, height: 32, anchor: left,
           valign: center, font_size: 24, color: 0xFFCC66FF, label: "-" }
       - { name: kpi_lbl0, type: label, x: 200, y: 132, width: 232, height: 20, anchor: left,
-          valign: center, font_size: 12, color: 0x8796A8FF, label: "Läufe aktiv" }
+          valign: center, font_size: 12, color: 0x8796A8FF, label: "Runs active" }
       - { name: kpi_bg1, type: rect, x: 456, y: 96, width: 264, height: 64,
           color: 0x00000000, bg_color: 0x111824FF, border_color: 0x243043FF, border_width: 1.0, corner_radius: 8.0 }
       - { name: kpi_val1, type: label, x: 472, y: 100, width: 232, height: 32, anchor: left,
           valign: center, font_size: 24, color: 0x5588BBFF, label: "-" }
       - { name: kpi_lbl1, type: label, x: 472, y: 132, width: 232, height: 20, anchor: left,
-          valign: center, font_size: 12, color: 0x8796A8FF, label: "in der Warteschlange" }
+          valign: center, font_size: 12, color: 0x8796A8FF, label: "in the queue" }
       - { name: kpi_bg2, type: rect, x: 728, y: 96, width: 264, height: 64,
           color: 0x00000000, bg_color: 0x111824FF, border_color: 0x243043FF, border_width: 1.0, corner_radius: 8.0 }
       - { name: kpi_val2, type: label, x: 744, y: 100, width: 232, height: 32, anchor: left,
           valign: center, font_size: 24, color: 0xDD6655FF, label: "-" }
       - { name: kpi_lbl2, type: label, x: 744, y: 132, width: 232, height: 20, anchor: left,
-          valign: center, font_size: 12, color: 0x8796A8FF, label: "fehlgeschlagen (24 h)" }
+          valign: center, font_size: 12, color: 0x8796A8FF, label: "failed (24 h)" }
       - { name: kpi_bg3, type: rect, x: 1000, y: 96, width: 264, height: 64,
           color: 0x00000000, bg_color: 0x111824FF, border_color: 0x243043FF, border_width: 1.0, corner_radius: 8.0 }
       - { name: kpi_val3, type: label, x: 1016, y: 100, width: 232, height: 32, anchor: left,
           valign: center, font_size: 24, color: 0x66CC88FF, label: "-" }
       - { name: kpi_lbl3, type: label, x: 1016, y: 132, width: 232, height: 20, anchor: left,
-          valign: center, font_size: 12, color: 0x8796A8FF, label: "Agenten verbunden" }
+          valign: center, font_size: 12, color: 0x8796A8FF, label: "Agents connected" }
       # ── Die Jobs ──
       - { name: jobs_card, type: rect, x: 184, y: 172, width: 740, height: 500,
           color: 0x00000000, bg_color: 0x111824FF, border_color: 0x243043FF, border_width: 1.0, corner_radius: 8.0 }
@@ -246,17 +246,17 @@
       - { name: newjob_btn, type: button, x: 808, y: 180, width: 104, height: 28,
           bg_color: 0x16202EFF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 5.0,
           hover_color: 0x2A3A55FF, active_color: 0xE8C060FF, color: 0xDFE6EFFF, font_size: 12,
-          label: "+ Neuer Job" }
+          label: "+ New job" }
       - { name: cols_name, type: label, x: 222, y: 214, width: 180, height: 18, anchor: left,
           font_size: 11, color: 0x8796A8FF, label: "Job" }
       - { name: cols_hist, type: label, x: 418, y: 214, width: 136, height: 18, anchor: left,
-          font_size: 11, color: 0x8796A8FF, label: "letzte 10 Läufe" }
+          font_size: 11, color: 0x8796A8FF, label: "last 10 runs" }
       - { name: cols_last, type: label, x: 556, y: 214, width: 180, height: 18, anchor: left,
-          font_size: 11, color: 0x8796A8FF, label: "letzter Lauf" }
+          font_size: 11, color: 0x8796A8FF, label: "last run" }
       - { name: cols_dura, type: label, x: 740, y: 214, width: 48, height: 18, anchor: left,
-          font_size: 11, color: 0x8796A8FF, label: "Dauer" }
+          font_size: 11, color: 0x8796A8FF, label: "Duration" }
       - { name: cols_okay, type: label, x: 790, y: 214, width: 80, height: 18, anchor: left,
-          font_size: 11, color: 0x8796A8FF, label: "letzter Erfolg" }
+          font_size: 11, color: 0x8796A8FF, label: "last success" }
       - { name: cols_line, type: rect, x: 192, y: 232, width: 724, height: 1,
           color: 0x00000000, bg_color: 0x243043FF }
       - { name: jobs_list, type: container, x: 192, y: 238, width: 724, height: 426,
@@ -267,17 +267,17 @@
       - { name: side_card, type: rect, x: 936, y: 172, width: 328, height: 500,
           color: 0x00000000, bg_color: 0x111824FF, border_color: 0x243043FF, border_width: 1.0, corner_radius: 8.0 }
       - { name: run_hdr, type: label, x: 950, y: 180, width: 240, height: 22, anchor: left,
-          valign: center, font_size: 11, color: 0x8796A8FF, label: "LÄUFT GERADE" }
+          valign: center, font_size: 11, color: 0x8796A8FF, label: "RUNNING NOW" }
       - { name: run_count, type: label, x: 1190, y: 180, width: 60, height: 22, anchor: right,
           valign: center, font_size: 11, color: 0x8796A8FF, label: "0" }
       - { name: run_none, type: label, x: 950, y: 206, width: 300, height: 20, anchor: left,
           valign: center, font_size: 12, color: 0x8796A8FF, label: "" }
       - { name: fail_hdr, type: label, x: 950, y: 346, width: 300, height: 22, anchor: left,
-          valign: center, font_size: 11, color: 0x8796A8FF, label: "ZULETZT FEHLGESCHLAGEN" }
+          valign: center, font_size: 11, color: 0x8796A8FF, label: "RECENTLY FAILED" }
       - { name: fail_none, type: label, x: 950, y: 372, width: 300, height: 20, anchor: left,
           valign: center, font_size: 12, color: 0x8796A8FF, label: "" }
       - { name: agt_hdr, type: label, x: 950, y: 502, width: 300, height: 22, anchor: left,
-          valign: center, font_size: 11, color: 0x8796A8FF, label: "AGENTEN" }
+          valign: center, font_size: 11, color: 0x8796A8FF, label: "AGENTS" }
       - { name: agt_none, type: label, x: 950, y: 528, width: 300, height: 20, anchor: left,
           valign: center, font_size: 12, color: 0x8796A8FF, label: "" }
       - { name: run_dot0, type: rect, x: 950, y: 211, width: 10, height: 10,
@@ -433,20 +433,20 @@
       - { name: stand_lbl, type: label, x: 550, y: 92, width: 400, height: 30, anchor: left,
           font_size: 12, color: 0x6A7889FF, label: "" }
       - { name: refresh_btn, type: button, x: 1158, y: 90, width: 104, height: 32,
-          label: "Aktualisieren", font_size: 13, color: 0xDDE6F0FF,
+          label: "Refresh", font_size: 13, color: 0xDDE6F0FF,
           bg_color: 0x1A2230FF, border_color: 0x3D5A77FF, border_width: 1.0,
           corner_radius: 4.0 }
 
       - { name: kv_hdr, type: label, x: 185, y: 132, width: 294, height: 18, anchor: left,
-          font_size: 11, color: 0x6A7889FF, label: "GEÖFFNETE SPEICHER" }
+          font_size: 11, color: 0x6A7889FF, label: "OPEN STORES" }
       - { name: ctl_hdr, type: label, x: 496, y: 132, width: 330, height: 18, anchor: left,
-          font_size: 11, color: 0x6A7889FF, label: "NETZ" }
+          font_size: 11, color: 0x6A7889FF, label: "NETWORK" }
       # Ohne diesen Hinweis bleibt das Bild ein Bild: dass man es drehen kann,
       # sieht man nicht (doc/spec/107 §107.5a).
       - { name: space_hint, type: label, x: 827, y: 132, width: 125, height: 18, anchor: right,
-          font_size: 10, color: 0x56657AFF, label: "ziehen · Rad zoomt" }
+          font_size: 10, color: 0x56657AFF, label: "drag · wheel zooms" }
       - { name: agt_hdr, type: label, x: 969, y: 132, width: 294, height: 18, anchor: left,
-          font_size: 11, color: 0x6A7889FF, label: "VERBUNDENE AGENTEN" }
+          font_size: 11, color: 0x6A7889FF, label: "CONNECTED AGENTS" }
 
       # Die Stammlinien tragen die Zugehoerigkeit der ZEILEN zur Mitte; die
       # Kanten im Netz selbst sind Rohre im Raum (doc/spec/107 §107.5a).
@@ -538,35 +538,35 @@
       - { name: bg_layer, type: rect, x: 168, y: 0, width: 1112, height: 720,
           color: 0x00000000, bg_color: 0x080B12FF }
       - { name: title_lbl, type: label, x: 185, y: 92, width: 261, height: 34, anchor: left,
-          valign: center, font_size: 20, color: 0xEECC88FF, label: "Agenten" }
+          valign: center, font_size: 20, color: 0xEECC88FF, label: "Agents" }
       - { name: token_btn, type: button, x: 620, y: 92, width: 174, height: 34,
           bg_color: 0x1A2030FF, border_color: 0x88BBEEFF, border_width: 1.0, corner_radius: 4.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xAADDFFFF, font_size: 13,
-          label: "Token verwalten" }
+          label: "Manage tokens" }
       - { name: prov_btn, type: button, x: 802, y: 92, width: 182, height: 34,
           bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.0, corner_radius: 4.0,
           hover_color: 0xFFCC88FF, active_color: 0xFF9944FF, color: 0xFFFFFFFF, font_size: 13,
-          label: "Agent einrichten" }
+          label: "Set up agent" }
 
       - { name: cols_name, type: label, x: 196, y: 134, width: 217, height: 18, anchor: left,
           font_size: 11, color: 0x6A7889FF, label: "AGENT" }
       - { name: cols_labs, type: label, x: 425, y: 134, width: 191, height: 18, anchor: left,
-          font_size: 11, color: 0x6A7889FF, label: "ETIKETTEN" }
+          font_size: 11, color: 0x6A7889FF, label: "LABELS" }
       - { name: cols_seen, type: label, x: 623, y: 134, width: 139, height: 18, anchor: left,
-          font_size: 11, color: 0x6A7889FF, label: "ZULETZT GESEHEN" }
+          font_size: 11, color: 0x6A7889FF, label: "LAST SEEN" }
       - { name: cols_work, type: label, x: 767, y: 134, width: 174, height: 18, anchor: left,
-          font_size: 11, color: 0x6A7889FF, label: "TUT GERADE" }
+          font_size: 11, color: 0x6A7889FF, label: "DOING NOW" }
       # doc/spec/109 R4: eine Spalte braucht eine Ueberschrift, sonst raet der Leser,
       # was „34% · 180 MB" bedeutet.
       - { name: cols_load, type: label, x: 967, y: 134, width: 139, height: 18, anchor: left,
-          font_size: 11, color: 0x6A7889FF, label: "LAST (CPU · RAM)" }
+          font_size: 11, color: 0x6A7889FF, label: "LOAD (CPU · RAM)" }
       - { name: agents_list, type: container, x: 185, y: 156, width: 1077, height: 396,
           spawn: AgentRow, layout: vflow, gap: 4, scrollable: true }
       - { name: agents_none, type: label, x: 196, y: 164, width: 764, height: 22, anchor: left,
           font_size: 13, color: 0x7A8899FF, label: "" }
 
       - { name: detail_hdr, type: label, x: 185, y: 562, width: 1077, height: 20, anchor: left,
-          font_size: 14, color: 0xAADDFFFF, label: "Ausgewählter Agent" }
+          font_size: 14, color: 0xAADDFFFF, label: "Selected agent" }
       - { name: detail_box, type: textbox, font: "mono", bg_color: 0x0D1218FF,
           border_color: 0x2D3642FF, border_width: 1.0, corner_radius: 4.0,
           x: 185, y: 584, width: 1077, height: 66, font_size: 12, color: 0xDDE6F0FF }
@@ -596,7 +596,7 @@
       # nicht mit „was laeuft gerade" verwechselt wird — Auslastung und Auftrag sind
       # zwei Aussagen.
       - { name: load_lblx, type: label, x: 782, y: 0, width: 130, height: 38, anchor: left,
-          font_size: 12, color: 0x8FA6BDFF, label: "k. A." }
+          font_size: 12, color: 0x8FA6BDFF, label: "n/a" }
       - { name: work_lblx, type: label, x: 587, y: 0, width: 96, height: 38, anchor: left,
           valign: center, font_size: 12, color: 0xFFCC88FF, label: "" }
       # Erneuern GEHOERT in die Zeile: ein Knopf unten, der sich auf eine
@@ -605,7 +605,7 @@
       - { name: updat_btn, type: button, x: 686, y: 5, width: 85, height: 28,
           bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.0, corner_radius: 4.0,
           hover_color: 0xFFCC88FF, active_color: 0xFF9944FF, color: 0xFFFFFFFF,
-          font_size: 12, label: "Erneuern" }
+          font_size: 12, label: "Renew" }
 
 - prefab:
     name: AgentTokenOverlay
@@ -618,20 +618,20 @@
           color: 0x00000000, bg_color: 0x0A0F1AF7,
           border_color: 0x6688AAFF, border_width: 2.0, corner_radius: 10.0 }
       - { name: panel_title, type: label, x: 240, y: 104, width: 800, height: 28, anchor: center,
-          valign: center, font_size: 19, color: 0xEECC88FF, label: "Agent-Tokens" }
+          valign: center, font_size: 19, color: 0xEECC88FF, label: "Agent tokens" }
       - { name: close_btn, type: button, x: 940, y: 100, width: 80, height: 30,
           bg_color: 0x2A1420FF, border_color: 0xCC88EEFF, border_width: 1.0, corner_radius: 4.0,
-          hover_color: 0xFFAACCFF, active_color: 0xDD6699FF, color: 0xFFFFFFFF, font_size: 13, label: "Zu" }
+          hover_color: 0xFFAACCFF, active_color: 0xDD6699FF, color: 0xFFFFFFFF, font_size: 13, label: "Close" }
       - { name: hint_lbl, type: textbox, x: 270, y: 142, width: 740, height: 34,
           font_size: 12, color: 0xAADDFFFF }
       - { name: label_lbl, type: label, x: 270, y: 186, anchor: left,
-          font_size: 12, color: 0xCCCCCCFF, label: "Bezeichnung (z.B. builder-1)" }
+          font_size: 12, color: 0xCCCCCCFF, label: "Label (e.g. builder-1)" }
       - { name: label_input, type: text_input, x: 270, y: 206, width: 460, height: 30,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 13 }
       - { name: create_btn, type: button, x: 750, y: 204, width: 160, height: 34,
           bg_color: 0x1A2030FF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
-          hover_color: 0xFFCC88FF, active_color: 0xFF9944FF, color: 0xFFFFFFFF, font_size: 14, label: "Erzeugen" }
+          hover_color: 0xFFCC88FF, active_color: 0xFF9944FF, color: 0xFFFFFFFF, font_size: 14, label: "Create" }
       # Die FERTIGE Startzeile (echter Host, echtes Token) — beim Erzeugen
       # vorausgewählt, damit ein Ctrl+C genau das liefert, was ins Terminal
       # gehört.  Keine Platzhalter zum Selbst-Ersetzen.
@@ -641,17 +641,17 @@
       - { name: start_box, type: textbox, x: 270, y: 302, width: 740, height: 46,
           font_size: 11, color: 0x88CCAAFF }
       - { name: list_hdr, type: label, x: 270, y: 354, width: 500, height: 20, anchor: left,
-          font_size: 14, color: 0xAADDFFFF, label: "Vorhandene Tokens" }
+          font_size: 14, color: 0xAADDFFFF, label: "Existing tokens" }
       - { name: list_box, type: textbox, x: 270, y: 378, width: 740, height: 160,
           font_size: 12, color: 0xDDE6F0FF }
       - { name: revoke_lbl, type: label, x: 270, y: 548, anchor: left,
-          font_size: 12, color: 0xCCCCCCFF, label: "Token-ID widerrufen" }
+          font_size: 12, color: 0xCCCCCCFF, label: "Revoke token ID" }
       - { name: revoke_input, type: text_input, x: 270, y: 568, width: 460, height: 30,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 13 }
       - { name: revoke_btn, type: button, x: 750, y: 566, width: 160, height: 34,
           bg_color: 0x2A1420FF, border_color: 0xCC88EEFF, border_width: 1.5, corner_radius: 6.0,
-          hover_color: 0xFFAACCFF, active_color: 0xDD6699FF, color: 0xFFFFFFFF, font_size: 14, label: "Widerrufen" }
+          hover_color: 0xFFAACCFF, active_color: 0xDD6699FF, color: 0xFFFFFFFF, font_size: 14, label: "Revoke" }
 
 # ── ProvisionOverlay (doc/spec/94 §94.5a) — Agent auf einem Knoten einrichten.
 #    Zweistufig: erst den Host-Key holen und ANZEIGEN, dann nach Bestätigung
@@ -668,10 +668,10 @@
           color: 0x00000000, bg_color: 0x0A0F1AF7,
           border_color: 0x6688AAFF, border_width: 2.0, corner_radius: 10.0 }
       - { name: panel_title, type: label, x: 220, y: 84, width: 840, height: 28, anchor: center,
-          valign: center, font_size: 19, color: 0xEECC88FF, label: "Agent einrichten" }
+          valign: center, font_size: 19, color: 0xEECC88FF, label: "Set up agent" }
       - { name: close_btn, type: button, x: 960, y: 80, width: 80, height: 30,
           bg_color: 0x2A1420FF, border_color: 0xCC88EEFF, border_width: 1.0, corner_radius: 4.0,
-          hover_color: 0xFFAACCFF, active_color: 0xDD6699FF, color: 0xFFFFFFFF, font_size: 13, label: "Zu" }
+          hover_color: 0xFFAACCFF, active_color: 0xDD6699FF, color: 0xFFFFFFFF, font_size: 13, label: "Close" }
       - { name: hint_lbl, type: textbox, x: 250, y: 120, width: 780, height: 46,
           font_size: 12, color: 0xAADDFFFF }
 
@@ -689,28 +689,28 @@
       # Beschriftung seines Tokens — zwei Felder fuer dieselbe Sache waeren
       # zwei Gelegenheiten, sie verschieden zu fuellen.
       - { name: label_lbl, type: label, x: 820, y: 176, anchor: left,
-          font_size: 12, color: 0xCCCCCCFF, label: "Name des Agenten" }
+          font_size: 12, color: 0xCCCCCCFF, label: "Agent name" }
       - { name: label_input, type: text_input, x: 820, y: 196, width: 190, height: 30,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 13 }
 
       - { name: labs_lbl, type: label, x: 250, y: 296, anchor: left,
-          font_size: 12, color: 0xCCCCCCFF, label: "Etiketten (komma)" }
+          font_size: 12, color: 0xCCCCCCFF, label: "Labels (comma)" }
       - { name: labs_input, type: text_input, x: 250, y: 316, width: 420, height: 30,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 13 }
       - { name: user_lbl, type: label, x: 250, y: 236, anchor: left,
-          font_size: 12, color: 0xCCCCCCFF, label: "SSH-Konto" }
+          font_size: 12, color: 0xCCCCCCFF, label: "SSH account" }
       - { name: user_input, type: text_input, x: 250, y: 256, width: 240, height: 30,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 13 }
       - { name: pw_lbl, type: label, x: 510, y: 236, anchor: left,
-          font_size: 12, color: 0xCCCCCCFF, label: "SSH-Passwort (leer = Schlüssel)" }
+          font_size: 12, color: 0xCCCCCCFF, label: "SSH password (empty = key)" }
       - { name: pw_input, type: text_input, x: 510, y: 256, width: 240, height: 30, secret: true,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 13 }
       - { name: sudo_lbl, type: label, x: 770, y: 236, anchor: left,
-          font_size: 12, color: 0xFFCC88FF, label: "sudo-Passwort (leer = wie SSH)" }
+          font_size: 12, color: 0xFFCC88FF, label: "sudo password (empty = as SSH)" }
       - { name: sudo_input, type: text_input, x: 770, y: 256, width: 240, height: 30, secret: true,
           bg_color: 0x2A2010FF, border_color: 0xCCAA66FF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 13 }
@@ -719,7 +719,7 @@
       - { name: probe_btn, type: button, x: 250, y: 358, width: 250, height: 36,
           bg_color: 0x1A2030FF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xAADDFFFF, font_size: 14,
-          label: "1. Host-Key holen" }
+          label: "1. Fetch host key" }
       # Der Fingerprint zum Hinsehen — nicht zum Wegklicken.
       - { name: fp_box, type: textbox, x: 250, y: 402, width: 760, height: 40,
           bg_color: 0x12221AFF, border_color: 0x66AA88FF, border_width: 1.5,
@@ -728,20 +728,20 @@
       - { name: install_btn, type: button, x: 250, y: 452, width: 320, height: 38,
           bg_color: 0x1A2030FF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0xFFCC88FF, active_color: 0xFF9944FF, color: 0xFFFFFFFF, font_size: 14,
-          label: "2. Bestätigen und einrichten" }
+          label: "2. Confirm and set up" }
       # Rückbau: nimmt alles wieder weg, was die Einrichtung angelegt hat, und
       # widerruft das Token am Server.  Die Token-ID wird nach einer
       # erfolgreichen Einrichtung vorbelegt — ohne sie bleibt das Token gültig,
       # und genau das ist der Punkt, den man leicht vergisst (§94.5b).
       - { name: tokid_lbl, type: label, x: 600, y: 456, anchor: left,
-          font_size: 11, color: 0xCCCCCCFF, label: "Token-ID (wird widerrufen)" }
+          font_size: 11, color: 0xCCCCCCFF, label: "Token ID (to revoke)" }
       - { name: tokid_input, type: text_input, x: 600, y: 474, width: 200, height: 26,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 12 }
       - { name: teardown_btn, type: button, x: 820, y: 452, width: 190, height: 38,
           bg_color: 0x2A1420FF, border_color: 0xCC88EEFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0xFFAACCFF, active_color: 0xDD6699FF, color: 0xFFFFFFFF, font_size: 14,
-          label: "Rückbau" }
+          label: "Tear down" }
       - { name: status_box, type: textbox, x: 250, y: 500, width: 760, height: 140,
           font_size: 12, color: 0xDDE6F0FF }
 
@@ -771,24 +771,24 @@
       - { name: tojob_btn, type: button, x: 651, y: 56, width: 92, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "Läufe" }
+          label: "Runs" }
       # Der aktive Reiter: hier steht man.  Er tut nichts, er zeigt den Ort.
       - { name: tab_srcx, type: button, x: 750, y: 56, width: 92, height: 32,
           bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xCFE4FFFF, font_size: 13,
-          label: "Quelle" }
+          label: "Source" }
       - { name: tab_prmx, type: button, x: 849, y: 56, width: 104, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "Parameter" }
+          label: "Parameters" }
       - { name: start_btn, type: button, x: 964, y: 56, width: 92, height: 32,
           bg_color: 0x16301EFF, border_color: 0x88EEAAFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 14,
-          label: "Starten" }
+          label: "Start" }
       - { name: back_btns, type: button, x: 1165, y: 56, width: 97, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "Alle Jobs" }
+          label: "All jobs" }
       - { name: name_lbl, type: label, x: 185, y: 96, width: 44, height: 30, anchor: left,
           valign: center, font_size: 12, color: 0x9FB4CCFF, label: "Name" }
       - { name: name_input, type: text_input, x: 232, y: 96, width: 240, height: 30,
@@ -797,7 +797,7 @@
       # doc/spec/106 G2: der Ausloeser gehoert ins Formular — ohne dieses Feld
       # konnte `interval_s` niemand setzen und der Zeitplan nie greifen.
       - { name: intvl_lbl, type: label, x: 482, y: 96, width: 60, height: 30, anchor: right,
-          valign: center, font_size: 12, color: 0x9FB4CCFF, label: "alle (s):" }
+          valign: center, font_size: 12, color: 0x9FB4CCFF, label: "every (s):" }
       - { name: intvl_inpt, type: text_input, x: 548, y: 96, width: 57, height: 30,
           bg_color: 0x0D1218FF, border_color: 0x2D3642FF, border_width: 1.0,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 13 }
@@ -806,21 +806,21 @@
       - { name: sample_btn, type: button, x: 964, y: 96, width: 92, height: 30,
           bg_color: 0x1A2030FF, border_color: 0x6A7889FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "Beispiel" }
+          label: "Example" }
       - { name: check_btn, type: button, x: 1064, y: 96, width: 92, height: 30,
           bg_color: 0x1A2030FF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xAADDFFFF, font_size: 13,
-          label: "Prüfen" }
+          label: "Check" }
       - { name: save_btn, type: button, x: 1165, y: 96, width: 97, height: 30,
           bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0xFFCC88FF, active_color: 0xFF9944FF, color: 0xFFFFFFFF, font_size: 13,
-          label: "Speichern" }
+          label: "Save" }
       - { name: status_lbl, type: label, x: 185, y: 132, width: 1077, height: 20, anchor: left,
           valign: center, font_size: 12, color: 0xFFAA88FF, label: "" }
 
       # ── Quelle ────────────────────────────────────────────────────────────
       - { name: src_hdr, type: label, x: 185, y: 154, width: 1077, height: 22, anchor: left,
-          font_size: 15, color: 0xAADDFFFF, label: "Quelle" }
+          font_size: 15, color: 0xAADDFFFF, label: "Source" }
       # Editierbares Codefeld: text_input ist ab ~1.8 Zeilenhoehen mehrzeilig
       # (spec/44_6 §5g) — gutter fuer Zeilennummern, Farben ueber set_color_runs.
       # Kein Umbruch (aiml spec/44_6 §5f): YAML hat Einrueckung und Spalten —
@@ -833,7 +833,7 @@
       # Spalte auf der Lauf-Ansicht.  Diese Seite ist der Quelltext — und
       # waehrend man ihn schreibt, zaehlen die Befunde, nicht die Geschichte.
       - { name: diag_hdr, type: label, x: 185, y: 576, width: 1077, height: 22, anchor: left,
-          font_size: 15, color: 0xAADDFFFF, label: "Befunde" }
+          font_size: 15, color: 0xAADDFFFF, label: "Findings" }
       - { name: diag_box, type: textbox, font: "mono", bg_color: 0x0D1218FF,
           border_color: 0x2D3642FF, border_width: 1.0, corner_radius: 4.0,
           x: 185, y: 600, width: 1077, height: 72, font_size: 12, color: 0xFFBBAAFF }
@@ -859,35 +859,35 @@
       - { name: bg_layer, type: rect, x: 168, y: 0, width: 1112, height: 720,
           color: 0x00000000, bg_color: 0x080B12FF }
       - { name: title, type: label, x: 185, y: 92, width: 313, height: 34, anchor: left,
-          valign: center, font_size: 20, color: 0xEECC88FF, label: "Konten und Freigaben" }
+          valign: center, font_size: 20, color: 0xEECC88FF, label: "Accounts and levels" }
       - { name: hint_lbl, type: label, x: 507, y: 92, width: 747, height: 34, anchor: left,
           valign: center, font_size: 12, color: 0x8FA6BDFF,
-          label: "Kleinere Zahl = mehr Recht.  1 = Admin, 255 = am stärksten eingeschränkt." }
+          label: "Lower number = more rights.  1 = admin, 255 = most restricted." }
 
       # Drei Beschriftungen, GENAU ueber den Spalten von `UserRow` (x + 32 des
       # Kastens).  Eine einzige mit Leerzeichen dazwischen sitzt bei jeder
       # Schriftbreite woanders — gemessen am ersten Rendering.
       - { name: head_lbl, type: label, x: 204, y: 136, width: 348, height: 18, anchor: left,
-          font_size: 12, color: 0x6A7B8CFF, label: "Konto" }
+          font_size: 12, color: 0x6A7B8CFF, label: "Account" }
       - { name: head_nick, type: label, x: 705, y: 136, width: 261, height: 18, anchor: left,
           font_size: 12, color: 0x6A7B8CFF, label: "Name" }
       - { name: head_lvl, type: label, x: 1049, y: 136, width: 174, height: 18, anchor: left,
-          font_size: 12, color: 0x6A7B8CFF, label: "Freigabe" }
+          font_size: 12, color: 0x6A7B8CFF, label: "Level" }
       - { name: rows_box, type: container, x: 196, y: 160, width: 1056, height: 420,
           bind_list: "users", spawn: UserRow, layout: vflow, gap: 4, scrollable: true }
 
       - { name: tgt_lbl, type: label, x: 196, y: 600, width: 174, height: 24, anchor: left,
-          font_size: 13, color: 0xAADDFFFF, label: "Konto" }
+          font_size: 13, color: 0xAADDFFFF, label: "Account" }
       - { name: tgt_input, type: text_input, x: 196, y: 624, width: 365, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, font_size: 13, color: 0xDDE6F0FF }
       - { name: lvl_lbl, type: label, x: 576, y: 600, width: 104, height: 24, anchor: left,
-          font_size: 13, color: 0xAADDFFFF, label: "Freigabe" }
+          font_size: 13, color: 0xAADDFFFF, label: "Level" }
       - { name: lvl_input, type: text_input, x: 576, y: 624, width: 87, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, font_size: 13, color: 0xDDE6F0FF }
       - { name: apply_btn, type: button, x: 679, y: 624, width: 167, height: 32,
-          label: "Freigabe setzen", font_size: 13, color: 0xDDE6F0FF,
+          label: "Set level", font_size: 13, color: 0xDDE6F0FF,
           bg_color: 0x1E4F7AFF, border_color: 0x88BBEEFF, border_width: 1.0,
           corner_radius: 4.0 }
       - { name: msg_lbl, type: label, x: 863, y: 624, width: 389, height: 32, anchor: left,
@@ -943,54 +943,54 @@
           color: 0x00000000, bg_color: 0x0E141CFF, border_color: 0x1E2733FF,
           border_width: 1.0, corner_radius: 5.0 }
       - { name: cpu_cap, type: label, x: 199, y: 134, width: 235, height: 16, anchor: left,
-          font_size: 11, color: 0x6A7889FF, label: "PROZESSOR" }
+          font_size: 11, color: 0x6A7889FF, label: "CPU" }
       - { name: cpu_val, type: label, x: 199, y: 152, width: 235, height: 32, anchor: left,
-          font_size: 20, color: 0xDDE6F0FF, label: "—" }
+          font_size: 20, color: 0xDDE6F0FF, label: "-" }
 
       - { name: tile_ram, type: rect, x: 456, y: 128, width: 262, height: 64,
           color: 0x00000000, bg_color: 0x0E141CFF, border_color: 0x1E2733FF,
           border_width: 1.0, corner_radius: 5.0 }
       - { name: ram_cap, type: label, x: 470, y: 134, width: 235, height: 16, anchor: left,
-          font_size: 11, color: 0x6A7889FF, label: "ARBEITSSPEICHER" }
+          font_size: 11, color: 0x6A7889FF, label: "MEMORY" }
       - { name: ram_val, type: label, x: 470, y: 152, width: 235, height: 32, anchor: left,
-          font_size: 20, color: 0xDDE6F0FF, label: "—" }
+          font_size: 20, color: 0xDDE6F0FF, label: "-" }
 
       - { name: tile_agt, type: rect, x: 727, y: 128, width: 262, height: 64,
           color: 0x00000000, bg_color: 0x0E141CFF, border_color: 0x1E2733FF,
           border_width: 1.0, corner_radius: 5.0 }
       - { name: agt_cap, type: label, x: 741, y: 134, width: 235, height: 16, anchor: left,
-          font_size: 11, color: 0x6A7889FF, label: "AGENTEN VERBUNDEN" }
+          font_size: 11, color: 0x6A7889FF, label: "AGENTS CONNECTED" }
       - { name: agt_val, type: label, x: 741, y: 152, width: 235, height: 32, anchor: left,
-          font_size: 20, color: 0xDDE6F0FF, label: "—" }
+          font_size: 20, color: 0xDDE6F0FF, label: "-" }
 
       - { name: tile_run, type: rect, x: 999, y: 128, width: 262, height: 64,
           color: 0x00000000, bg_color: 0x0E141CFF, border_color: 0x1E2733FF,
           border_width: 1.0, corner_radius: 5.0 }
       - { name: run_cap, type: label, x: 1012, y: 134, width: 235, height: 16, anchor: left,
-          font_size: 11, color: 0x6A7889FF, label: "LÄUFE AKTIV" }
+          font_size: 11, color: 0x6A7889FF, label: "RUNS ACTIVE" }
       - { name: run_val, type: label, x: 1012, y: 152, width: 235, height: 32, anchor: left,
-          font_size: 20, color: 0xDDE6F0FF, label: "—" }
+          font_size: 20, color: 0xDDE6F0FF, label: "-" }
 
       # ── Skript-Konsole ────────────────────────────────────────────────────
       - { name: cons_hdr, type: label, x: 185, y: 206, width: 226, height: 24, anchor: left,
-          font_size: 15, color: 0xAADDFFFF, label: "Skript-Konsole" }
+          font_size: 15, color: 0xAADDFFFF, label: "Script console" }
       # Die Freigabe steht SICHTBAR da — und wenn sie nicht reicht, steht hier auch,
       # was zu tun ist.  Level sind nicht geheim (spec/65 F65-16), und eine Sperre
       # ohne Weg heraus ist eine Sackgasse.
       - { name: clear_lbl, type: label, x: 418, y: 206, width: 643, height: 24, anchor: left,
-          font_size: 12, color: 0x8FA6BDFF, label: "Freigabe: ·" }
+          font_size: 12, color: 0x8FA6BDFF, label: "Level: ·" }
 
       - { name: run_btn, type: button, x: 1078, y: 200, width: 83, height: 32,
-          label: "Ausführen", font_size: 14, color: 0xDDE6F0FF,
+          label: "Run", font_size: 14, color: 0xDDE6F0FF,
           bg_color: 0x1E6F3AFF, border_color: 0x2D8A4BFF, border_width: 1.0,
           corner_radius: 4.0 }
       - { name: clear_btn, type: button, x: 1171, y: 200, width: 90, height: 32,
-          label: "Leeren", font_size: 14, color: 0xDDE6F0FF,
+          label: "Clear", font_size: 14, color: 0xDDE6F0FF,
           bg_color: 0x1A2230FF, border_color: 0x2D3642FF, border_width: 1.0,
           corner_radius: 4.0 }
 
       - { name: status_lbl, type: label, x: 185, y: 238, width: 1077, height: 18, anchor: left,
-          font_size: 12, color: 0x88A0B8FF, label: "bereit" }
+          font_size: 12, color: 0x88A0B8FF, label: "ready" }
 
       # Derselbe Editor wie in der PipelineScene: `text_input`, mono, mit Gutter
       # (aiml spec/44_6 §5g).  Zwei Code-Felder mit zwei Verhalten waeren die
@@ -1002,13 +1002,13 @@
           x: 185, y: 260, width: 1077, height: 236, font_size: 13, color: 0xDDE6F0FF }
 
       - { name: out_hdr, type: label, x: 185, y: 506, width: 530, height: 20, anchor: left,
-          font_size: 15, color: 0xAADDFFFF, label: "Ausgabe" }
+          font_size: 15, color: 0xAADDFFFF, label: "Output" }
       - { name: out_box, type: textbox, font: "mono", bg_color: 0x0D1218FF,
           border_color: 0x2D3642FF, border_width: 1.0, corner_radius: 4.0,
           x: 185, y: 528, width: 530, height: 144, font_size: 12, color: 0xDDE6F0FF }
 
       - { name: diag_hdr, type: label, x: 733, y: 506, width: 530, height: 20, anchor: left,
-          font_size: 15, color: 0xAADDFFFF, label: "Befunde" }
+          font_size: 15, color: 0xAADDFFFF, label: "Findings" }
       - { name: diag_box, type: textbox, font: "mono", bg_color: 0x0D1218FF,
           border_color: 0x2D3642FF, border_width: 1.0, corner_radius: 4.0,
           x: 733, y: 528, width: 530, height: 144, font_size: 12, color: 0xFFBBAAFF }
@@ -1038,7 +1038,7 @@
       - { name: start_btn, type: button, x: 964, y: 56, width: 92, height: 32,
           bg_color: 0x16301EFF, border_color: 0x88EEAAFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 14,
-          label: "Starten" }
+          label: "Start" }
       # Der Quelltext ist eine eigene Seite (§107.1a): drei Spalten UND ein
       # Editor auf 584 px hiesse, beides zu quetschen.  Seit doc/spec/106
       # §106.6a ist der Weg dorthin ein REITER und kein Knopf: es gibt drei
@@ -1047,19 +1047,19 @@
       - { name: tab_runsx, type: button, x: 651, y: 56, width: 92, height: 32,
           bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xCFE4FFFF, font_size: 13,
-          label: "Läufe" }
+          label: "Runs" }
       - { name: tab_srcx, type: button, x: 750, y: 56, width: 92, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "Quelle" }
+          label: "Source" }
       - { name: tab_prmx, type: button, x: 849, y: 56, width: 104, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "Parameter" }
+          label: "Parameters" }
       - { name: back_btnx, type: button, x: 1165, y: 56, width: 97, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "Alle Jobs" }
+          label: "All jobs" }
 
       # ── Spalte 1: die Laeufe dieses Jobs, neueste oben ─────────────────
       # Die Flaechen liegen HINTER den Listen, damit die drei Spalten auch
@@ -1071,7 +1071,7 @@
           color: 0x00000000, bg_color: 0x0A0E14FF, border_color: 0x2D3642FF,
           border_width: 1.0, corner_radius: 4.0 }
       - { name: runs_hdr, type: label, x: 185, y: 140, width: 217, height: 20, anchor: left,
-          font_size: 13, color: 0xAADDFFFF, label: "Läufe" }
+          font_size: 13, color: 0xAADDFFFF, label: "Runs" }
       - { name: runs_list, type: container, x: 189, y: 168, width: 210, height: 492,
           spawn: RunRow, layout: vflow, gap: 4, scrollable: true }
       - { name: runs_none, type: label, x: 191, y: 172, width: 208, height: 20, anchor: left,
@@ -1081,11 +1081,11 @@
       # Die Stufen-Leiste (§107.9): eine Zelle je Stufe ueber alle Lanes,
       # Farbe = Zustand, darunter die Dauer.  Ein Klick holt ihre Ausgabe.
       - { name: strip_hdr, type: label, x: 416, y: 140, width: 521, height: 20, anchor: left,
-          font_size: 13, color: 0xAADDFFFF, label: "Stufen" }
+          font_size: 13, color: 0xAADDFFFF, label: "Stages" }
       - { name: stage_strip, type: container, x: 416, y: 164, width: 521, height: 56,
           spawn: StripCell, layout: hflow, gap: 6 }
       - { name: log_hdr, type: label, x: 416, y: 232, width: 521, height: 20, anchor: left,
-          font_size: 13, color: 0xAADDFFFF, label: "Ausgabe" }
+          font_size: 13, color: 0xAADDFFFF, label: "Output" }
       # `wrap: false`: eine Zeile bleibt eine Zeile (aiml spec/44_6 §5f).  Ein
       # Bau-Protokoll hat Spalten — Umbruch macht daraus Brei.  Dafuer scrollt
       # die Box seitwaerts und zeigt zwei Balken.
@@ -1099,14 +1099,14 @@
       # die Ausgabe darunter.
       - { name: cmd_btn, type: button, x: 868, y: 230, width: 70, height: 22,
           bg_color: 0x16202CFF, border_color: 0x3C5A7AFF, border_width: 1.0, corner_radius: 4.0,
-          font_size: 11, color: 0xBFD8EEFF, label: "Befehl" }
+          font_size: 11, color: 0xBFD8EEFF, label: "Command" }
       # „Ab hier nochmal" fuer die GEWAEHLTE Stufe (doc/spec/101 §101.8).  Die
       # Schichten der frueheren Stufen bleiben liegen und werden wieder
       # aufgelegt — es ist eine Wiederholung, kein neuer Lauf.
       - { name: again_btn, type: button, x: 712, y: 230, width: 149, height: 22,
           bg_color: 0x20202EFF, border_color: 0x7A6AB0FF, border_width: 1.0, corner_radius: 4.0,
           hover_color: 0x2A3A55FF, active_color: 0xD8C8FFFF,
-          font_size: 11, color: 0xC9BEEBFF, label: "Stufe waehlen" }
+          font_size: 11, color: 0xC9BEEBFF, label: "Pick a stage" }
       # `visible: false`: erst auf Knopfdruck.  Eine Einblendung, die beim
       # Start schon da ist, verdeckt die Ausgabe, ohne dass jemand sie wollte
       # (gemessen 22.10.2026 an JobRunsScene.png — die obere Haelfte der
@@ -1123,7 +1123,7 @@
       - { name: wide_btn, type: button, x: 1214, y: 138, width: 49, height: 22,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 4.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 11,
-          label: "groß" }
+          label: "large" }
       - { name: graph_rows, type: container, x: 955, y: 168, width: 304, height: 436,
           spawn: LaneRow, layout: vflow, gap: 8, scrollable: true }
       - { name: graph_none, type: label, x: 957, y: 172, width: 302, height: 20, anchor: left,
@@ -1239,7 +1239,7 @@
           hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Cluster" }
       - { name: agent_btn, type: button, x: 8, y: 178, width: 152, height: 36,
           bg_color: 0x0E141EFF, border_color: 0x0E141EFF, border_width: 1.0, corner_radius: 5.0,
-          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Agenten" }
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Agents" }
       # doc/spec/108: die Skript-Konsole.  Nur fuer Admin-Konten SICHTBAR —
       # Verbergen ist Komfort, nicht Sicherheit (doc/spec/91 §AP2.C).
       - { name: cons_btn, type: button, x: 8, y: 218, width: 152, height: 36,
@@ -1248,15 +1248,19 @@
       # doc/spec/108 §2: Rechtevergabe, ebenfalls nur fuer Admin-Konten sichtbar.
       - { name: users_btn, type: button, x: 8, y: 258, width: 152, height: 36,
           bg_color: 0x0E141EFF, border_color: 0x0E141EFF, border_width: 1.0, corner_radius: 5.0,
-          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Konten" }
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Accounts" }
+      # Language switch (doc/spec/107 §107.10): names the OTHER language, in that language.
+      - { name: lang_btn, type: button, x: 8, y: 548, width: 152, height: 36,
+          bg_color: 0x0E141EFF, border_color: 0x243043FF, border_width: 1.0, corner_radius: 5.0,
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Deutsch" }
       # Konto und Abmelden unten in der Leiste: sie gehoeren zur Person, nicht zur Arbeit.
       - { name: accnt_btn, type: button, x: 8, y: 592, width: 152, height: 36,
           bg_color: 0x0E141EFF, border_color: 0x0E141EFF, border_width: 1.0, corner_radius: 5.0,
-          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Konto" }
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Account" }
       - { name: logout_btn, type: button, x: 8, y: 636, width: 152, height: 36,
           bg_color: 0x0E141EFF, border_color: 0x3A2430FF, border_width: 1.0, corner_radius: 5.0,
           hover_color: 0xFFAACCFF, active_color: 0xDD6699FF, color: 0xCC8899FF, font_size: 14,
-          label: "Abmelden" }
+          label: "Sign out" }
       # Kopfzeile ueber dem Inhalt: WO man ist („Jobs", „Agenten" …).
       - { name: top_bar, type: rect, x: 168, y: 0, width: 1112, height: 48,
           color: 0x00000000, bg_color: 0x0E141EFF, border_color: 0x243043FF, border_width: 1.0 }
@@ -1282,16 +1286,16 @@
       - { name: conn_dot, type: rect, x: 20, y: 696, width: 12, height: 12,
           color: 0x00000000, bg_color: 0x667788FF, corner_radius: 6.0 }
       - { name: conn_lbl, type: label, x: 42, y: 684, width: 200, height: 36, anchor: left,
-          valign: center, font_size: 12, color: 0xDDE6F0FF, label: "nicht verbunden" }
+          valign: center, font_size: 12, color: 0xDDE6F0FF, label: "not connected" }
       - { name: agent_lbl, type: label, x: 250, y: 684, width: 190, height: 36, anchor: left,
-          valign: center, font_size: 12, color: 0xAADDFFFF, label: "0 Agenten" }
+          valign: center, font_size: 12, color: 0xAADDFFFF, label: "0 agents" }
       - { name: run_lbl, type: label, x: 448, y: 684, width: 210, height: 36, anchor: left,
-          valign: center, font_size: 12, color: 0xFFAA88FF, label: "kein Lauf aktiv" }
+          valign: center, font_size: 12, color: 0xFFAA88FF, label: "no run active" }
       # doc/spec/104 F104-6: der STAND des Schnappschusses gehoert in die
       # Fusszeile — ohne ihn sieht der Leser nicht, ob er gerade frische Daten
       # liest oder ein eingefrorenes Bild.  Tickt jede Sekunde weiter.
       - { name: stand_lbl, type: label, x: 666, y: 684, width: 190, height: 36, anchor: left,
-          valign: center, font_size: 12, color: 0x7A8899FF, label: "Stand: unbekannt" }
+          valign: center, font_size: 12, color: 0x7A8899FF, label: "As of: unknown" }
       # Die Last des Controllers stand hier und war zwischen den Agenten-Zahlen nicht
       # als seine zu erkennen (User 2026-10-18).  Sie hat jetzt einen eigenen Reiter.
       - { name: msg_lbl, type: label, x: 864, y: 684, width: 246, height: 36, anchor: right,
@@ -1320,55 +1324,55 @@
       - { name: tab_runsx, type: button, x: 651, y: 56, width: 92, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "Läufe" }
+          label: "Runs" }
       - { name: tab_srcx, type: button, x: 750, y: 56, width: 92, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "Quelle" }
+          label: "Source" }
       # Der AKTIVE Reiter ist heller und hat keinen Knopf-Rahmen: er ist kein
       # Ziel, er ist der Ort, an dem man steht.
       - { name: tab_prmx, type: button, x: 849, y: 56, width: 104, height: 32,
           bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xCFE4FFFF, font_size: 13,
-          label: "Parameter" }
+          label: "Parameters" }
       - { name: start_btn, type: button, x: 964, y: 56, width: 92, height: 32,
           bg_color: 0x16301EFF, border_color: 0x88EEAAFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 14,
-          label: "Starten" }
+          label: "Start" }
       - { name: back_btnp, type: button, x: 1165, y: 56, width: 97, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "Alle Jobs" }
+          label: "All jobs" }
 
       # doc/spec/101 §101.9: der Vorrang gehoert zur Zuteilung dieses Jobs und
       # wird hier gesetzt — auf derselben Seite, die ihn zeigt.
       - { name: prio_hdr, type: label, x: 185, y: 104, width: 139, height: 20, anchor: left,
-          font_size: 13, color: 0xAADDFFFF, label: "Zuteilung" }
+          font_size: 13, color: 0xAADDFFFF, label: "Scheduling" }
       - { name: prio_lbl, type: label, x: 272, y: 104, width: 70, height: 20, anchor: right,
-          font_size: 12, color: 0x9FB4CCFF, label: "Vorrang:" }
+          font_size: 12, color: 0x9FB4CCFF, label: "Priority:" }
       - { name: prio_inp, type: text_input, x: 349, y: 100, width: 49, height: 26,
           bg_color: 0x0C1220FF, border_color: 0x2D3642FF, border_width: 1.0, corner_radius: 4.0,
           font_size: 13, color: 0xDDE6F0FF }
       - { name: prio_hint, type: label, x: 408, y: 104, width: 452, height: 20, anchor: left,
           font_size: 11, color: 0x7A8899FF,
-          label: "0 = normal · höher = früher dran · bei gleichem Vorrang zuerst der ältere Lauf" }
+          label: "0 = normal · higher = sooner · equal priority: older run first" }
       - { name: prm_hdr, type: label, x: 185, y: 140, width: 261, height: 20, anchor: left,
-          font_size: 13, color: 0xAADDFFFF, label: "Parameter" }
+          font_size: 13, color: 0xAADDFFFF, label: "Parameters" }
       - { name: save_btnp, type: button, x: 1037, y: 138, width: 104, height: 24,
           bg_color: 0x16301EFF, border_color: 0x88EEAAFF, border_width: 1.0, corner_radius: 4.0,
           hover_color: 0x2A3A55FF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 12,
-          label: "Speichern" }
+          label: "Save" }
       - { name: add_btnp, type: button, x: 1151, y: 138, width: 111, height: 24,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 4.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 12,
-          label: "+ neu" }
+          label: "+ new" }
       # Spaltenkoepfe: ohne sie muss man raten, was das mittlere Feld ist.
       - { name: col_name, type: label, x: 196, y: 164, width: 208, height: 18, anchor: left,
           font_size: 11, color: 0x7A8899FF, label: "Name" }
       - { name: col_kind, type: label, x: 411, y: 164, width: 104, height: 18, anchor: left,
-          font_size: 11, color: 0x7A8899FF, label: "Typ" }
+          font_size: 11, color: 0x7A8899FF, label: "Type" }
       - { name: col_val, type: label, x: 522, y: 164, width: 261, height: 18, anchor: left,
-          font_size: 11, color: 0x7A8899FF, label: "Wert" }
+          font_size: 11, color: 0x7A8899FF, label: "Value" }
       - { name: prm_pane, type: rect, x: 185, y: 184, width: 1077, height: 396,
           color: 0x00000000, bg_color: 0x0A0E14FF, border_color: 0x2D3642FF,
           border_width: 1.0, corner_radius: 4.0 }
@@ -1406,12 +1410,12 @@
           font_size: 13, color: 0xDDE6F0FF }
       # Nur bei `bool` sichtbar — ein Schalter ist kein Textfeld.
       - { name: val_chk, type: checkbox, x: 337, y: 8, width: 208, height: 24,
-          font_size: 13, color: 0xDDE6F0FF, label: "ja" }
+          font_size: 13, color: 0xDDE6F0FF, label: "yes" }
       # Nur bei `datei` sichtbar: der Knopf waehlt, das Etikett zeigt.
       - { name: file_btn, type: button, x: 337, y: 4, width: 156, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 4.0,
           hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 12,
-          label: "Datei wählen…" }
+          label: "Choose file..." }
       - { name: file_lbl, type: label, x: 504, y: 4, width: 469, height: 32, anchor: left,
           valign: center, font_size: 12, color: 0x9FB4CCFF, label: "" }
       - { name: del_btnp, type: button, x: 1025, y: 4, width: 38, height: 32,

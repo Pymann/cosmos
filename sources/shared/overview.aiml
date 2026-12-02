@@ -7,6 +7,7 @@
 - import: "sources/shared/cluster_view.aiml"
 - import: "sources/shared/pipe_status.aiml"
 - import: "sources/shared/presence.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 # Eine Zeile der Jobliste, fertig zum Zeichnen.
 - model:
@@ -139,15 +140,15 @@
                   - if: { condition: { eq: [stg.status, "done"] }, then: [{ set: [done, { +: [done, 1] }] }] }
                   - if: { condition: { '&&': [{ eq: [stg.status, "failed"] }, { eq: [failed_at.len, 0] }] }, then: [{ set: [failed_at, stg.name] }] }
                   - set: [six, { +: [six, 1] }]
-            - if: { condition: { eq: [run.status, "running"] }, then: [{ return: "läuft, Stufe ${{ +: [done, 1] }}/${total}" }] }
-            - if: { condition: { eq: [run.status, "queued"] }, then: [{ return: "wartet auf Agent" }] }
-            - if: { condition: { eq: [run.status, "paused"] }, then: [{ return: "pausiert" }] }
-            - if: { condition: { eq: [run.status, "done"] }, then: [{ return: "fertig" }] }
+            - if: { condition: { eq: [run.status, "running"] }, then: [{ return: { call: [tr_fmt, "running, stage {1}/{2}", "${{ +: [done, 1] }}", "${total}"] } }] }
+            - if: { condition: { eq: [run.status, "queued"] }, then: [{ return: { call: [tr_word, "waiting for agent"] } }] }
+            - if: { condition: { eq: [run.status, "paused"] }, then: [{ return: { call: [tr_word, "paused"] } }] }
+            - if: { condition: { eq: [run.status, "done"] }, then: [{ return: { call: [tr_word, "done"] } }] }
             - if:
                 condition: { eq: [run.status, "failed"] }
                 then:
-                  - if: { condition: { gt: [failed_at.len, 0] }, then: [{ return: "fehlgeschlagen in ${failed_at}" }] }
-                  - return: "fehlgeschlagen"
+                  - if: { condition: { gt: [failed_at.len, 0] }, then: [{ return: { call: [tr_fmt, "failed in {1}", failed_at, ""] } }] }
+                  - return: { call: [tr_word, "failed"] }
             - return: run.status
 
       # ── Eine Zeile der Jobliste ────────────────────────────────────────
@@ -160,9 +161,9 @@
           body:
             - decl: [line, JobLine]
             - set: [line.state, PipeStatus.unknown]
-            - set: [line.last_txt, "noch nie gelaufen"]
+            - set: [line.last_txt, { call: [tr_word, "never run"] }]
             - set: [line.dur_txt, "-"]
-            - set: [line.ok_txt, "nie"]
+            - set: [line.ok_txt, { call: [tr_word, "never"] }]
             - decl: [order, list<i32>, { call: [<.runs_of, view, job.job_id, 10] }]
             - decl: [hix, i32, 0]
             - while:
@@ -204,7 +205,7 @@
                       condition: { '&&': [{ eq: [orun.job_id, job.job_id] }, { '&&': [{ eq: [orun.status, "done"] }, { gt: [orun.ended_ms, ok_ms] }] }] }
                       then: [{ set: [ok_ms, orun.ended_ms] }]
                   - set: [oix, { +: [oix, 1] }]
-            - if: { condition: { gt: [ok_ms, 0] }, then: [{ set: [line.ok_txt, "vor ${{ call: [<.pres.ago, ok_ms, now_ms] }}"] }] }
+            - if: { condition: { gt: [ok_ms, 0] }, then: [{ set: [line.ok_txt, { call: [tr_fmt, "{1} ago", { call: [<.pres.ago, ok_ms, now_ms] }, ""] }] }] }
             - return: line
 
       # ── Rechte Spalte ──────────────────────────────────────────────────
@@ -257,8 +258,8 @@
                   - if:
                       condition: { eq: [stg.status, "running"] }
                       then:
-                        - decl: [who, string, "noch nicht zugeteilt"]
+                        - decl: [who, string, { call: [tr_word, "not assigned yet"] }]
                         - if: { condition: { gt: [stg.agent.len, 0] }, then: [{ set: [who, stg.agent] }] }
-                        - return: "Stufe ${stg.name} · ${who}"
+                        - return: { call: [tr_fmt, "Stage {1} · {2}", stg.name, who] }
                   - set: [six, { +: [six, 1] }]
-            - return: "zwischen zwei Stufen"
+            - return: { call: [tr_word, "between two stages"] }

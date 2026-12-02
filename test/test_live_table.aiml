@@ -53,9 +53,9 @@
       - decl: [txt, string, { call: [table.agents, lst, now_ms, runs] }]
       - print: ["--- Agenten ---"]
       - print: [txt]
-      - set: [fails, { +: [fails, { call: [expect, "frischer Agent ist verbunden", { gt: [{ call: [txt.index_of, "verbunden"] }, -1] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "45 s ohne Takt ist still, nicht weg", { gt: [{ call: [txt.index_of, "still"] }, -1] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "300 s ohne Takt ist weg", { gt: [{ call: [txt.index_of, "weg"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "frischer Agent ist verbunden", { gt: [{ call: [txt.index_of, "connected"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "45 s ohne Takt ist still, nicht weg", { gt: [{ call: [txt.index_of, "quiet"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "300 s ohne Takt ist weg", { gt: [{ call: [txt.index_of, "gone"] }, -1] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "der laufende Schritt steht dabei", { gt: [{ call: [txt.index_of, "run-7"] }, -1] }] }] }]
       # Drei Zustandswoerter -> drei Farb-Tripel; nichts sonst wird gefaerbt.
       - set: [fails, { +: [fails, { call: [expect, "ein Farb-Tripel je Zustandswort", { eq: [runs.len, 9] }] }] }]
@@ -67,7 +67,7 @@
       - decl: [empty_lst, ptr<AgentList>, { new: AgentList }]
       - decl: [runs2, list<i32>]
       - decl: [txt2, string, { call: [table.agents, empty_lst, now_ms, runs2] }]
-      - set: [fails, { +: [fails, { call: [expect, "leere Liste sagt es ausdruecklich", { gt: [{ call: [txt2.index_of, "kein Agent"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "leere Liste sagt es ausdruecklich", { gt: [{ call: [txt2.index_of, "no agent"] }, -1] }] }] }]
 
       # Speicher: Kennzahlen, keine Inhalte.
       - decl: [live, LiveView]

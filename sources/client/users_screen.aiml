@@ -98,7 +98,7 @@
                         - call: [row.set_text, "nick_lbl", one.display_name]
                         - call: [row.set_text, "lvl_cell", "${one.level}"]
                         # Ein Klick fuellt das Eingabefeld — Tippfehler in einer
-                        # E-Mail sind die haeufigste Ursache fuer "unbekanntes Konto".
+                        # E-Mail sind die haeufigste Ursache fuer "unknown account".
                         - if:
                             condition: { eq: [{ call: [row.child_clicked, "pick_area"] }, 1] }
                             then: [{ call: [<.scene.set_text, "tgt_input", one.email] }]

@@ -16,6 +16,7 @@
 - import: "sources/client/net/provision_state.aiml"
 
 - import: "sources/shared/presence.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: AgentsScreen
@@ -41,7 +42,7 @@
       - [prov_on,      i32]
       # 0 = nichts, 1 = Host-Key holen, 2 = einrichten.  Der Aufruf blockiert
       # (auf einem echten Knoten Sekunden bis Minuten), darum wird die Absicht
-      # erst gemerkt, EIN Frame mit "läuft…" gezeichnet und der Aufruf im
+      # erst gemerkt, EIN Frame mit "running..." gezeichnet und der Aufruf im
       # naechsten Frame gefahren — sonst friert die Oberflaeche stumm ein.
       - [prov_pending, i32]
       # doc/spec/94 F94-13: Zeitpunkt, zu dem sich der Dialog selbst schliesst
@@ -58,12 +59,12 @@
             - call: [<.scene.set_pos, 0.0, 0.0]
             - call: [<.scene.set_z, 0]
             - call: [<.scene.bind_list, "agents_list", <.row_ids]
-            - call: [<.scene.set_text, "detail_box", "Kein Agent gewählt."]
+            - call: [<.scene.set_text, "detail_box", "No agent selected."]
             - set: [<.tok_overlay, { call: [engine.instantiate, "AgentTokenOverlay"] }]
             - call: [<.tok_overlay.set_pos, 0.0, 0.0]
             - call: [<.tok_overlay.set_z, 200]
             - call: [<.tok_overlay.set_visible, 0]
-            - call: [<.tok_overlay.set_text, "hint_lbl", "Ein Token wird NUR EINMAL angezeigt.  Der Server speichert davon nur einen sha256-Hash."]
+            - call: [<.tok_overlay.set_text, "hint_lbl", "A token is shown ONLY ONCE.  The server keeps only a sha256 hash of it."]
             # Kein erfundener Name im Feld: „builder-1" sah aus wie ein
             # vorhandener Knoten.  Der Hinweis steht daneben, das Feld bleibt leer.
             - call: [<.tok_overlay.set_text, "label_input", ""]
@@ -73,7 +74,7 @@
             - call: [<.prov_overlay.set_pos, 0.0, 0.0]
             - call: [<.prov_overlay.set_z, 210]
             - call: [<.prov_overlay.set_visible, 0]
-            - call: [<.prov_overlay.set_text, "hint_lbl", "Der Server richtet den Knoten per SSH ein: Binary, AppArmor-Profil, uidmap, Dienst und Token.  Auf dem Knoten ist nichts von Hand zu tun.  Das sudo-Feld nur fuellen, wenn es vom SSH-Passwort abweicht.  Kein Passwort wird gespeichert."]
+            - call: [<.prov_overlay.set_text, "hint_lbl", "The server sets up the node over SSH: binary, AppArmor profile, uidmap, service and token.  Nothing has to be done by hand on the node.  Fill in the sudo field only if it differs from the SSH password.  No password is stored."]
             - call: [<.prov_overlay.set_text, "port_input", "22"]
             - call: [<.prov_overlay.set_text, "user_input", "deploy"]
             - set: [<.prov_on, 0]
@@ -103,7 +104,7 @@
                   - call: [<.row_ids.push, row.agent_id]
                   - set: [adx, { +: [adx, 1] }]
             - decl: [none_txt, string, ""]
-            - if: { condition: { eq: [lst.agents.len, 0] }, then: [{ set: [none_txt, "Kein Agent eingerichtet — über „Agent einrichten“ einen Knoten aufnehmen."] }] }
+            - if: { condition: { eq: [lst.agents.len, 0] }, then: [{ set: [none_txt, "No agent set up - add a node with 'Set up agent'."] }] }
             - call: [<.scene.set_text, "agents_none", none_txt]
 
       # fill_rows: jede Zeile beschriften und ihre Klicks einsammeln — JEDEN
@@ -125,26 +126,26 @@
                       then:
                         - decl: [info, AgentInfo, { at: [lst.agents, rci] }]
                         - decl: [mark, string, info.agent_id]
-                        - if: { condition: { eq: [info.agent_id, <.sel_agent] }, then: [{ set: [mark, "▸ ${info.agent_id}"] }] }
+                        - if: { condition: { eq: [info.agent_id, <.sel_agent] }, then: [{ set: [mark, "> ${info.agent_id}"] }] }
                         - call: [row.set_text, "name_lblx", mark]
                         - decl: [labs, string, info.labels]
-                        - if: { condition: { eq: [labs.len, 0] }, then: [{ set: [labs, "(keine)"] }] }
+                        - if: { condition: { eq: [labs.len, 0] }, then: [{ set: [labs, "(none)"] }] }
                         - call: [row.set_text, "labs_lblx", labs]
                         - call: [row.set_text, "seen_lblx", { call: [<.pres.ago, info.last_seen_ms, now_ms] }]
-                        - decl: [work, string, "bereit"]
+                        - decl: [work, string, "ready"]
                         - if: { condition: { gt: [info.current_run.len, 0] }, then: [{ set: [work, info.current_run] }] }
                         # Ein Agent ohne „steps" nimmt keine Schritte an — er
                         # haengt nur am Netz.  Als „bereit" zu fuehren, waehrend
                         # Jobs liegen bleiben, ist die teuerste Luege der Liste.
                         - decl: [able, i32, { call: [info.caps.index_of, "steps"] }]
-                        - if: { condition: { lt: [able, 0] }, then: [{ set: [work, "veraltet"] }] }
+                        - if: { condition: { lt: [able, 0] }, then: [{ set: [work, { call: [tr_word, "outdated"] }] }] }
                         # `online` vom Server, nicht selbst gerechnet (F104-3).
-                        - if: { condition: { neq: [info.online, 1] }, then: [{ set: [work, "nicht verbunden"] }] }
+                        - if: { condition: { neq: [info.online, 1] }, then: [{ set: [work, { call: [tr_word, "not connected"] }] }] }
                         - call: [row.set_text, "work_lblx", work]
                         # doc/spec/109 R6: „noch nichts gemeldet" ist NICHT „null Last".
                         # Ein Strich sagt „ich weiss es nicht", eine 0 saehe aus wie
                         # „der Agent tut nichts" — und das waere eine Behauptung.
-                        - decl: [load_txt, string, "k. A."]
+                        - decl: [load_txt, string, "n/a"]
                         - if:
                             condition: { neq: [info.res_seen, 0] }
                             then:
@@ -186,23 +187,23 @@
           args: [[info, ref<AgentInfo>], [now_ms, i64]]
           body:
             - decl: [host, string, info.host]
-            - if: { condition: { eq: [host.len, 0] }, then: [{ set: [host, "(unbekannt)"] }] }
+            - if: { condition: { eq: [host.len, 0] }, then: [{ set: [host, { call: [tr_word, "(unknown)"] }] }] }
             - decl: [osn, string, info.os_name]
-            - if: { condition: { eq: [osn.len, 0] }, then: [{ set: [osn, "(unbekannt)"] }] }
+            - if: { condition: { eq: [osn.len, 0] }, then: [{ set: [osn, { call: [tr_word, "(unknown)"] }] }] }
             - decl: [labs, string, info.labels]
-            - if: { condition: { eq: [labs.len, 0] }, then: [{ set: [labs, "(keine)"] }] }
-            - decl: [work, string, "bereit"]
+            - if: { condition: { eq: [labs.len, 0] }, then: [{ set: [labs, "(none)"] }] }
+            - decl: [work, string, "ready"]
             - if: { condition: { gt: [info.current_run.len, 0] }, then: [{ set: [work, info.current_run] }] }
-            - if: { condition: { neq: [info.online, 1] }, then: [{ set: [work, "nicht verbunden"] }] }
+            - if: { condition: { neq: [info.online, 1] }, then: [{ set: [work, { call: [tr_word, "not connected"] }] }] }
             - decl: [seen, string, { call: [<.pres.ago, info.last_seen_ms, now_ms] }]
             - decl: [able2, i32, { call: [info.caps.index_of, "steps"] }]
-            - if: { condition: { lt: [able2, 0] }, then: [{ set: [work, "veraltet — nimmt keine Schritte (Agent erneuern)"] }] }
-            - decl: [txt, string, "${info.agent_id}   auf ${host}   ${osn}\n"]
-            - set: [txt, "${txt}Etiketten: ${labs}\n"]
-            - set: [txt, "${txt}Zuletzt gesehen: ${seen}   Zustand: ${work}"]
+            - if: { condition: { lt: [able2, 0] }, then: [{ set: [work, { call: [tr_word, "outdated - takes no steps (renew the agent)"] }] }] }
+            - decl: [txt, string, { call: [tr_fmt3, "{1}   on {2}   {3}\n", info.agent_id, host, osn] }]
+            - set: [txt, { call: [tr_fmt, "{1}Labels: {2}\n", txt, labs] }]
+            - set: [txt, { call: [tr_fmt3, "{1}Last seen: {2}   State: {3}", txt, seen, work] }]
             - call: [<.scene.set_text, "detail_box", txt]
             # F103-3: das Etikett ist der Weg, einen Schritt hierher zu lenken.
-            - call: [<.scene.set_text, "status_lbl", "Im Job-Quelltext `label: ${info.agent_id}` schreibt einen Schritt genau auf diesen Agenten fest."]
+            - call: [<.scene.set_text, "status_lbl", { call: [tr_fmt, "In the job source, `label: {1}` pins a step to exactly this agent.", info.agent_id, ""] }]
 
       # Hier standen apply_output / load_head / go_live / start_run: der
       # Ad-hoc-Befehl samt Ausgabe-Fenster.  Entfernt (User 2026-10-15) —
@@ -224,13 +225,13 @@
                 condition: { lt: [tdx, tokens.list.tokens.len] }
                 body:
                   - decl: [row, AgentTokenInfo, { at: [tokens.list.tokens, tdx] }]
-                  - decl: [state, string, "aktiv"]
-                  - if: { condition: { neq: [row.revoked, 0] }, then: [{ set: [state, "WIDERRUFEN"] }] }
-                  - decl: [used, string, "nie benutzt"]
-                  - if: { condition: { gt: [row.use_count, 0] }, then: [{ set: [used, "${row.use_count}x benutzt"] }] }
+                  - decl: [state, string, { call: [tr_word, "active"] }]
+                  - if: { condition: { neq: [row.revoked, 0] }, then: [{ set: [state, { call: [tr_word, "REVOKED"] }] }] }
+                  - decl: [used, string, { call: [tr_word, "never used"] }]
+                  - if: { condition: { gt: [row.use_count, 0] }, then: [{ set: [used, { call: [tr_fmt, "used {1}x", "${row.use_count}", ""] }] }] }
                   - set: [txt, "${txt}${row.token_id}  ${row.label}  [${state}]  ${used}\n"]
                   - set: [tdx, { +: [tdx, 1] }]
-            - if: { condition: { eq: [tokens.list.tokens.len, 0] }, then: [{ set: [txt, "(noch kein Token — oben eines erzeugen)"] }] }
+            - if: { condition: { eq: [tokens.list.tokens.len, 0] }, then: [{ set: [txt, "(no token yet - create one above)"] }] }
             - call: [<.tok_overlay.set_text, "list_box", txt]
 
       - def:
@@ -269,7 +270,7 @@
             - decl: [label, string, { call: [<.tok_overlay.text_value, "label_input"] }]
             - if:
                 condition: { eq: [label.len, 0] }
-                then: [{ call: [<.tok_overlay.set_text, "start_box", "Bitte eine Bezeichnung angeben — sie wird der Name des Agenten."] }, { return: [] }]
+                then: [{ call: [<.tok_overlay.set_text, "start_box", "Please enter a label - it becomes the agent's name."] }, { return: [] }]
             - decl: [res, AgentTokenNew, { call: [tokens.create, label] }]
             - if:
                 condition: { eq: [res.accepted, 1] }
@@ -279,11 +280,11 @@
                   # vorausgewählt (spec/44_6 §5f) → Ctrl+C und einfügen.
                   - call: [<.tok_overlay.set_text, "secret_box", "./agent --exec-url ${<.session.server_url} --agent-id ${label} --agent-token ${res.secret}"]
                   - call: [<.tok_overlay.select_all, "secret_box"]
-                  - call: [<.tok_overlay.set_text, "start_box", "Markiert — Ctrl+C, dann im Terminal im cosmos-Verzeichnis einfuegen.  --agent-id ist der Name, unter dem der Agent oben in der Liste erscheint.  Die Zeile enthaelt das Token: nicht weitergeben, und es wird NICHT erneut angezeigt.  Soll es nicht in der Prozessliste stehen: Token in eine Datei und --agent-token-file token.txt nutzen."]
+                  - call: [<.tok_overlay.set_text, "start_box", "Selected - Ctrl+C, then paste into a terminal in the cosmos directory.  --agent-id is the name the agent shows up under in the list above.  The line contains the token: do not pass it on, it will NOT be shown again.  To keep it out of the process list: put the token in a file and use --agent-token-file token.txt."]
                   - call: [<.tok_overlay.set_text, "label_input", ""]
                 else:
                   - call: [<.tok_overlay.set_text, "secret_box", ""]
-                  - call: [<.tok_overlay.set_text, "start_box", "fehlgeschlagen: ${res.reason}"]
+                  - call: [<.tok_overlay.set_text, "start_box", { call: [tr_fmt, "failed: {1}", res.reason, ""] }]
 
       - def:
           name: revoke_token
@@ -296,8 +297,8 @@
                 condition: { eq: [done, 1] }
                 then:
                   - call: [<.tok_overlay.set_text, "revoke_input", ""]
-                  - call: [<.tok_overlay.set_text, "start_box", "Token ${tid} widerrufen — Agenten damit können sich nicht mehr neu registrieren."]
-                else: [{ call: [<.tok_overlay.set_text, "secret_box", "Widerruf fehlgeschlagen (ID prüfen)"] }]
+                  - call: [<.tok_overlay.set_text, "start_box", { call: [tr_fmt, "Token {1} revoked - agents using it can no longer register again.", "${tid}", ""] }]
+                else: [{ call: [<.tok_overlay.set_text, "secret_box", "Revoke failed (check the ID)"] }]
 
       - def:
           name: set_visible
@@ -330,7 +331,7 @@
             # EINE Uhr: die fortgeschriebene Server-Zeit (doc/spec/104 F99-10).
             - if: { condition: { pneq: [agents.list, null] }, then: [{ call: [<.fill_rows, agents.list, { call: [agents.server_now] }] }] }
             # Einrichtungs-Dialog modal.  Erst die gemerkte Absicht ausfuehren
-            # (der "läuft…"-Frame wurde bereits gezeichnet), dann Klicks.
+            # (der "running..."-Frame wurde bereits gezeichnet), dann Klicks.
             - if:
                 condition: { eq: [<.prov_on, 1] }
                 then:
@@ -351,17 +352,17 @@
                   - if:
                       condition: { eq: [{ call: [<.prov_overlay.child_clicked, "probe_btn"] }, 1] }
                       then:
-                        - call: [<.prov_overlay.set_text, "status_box", "Verbinde mit dem Knoten und lese den Host-Key…"]
+                        - call: [<.prov_overlay.set_text, "status_box", "Connecting to the node and reading the host key..."]
                         - set: [<.prov_pending, 1]
                   - if:
                       condition: { eq: [{ call: [<.prov_overlay.child_clicked, "install_btn"] }, 1] }
                       then:
-                        - call: [<.prov_overlay.set_text, "status_box", "Richte ein… (Binary, Profil, uidmap, Dienst).  Das kann auf einem echten Knoten eine Weile dauern."]
+                        - call: [<.prov_overlay.set_text, "status_box", "Setting up... (binary, profile, uidmap, service).  On a real node this can take a while."]
                         - set: [<.prov_pending, 2]
                   - if:
                       condition: { eq: [{ call: [<.prov_overlay.child_clicked, "teardown_btn"] }, 1] }
                       then:
-                        - call: [<.prov_overlay.set_text, "status_box", "Baue zurueck… (Dienst, Einheit, Token, Binary, Profil, ID-Bereich, Nutzer)."]
+                        - call: [<.prov_overlay.set_text, "status_box", "Tearing down... (service, unit, token, binary, profile, ID range, user)."]
                         - set: [<.prov_pending, 3]
                   - if: { condition: { eq: [{ call: [<.prov_overlay.child_clicked, "close_btn"] }, 1] }, then: [{ call: [<.close_provision] }] }
                   - return: []
@@ -392,8 +393,8 @@
             - call: [<.prov_overlay.set_text, "label_input", info.agent_id]
             - call: [<.prov_overlay.set_text, "labs_input", info.labels]
             - decl: [where_txt, string, info.host]
-            - if: { condition: { eq: [where_txt.len, 0] }, then: [{ set: [where_txt, "(Rechner eintragen)"] }] }
-            - call: [<.prov_overlay.set_text, "status_box", "ERNEUERN von ${info.agent_id} auf ${where_txt}: ersetzt das Binary und startet den Dienst NEU.  Name und Etiketten sind vorbelegt; SSH-Konto und Passwort werden nicht gespeichert und muessen erneut eingegeben werden."]
+            - if: { condition: { eq: [where_txt.len, 0] }, then: [{ set: [where_txt, "(enter a host)"] }] }
+            - call: [<.prov_overlay.set_text, "status_box", { call: [tr_fmt, "RENEWING {1} on {2}: replaces the binary and RESTARTS the service.  Name and labels are filled in; SSH account and password are not stored and must be entered again.", info.agent_id, where_txt] }]
 
       - def:
           name: open_provision
@@ -410,9 +411,9 @@
                 condition: { eq: [renew, 1] }
                 then:
                   - call: [<.prov_overlay.set_text, "host_input", host]
-                  - call: [<.prov_overlay.set_text, "status_box", "ERNEUERN von ${host}: derselbe Ablauf wie beim Einrichten — er ersetzt das Binary und startet den Dienst NEU.  Host-Key holen, dann einrichten."]
+                  - call: [<.prov_overlay.set_text, "status_box", { call: [tr_fmt, "RENEWING {1}: the same steps as setting up - it replaces the binary and RESTARTS the service.  Fetch the host key, then set up.", host, ""] }]
                 else:
-                  - call: [<.prov_overlay.set_text, "status_box", "Host und Konto eintragen, dann den Host-Key holen."]
+                  - call: [<.prov_overlay.set_text, "status_box", "Enter host and account, then fetch the host key."]
             - set: [<.provisioning.fingerprint, ""]
             - set: [<.provisioning.done, 0]
 
@@ -424,7 +425,7 @@
             - if:
                 condition: { eq: [<.provisioning.fingerprint.len, 0] }
                 then:
-                  - call: [<.prov_overlay.set_text, "status_box", "Zuerst den Host-Key holen und pruefen."]
+                  - call: [<.prov_overlay.set_text, "status_box", "Fetch and check the host key first."]
                   - return: []
             - decl: [req, ProvisionReq, { call: [<.build_req] }]
             - set: [req.expected_fp, <.provisioning.fingerprint]
@@ -434,9 +435,9 @@
                 condition: { eq: [res.success, 1] }
                 then:
                   - set: [<.provisioning.done, 0]
-                  - call: [<.prov_done, "Zurueckgebaut.  Schritte: ${res.steps_done}.  Token widerrufen: ${res.token_id}."]
+                  - call: [<.prov_done, { call: [tr_fmt, "Torn down.  Steps: {1}.  Token revoked: {2}.", "${res.steps_done}", res.token_id] }]
                   - return: []
-            - call: [<.prov_overlay.set_text, "status_box", "Rueckbau unvollstaendig bei '${res.failed_step}' (${res.steps_done} Schritte gelangen).\n${res.message}"]
+            - call: [<.prov_overlay.set_text, "status_box", { call: [tr_fmt3, "Teardown incomplete at '{1}' ({2} steps succeeded).\n{3}", res.failed_step, "${res.steps_done}", res.message] }]
 
       # prov_done: das Ergebnis festhalten und den Dialog auf Zeit stellen
       # (F94-13).  Die Zeile im Bildschirm UEBERLEBT das Fenster — ein Dialog,
@@ -509,11 +510,11 @@
             - if:
                 condition: { eq: [res.fingerprint.len, 0] }
                 then:
-                  - call: [<.prov_overlay.set_text, "status_box", "Kein Host-Key: ${res.message}"]
+                  - call: [<.prov_overlay.set_text, "status_box", { call: [tr_fmt, "No host key: {1}", res.message, ""] }]
                   - return: []
             - set: [<.provisioning.fingerprint, res.fingerprint]
             - call: [<.prov_overlay.set_text, "fp_box", res.fingerprint]
-            - call: [<.prov_overlay.set_text, "status_box", "Fingerprint pruefen.  Stimmt er mit dem Knoten ueberein, einrichten — er entscheidet, wem das sudo-Passwort gegeben wird."]
+            - call: [<.prov_overlay.set_text, "status_box", "Check the fingerprint.  If it matches the node, set up - it decides who receives the sudo password."]
 
       # Phase 2: einrichten.  Ohne bestaetigten Fingerprint gar nicht erst
       # losschicken (der Server lehnte es ohnehin ab).
@@ -524,7 +525,7 @@
             - if:
                 condition: { eq: [<.provisioning.fingerprint.len, 0] }
                 then:
-                  - call: [<.prov_overlay.set_text, "status_box", "Zuerst den Host-Key holen und pruefen."]
+                  - call: [<.prov_overlay.set_text, "status_box", "Fetch and check the host key first."]
                   - return: []
             - decl: [req, ProvisionReq, { call: [<.build_req] }]
             - set: [req.expected_fp, <.provisioning.fingerprint]
@@ -537,9 +538,9 @@
                 then:
                   - set: [<.prov_watch, 1]
                   - call: [<.prov_overlay.set_text, "tokid_input", res.token_id]
-                  - call: [<.prov_overlay.set_text, "status_box", "Einrichtung laeuft — die Oberflaeche bleibt bedienbar."]
+                  - call: [<.prov_overlay.set_text, "status_box", "Setup is running - the interface stays usable."]
                   - return: []
-            - call: [<.prov_overlay.set_text, "status_box", "Nicht gestartet: ${res.message}"]
+            - call: [<.prov_overlay.set_text, "status_box", { call: [tr_fmt, "Not started: {1}", res.message, ""] }]
 
       # poll_install: den laufenden Auftrag verfolgen.  Ohne das haette der
       # Nutzer nur „laeuft" und nie ein Ergebnis.
@@ -549,12 +550,12 @@
           body:
             - if: { condition: { neq: [<.prov_watch, 1] }, then: [{ return: [] }] }
             - decl: [state_now, ProvisionResp, { call: [<.provisioning.status] }]
-            - if: { condition: { eq: [state_now.running, 1] }, then: [{ call: [<.prov_overlay.set_text, "status_box", "Einrichtung laeuft — ${state_now.steps_done} Schritte."] }, { return: [] }] }
+            - if: { condition: { eq: [state_now.running, 1] }, then: [{ call: [<.prov_overlay.set_text, "status_box", { call: [tr_fmt, "Setup running - {1} steps.", "${state_now.steps_done}", ""] }] }, { return: [] }] }
             - set: [<.prov_watch, 0]
             - if:
                 condition: { eq: [state_now.success, 1] }
                 then:
                   - set: [<.provisioning.done, 1]
-                  - call: [<.prov_done, "Eingerichtet.  Schritte: ${state_now.steps_done}.  Der Agent sollte sich gleich melden."]
+                  - call: [<.prov_done, { call: [tr_fmt, "Set up.  Steps: {1}.  The agent should report in shortly.", "${state_now.steps_done}", ""] }]
                   - return: []
-            - call: [<.prov_overlay.set_text, "status_box", "Abgebrochen bei '${state_now.failed_step}' (${state_now.steps_done} Schritte liefen).\n${state_now.message}"]
+            - call: [<.prov_overlay.set_text, "status_box", { call: [tr_fmt3, "Aborted at '{1}' ({2} steps ran).\n{3}", state_now.failed_step, "${state_now.steps_done}", state_now.message] }]

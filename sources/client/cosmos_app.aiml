@@ -13,6 +13,7 @@
 - import: "sources/client/net/session_state.aiml"
 - import: "sources/client/net/push_router.aiml"
 - import: "sources/client/client_state.aiml"   # EINE Drain-Schleife für alle Pushes
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: CosmosApp
@@ -35,7 +36,15 @@
       - [logged_in,  i32]
       - [area,       i32]
       - [subscribed, i32]
+      - [lang,       i32]   # 0 = English, 1 = German (doc/spec/107 §107.10)
     methods:
+      - def:
+          name: pick_lang
+          static_off: ["str_cmp"]
+          args: [[code, string]]
+          body:
+            - if: { condition: { eq: [code, "de"] }, then: [{ set: [<.lang, 1] }], else: [{ set: [<.lang, 0] }] }
+
       - def:
           name: init
           body:
@@ -45,11 +54,14 @@
             # Kollaborateure.  Ohne sie ist jeder `<.state.X`-Zugriff ein
             # Griff ins Leere.
             - set: [<.state, { new: CosmosClient }]
-            - call: [log.info, "cosmos client booting (login → menu → cluster)"]
+            - call: [log.info, "cosmos client booting (login -> menu -> cluster)"]
             - decl: [langs_json, string, { call: [io.read_asset, "languages"] }]
             - decl: [vocab_json, string, { call: [io.read_asset, "vocab"] }]
             - decl: [rc_vocab, i32, { call: [vocab.load, langs_json, vocab_json] }]
-            - call: [vocab.set_language, 0]
+            # The last choice survives a reload (storage = localStorage on the web).
+            - set: [<.lang, 0]
+            - if: { condition: { eq: [{ call: [storage.has, "cosmos.lang"] }, 1] }, then: [{ call: [<.pick_lang, { call: [storage.get, "cosmos.lang"] }] }] }
+            - call: [vocab.set_language, <.lang]
             - set: [<.win, { call: [engine.create_window, 1280, 720, "Cosmos"] }]
             - if: { condition: { eq: [<.win, null] }, then: [{ call: [log.error, "create_window failed"] }, { call: [sys.exit, 1] }] }
             - call: [gl.init]
@@ -75,6 +87,7 @@
             - call: [<.state.pipes.init]
             - set: [<.shell, { new: ShellScreen }]
             - call: [<.shell.init]
+            - call: [<.shell.show_lang, <.lang]
             - set: [<.jobview, { new: JobRunsScreen }]
             - call: [<.jobview.init]
             - set: [<.prmview, { new: JobParamsScreen }]
@@ -89,7 +102,7 @@
             # absolut in die Inhaltsflaeche.
             # best-effort connect, then auto-login via stored token
             - decl: [ok_con, i32, { call: [<.state.session.connect, 4000] }]
-            - if: { condition: { eq: [ok_con, 0] }, then: [{ call: [<.state.login.scene.set_text, "status_lbl", "server unreachable"] }] }
+            - if: { condition: { eq: [ok_con, 0] }, then: [{ call: [<.state.login.scene.set_text, "status_lbl", "Server unreachable"] }] }
             - decl: [auto_ok, i32, 0]
             - decl: [stored_tok, string, { call: [<.state.session.load_stored_token] }]
             - if:
@@ -129,7 +142,7 @@
                 condition: { gt: [<.jobview.job_name.len, 0] }
                 then:
                   - if: { condition: { eq: [which, 0] }, then: [{ call: [<.shell.set_crumb, "Jobs / ${<.jobview.job_name}"] }] }
-                  - if: { condition: { eq: [which, 9] }, then: [{ call: [<.shell.set_crumb, "Jobs / ${<.jobview.job_name} / Parameter"] }] }
+                  - if: { condition: { eq: [which, 9] }, then: [{ call: [<.shell.set_crumb, { call: [tr_fmt, "Jobs / {1} / Parameters", <.jobview.job_name, ""] }] }] }
             - call: [<.state.pipes.set_visible, 0]
             - call: [<.jobview.set_visible, 0]
             - call: [<.cluster.set_visible, 0, <.state.live, <.state.agents_state.list]
@@ -185,7 +198,7 @@
                       then:
                         - set: [<.subscribed, 0]
                         - call: [<.shell.set_message, ""]
-                      else: [{ call: [<.shell.set_message, "Verbindung weg — Wiederaufnahme laeuft…"] }]
+                      else: [{ call: [<.shell.set_message, "Connection lost - resuming..."] }]
             - if:
                 condition: { '&&': [{ eq: [<.logged_in, 1] }, { eq: [<.subscribed, 0] }] }
                 then:
@@ -230,6 +243,17 @@
                   # Bereich „Konto" (8).  Vorher schaltete er auf die JOBLISTE, dann
                   # oeffnete er ein Overlay — jetzt tut er, was draufsteht.
                   - if: { condition: { eq: [{ call: [<.shell.account_pressed] }, 1] }, then: [{ call: [<.show_area, 8] }] }
+                  - if:
+                      condition: { eq: [{ call: [<.shell.lang_pressed] }, 1] }
+                      then:
+                        - set: [<.lang, { -: [1, <.lang] }]
+                        - call: [vocab.set_language, <.lang]
+                        - if: { condition: { eq: [<.lang, 1] }, then: [{ call: [storage.set, "cosmos.lang", "de"] }], else: [{ call: [storage.set, "cosmos.lang", "en"] }] }
+                        - call: [<.shell.show_lang, <.lang]
+                        - call: [<.state.console.set_level, <.state.console.my_level]
+                        # Texts built with values in them are re-made on the next
+                        # refresh; re-entering the area makes that immediate.
+                        - call: [<.show_area, <.area]
                   - if:
                       condition: { eq: [{ call: [<.shell.logout_pressed] }, 1] }
                       then:
@@ -427,7 +451,7 @@
                   # „kein Lauf aktiv" — beides war gar nicht angeschlossen.  Eine
                   # Anzeige, die immer dasselbe behauptet, ist schlimmer als keine:
                   # man verlaesst sich darauf.
-                  - decl: [run_txt, string, "kein Lauf aktiv"]
+                  - decl: [run_txt, string, "no run active"]
                   - decl: [stand_ms, i64, 0]
                   - if:
                       condition: { gt: [{ call: [<.state.live.has] }, 0] }

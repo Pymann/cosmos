@@ -2,6 +2,7 @@
   "$schema": "exodus.project.config-1.0",
   "name": "client_native",
   "version": "0.0.1",
+  "pre_compilation": "tools/stamp_build_version.aiml",
   "output_type": "executable",
   "sources": [
     "sources/client/main.aiml"

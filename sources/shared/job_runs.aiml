@@ -57,9 +57,9 @@
           args: [[started_ms, i64]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { le: [started_ms, 0] }, then: [{ return: "—" }] }
+            - if: { condition: { le: [started_ms, 0] }, then: [{ return: "-" }] }
             - decl: [stamp, string, { call: [time.format_utc, started_ms] }]
-            - if: { condition: { lt: [stamp.len, 16] }, then: [{ return: "—" }] }
+            - if: { condition: { lt: [stamp.len, 16] }, then: [{ return: "-" }] }
             - decl: [day_txt, string, { call: [stamp.substr, 8, 2] }]
             - decl: [mon_txt, string, { call: [stamp.substr, 5, 2] }]
             - decl: [clock, string, { call: [stamp.substr, 11, 5] }]

@@ -63,13 +63,13 @@
           return: { type: AgentTokenNew, lifetime: producer }
           body:
             - decl: [res, AgentTokenNew]
-            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [res.reason, "keine Verbindung"] }, { return: res }] }
+            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [res.reason, "no connection"] }, { return: res }] }
             - decl: [req, AgentTokenReq]
             - set: [req.token, <.session.token]
             - set: [req.label, label]
             - decl: [out, ptr<AgentTokenNew>, { new: AgentTokenNew }]
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "create_agent_token", req, out, 4000] }]
-            - if: { condition: { neq: [got, 1] }, then: [{ set: [res.reason, "Server antwortet nicht"] }, { return: res }] }
+            - if: { condition: { neq: [got, 1] }, then: [{ set: [res.reason, "server not responding"] }, { return: res }] }
             - set: [res.accepted, out.accepted]
             - set: [res.reason, out.reason]
             - set: [res.token_id, out.token_id]

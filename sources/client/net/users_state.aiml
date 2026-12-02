@@ -26,12 +26,12 @@
           access: public
           return: i32
           body:
-            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [<.note, "keine Verbindung"] }, { return: 0 }] }
+            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [<.note, "no connection"] }, { return: 0 }] }
             - decl: [req, SetUserLevelReq]
             - set: [req.token, <.session.token]
             - decl: [fresh, ptr<UserLevelResult>, { new: UserLevelResult }]
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "list_users", req, fresh, 4000] }]
-            - if: { condition: { neq: [got, 1] }, then: [{ set: [<.note, "Server antwortet nicht"] }, { return: 0 }] }
+            - if: { condition: { neq: [got, 1] }, then: [{ set: [<.note, "server not responding"] }, { return: 0 }] }
             # ERST lesen, DANN uebergeben: `set: [<.view, fresh]` gibt den Besitz ab
             # (ptr<T> hat genau einen Eigentuemer, spec/61 §6.2), danach ist `fresh`
             # nicht mehr lesbar.  Der Compiler hat es gefunden — eine Zeile spaeter
@@ -54,14 +54,14 @@
           args: [[target, string], [lvl, i32]]
           return: i32
           body:
-            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [<.note, "keine Verbindung"] }, { return: 0 }] }
+            - if: { condition: { eq: [<.session.connected, 0] }, then: [{ set: [<.note, "no connection"] }, { return: 0 }] }
             - decl: [req, SetUserLevelReq]
             - set: [req.token, <.session.token]
             - set: [req.target_email, target]
             - set: [req.level, lvl]
             - decl: [out, ptr<UserLevelResult>, { new: UserLevelResult }]
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "set_user_level", req, out, 4000] }]
-            - if: { condition: { neq: [got, 1] }, then: [{ set: [<.note, "Server antwortet nicht"] }, { return: 0 }] }
+            - if: { condition: { neq: [got, 1] }, then: [{ set: [<.note, "server not responding"] }, { return: 0 }] }
             - set: [<.note, out.message]
             - if: { condition: { eq: [out.success, 1] }, then: [{ decl: [again, i32, { call: [<.refresh] }] }] }
             - return: out.success

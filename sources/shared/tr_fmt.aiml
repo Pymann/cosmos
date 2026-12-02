@@ -1,0 +1,37 @@
+# tr_fmt: translate a message with placeholders as a whole (doc/spec/107 §107.10).
+#
+# Every text in the GUI is English in the source.  The prefab runtime looks up
+# each label at render time in assets/vocab.json, so a fixed text needs no call.
+# A text with values in it never matches a vocab key, so it goes through here:
+# the English template ("{1} of {2} agents connected") is the key, the
+# translation may put {1} and {2} where its grammar wants them.  Without a
+# loaded vocab (server, agent, tests) the template comes back unchanged.
+
+- def:
+    name: tr_fmt
+    args: [[key, string], [one, string], [two, string]]
+    return: string
+    body:
+      - decl: [out, string, { call: [vocab.lookup, key] }]
+      - set: [out, { call: [out.replace, "{1}", one] }]
+      - set: [out, { call: [out.replace, "{2}", two] }]
+      - return: [out]
+
+- def:
+    name: tr_fmt3
+    args: [[key, string], [one, string], [two, string], [three, string]]
+    return: string
+    body:
+      - decl: [out, string, { call: [tr_fmt, key, one, two] }]
+      - set: [out, { call: [out.replace, "{3}", three] }]
+      - return: [out]
+
+# tr_word: a single fixed word picked by code (a state, a unit), translated
+# where it is built because it ends up inside a longer line.
+- def:
+    name: tr_word
+    args: [[key, string]]
+    return: string
+    body:
+      - decl: [out, string, { call: [vocab.lookup, key] }]
+      - return: [out]

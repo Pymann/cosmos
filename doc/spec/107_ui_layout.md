@@ -728,6 +728,30 @@ Aufbau und Bedienung, keine Logos und kein fremdes Erscheinungsbild).
 - **F107-68: Lesbares Überfahren.**  Ein Knopf unter dem Zeiger wird dunkelblau hinterlegt
   statt weiß; auf Weiß war seine helle Schrift nicht mehr zu lesen.
 - **F107-69: Der Wiederholen-Knopf nennt die Stufe**, egal wie sie gewählt wurde (Raum,
-  Stufen-Leiste oder automatisch): „build neu".  Ohne Stufe heißt er „Stufe waehlen".
+  Stufen-Leiste oder automatisch): "Rerun build".  Ohne Stufe heißt er "Pick a stage"
+  (deutsch über vocab: „build neu", „Stufe wählen", §107.10).
 - **F107-70: Vor der Anmeldung ist nur die Anmeldung zu sehen.**  Die Parameter-Seite kam
   sichtbar aus `init` und lag im Browser über dem Login (gesehen 02.12.2026).
+
+## 107.10 Language: English source, German through vocab (02.12.2026)
+
+Request (2026-12-02): everything in cosmos is English; the GUI can be switched to German
+with aiml's vocab feature.
+
+- **F107-71: Every GUI text in the source is English.**  Labels in `prefabs.aiml` and every
+  `set_text` carry the English text.  The prefab runtime looks each one up in
+  `sources/client/vocab/vocab.json` (copied to `assets/` at build time) at render time (aiml spec/44_8), so a fixed text needs no call.
+- **F107-72: Texts with values go through `tr_fmt`** (`sources/shared/tr_fmt.aiml`).  The
+  English template with `{1}`, `{2}`, `{3}` is the vocab key, so the German entry may put the
+  values where its grammar wants them.  A single word built into a longer line goes through
+  `tr_word`.  Without a loaded vocab (server, agent, tests) the English text comes back as is,
+  so tests check English.
+- **F107-73: The sidebar has a language button** above "Account".  It names the language a
+  click switches to ("Deutsch" / "English").  The choice is kept in `storage` under
+  `cosmos.lang` ("en" / "de") and survives a reload.  After the switch the current area is
+  shown again so built texts are made anew.
+- **F107-74: Codes stay codes.**  Status values (`running`, `done`, ...) and state words that
+  code compares (`connected`, `quiet`, `gone` in the live table) are translated only where
+  they are shown, never where they are compared.
+- **F107-75: Only characters 32-255.**  The font draws Latin-1; German umlauts are fine,
+  typographic quotes, dashes, ellipses and arrows are not.  Texts use `'`, `-`, `...`.

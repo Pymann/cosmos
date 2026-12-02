@@ -12,6 +12,7 @@
 
 - import: "sources/client/prefabs.aiml"
 - import: "sources/models/console_reqs.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: ConsoleScreen
@@ -47,7 +48,7 @@
             - call: [<.scene.set_text, "src_box", ""]
             - call: [<.scene.set_text, "out_box", ""]
             - call: [<.scene.set_text, "diag_box", ""]
-            - call: [<.scene.set_text, "status_lbl", "bereit"]
+            - call: [<.scene.set_text, "status_lbl", "ready"]
 
       - def:
           name: set_visible
@@ -68,11 +69,11 @@
             - set: [<.my_level, lvl]
             - if:
                 condition: { eq: [lvl, 1] }
-                then: [{ call: [<.scene.set_text, "clear_lbl", "Freigabe: 1 (Admin) · Skripte laufen mit dieser Freigabe"] }]
+                then: [{ call: [<.scene.set_text, "clear_lbl", "Level: 1 (admin) · scripts run with this level"] }]
                 # Eine Sperre OHNE Weg heraus ist eine Sackgasse: hier steht, was zu tun
                 # ist.  Die Vergabe ist eine Betriebshandlung am Server (doc/spec/108
                 # F108-3) und bewusst nicht ueber die Oberflaeche erreichbar.
-                else: [{ call: [<.scene.set_text, "clear_lbl", "Freigabe: ${lvl} · Skripte brauchen Freigabe 1.  Am Server:  ./cosmosd --grant-email <konto> --grant-level 1"] }]
+                else: [{ call: [<.scene.set_text, "clear_lbl", { call: [tr_fmt, "Level: {1} · scripts need level 1.  On the server:  ./cosmosd --grant-email <account> --grant-level 1", "${lvl}", ""] }] }]
 
       - def:
           name: source_text
@@ -177,7 +178,7 @@
                 then:
                   - call: [<.scene.set_text, "out_box", ""]
                   - call: [<.scene.set_text, "diag_box", ""]
-                  - call: [<.scene.set_text, "status_lbl", "geleert"]
+                  - call: [<.scene.set_text, "status_lbl", "cleared"]
             - if:
                 condition: { eq: [{ call: [<.scene.child_clicked, "run_btn"] }, 1] }
                 then:
@@ -188,12 +189,12 @@
                   - if:
                       condition: { neq: [<.my_level, 1] }
                       then:
-                        - call: [<.scene.set_text, "status_lbl", "Freigabe 1 (Admin) noetig — diese Sitzung hat ${<.my_level}"]
+                        - call: [<.scene.set_text, "status_lbl", { call: [tr_fmt, "Level 1 (admin) needed - this session has {1}", "${<.my_level}", ""] }]
                         - { return }
                   - if: { condition: { eq: [<.busy, 1] }, then: [{ return }] }
                   - set: [<.busy, 1]
                   - set: [<.run_req, 1]
-                  - call: [<.scene.set_text, "status_lbl", "laeuft ..."]
+                  - call: [<.scene.set_text, "status_lbl", "running ..."]
 
       - def:
           name: set_pending
@@ -202,7 +203,7 @@
             - set: [<.pending, run_no]
             - if:
                 condition: { gt: [run_no, 0] }
-                then: [{ call: [<.scene.set_text, "status_lbl", "laeuft (#${run_no}) ..."] }]
+                then: [{ call: [<.scene.set_text, "status_lbl", { call: [tr_fmt, "running (#{1}) ...", "${run_no}", ""] }] }]
 
       - def:
           name: pending_run
@@ -221,8 +222,8 @@
             - if:
                 condition: { le: [rss_kb, 0] }
                 then:
-                  - call: [<.scene.set_text, "cpu_val", "k. A."]
-                  - call: [<.scene.set_text, "ram_val", "k. A."]
+                  - call: [<.scene.set_text, "cpu_val", "n/a"]
+                  - call: [<.scene.set_text, "ram_val", "n/a"]
                 else:
                   - decl: [cpu_pct, i32, { /: [cpu_pm, 10] }]
                   - decl: [rss_mb, i64, { /: [rss_kb, 1024] }]

@@ -28,7 +28,7 @@
             # gilt fuer alle Stufen, `agent:` an einer Stufe schlaegt es.  Als
             # Etikett zaehlt auch die KENNUNG eines Agenten — damit nagelt man
             # einen Schritt auf genau einen Rechner.  Ohne Angabe darf jeder ran.
-            - set: [src, "${src}    # agent: linux      # alle Stufen nur auf Agenten mit diesem Etikett\n"]
+            - set: [src, "${src}    # agent: linux      # every stage only on agents with this label\n"]
             # aiml spec/62 §4.1: die Achsen sind eine typisierte LISTE.  Der Typ
             # zaehlt, sobald Rumpf-Schritte kommen — dann ist `jobs` ein i32,
             # mit dem man rechnen kann, und kein Umgebungs-String.
@@ -44,7 +44,7 @@
             - set: [src, "${src}          run: \"echo checkout $arch $mode; id -u\"\n"]
             - set: [src, "${src}      - stage:\n"]
             - set: [src, "${src}          name: build\n"]
-            - set: [src, "${src}          # agent: builder-1  # nur dieser Agent (Etikett ODER Kennung)\n"]
-            - set: [src, "${src}          # timeout: 300000     # ms, Grenze fuer diese Stufe (F62-40)\n"]
-            - set: [src, "${src}          run: \"echo bauen...; sleep 2; echo fertig\"\n"]
+            - set: [src, "${src}          # agent: builder-1  # only this agent (label OR id)\n"]
+            - set: [src, "${src}          # timeout: 300000     # ms, limit for this stage (F62-40)\n"]
+            - set: [src, "${src}          run: \"echo building...; sleep 2; echo done\"\n"]
             - return: src

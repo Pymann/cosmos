@@ -16,6 +16,7 @@
 - import: "sources/client/prefabs.aiml"
 - import: "sources/client/net/session_state.aiml"
 - import: "sources/models/auth_result.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: AccountScreen
@@ -49,7 +50,7 @@
             - if: { condition: { eq: [<.initialized, 0] }, then: [{ call: [<.init] }] }
             - if: { condition: { eq: [vis, 0] }, then: [{ call: [<.scene.set_visible, 0] }, { set: [<.is_visible, 0] }, { return }] }
             - decl: [cur_em, string, <.session.email]
-            - call: [<.scene.set_text, "cur_email_lbl", "Angemeldet als: ${cur_em}"]
+            - call: [<.scene.set_text, "cur_email_lbl", { call: [tr_fmt, "Signed in as: {1}", cur_em, ""] }]
             - call: [<.scene.set_text, "us_email_input", ""]
             - call: [<.scene.set_text, "us_email_pw", ""]
             - call: [<.scene.set_text, "us_old_pw", ""]
@@ -78,7 +79,7 @@
                       condition: { eq: [em_res.success, 1] }
                       then:
                         - decl: [cem1, string, <.session.email]
-                        - call: [<.scene.set_text, "cur_email_lbl", "Angemeldet als: ${cem1}"]
+                        - call: [<.scene.set_text, "cur_email_lbl", { call: [tr_fmt, "Signed in as: {1}", cem1, ""] }]
                         - call: [<.scene.set_text, "us_email_input", ""]
                         - call: [<.scene.set_text, "us_email_pw", ""]
             - if:
@@ -90,7 +91,7 @@
                   - if:
                       condition: { neq: [new_pw, new_pw2] }
                       then:
-                        - call: [<.scene.set_text, "us_status", "Die neuen Passwoerter stimmen nicht ueberein."]
+                        - call: [<.scene.set_text, "us_status", "The new passwords do not match."]
                         - { return }
                   - decl: [pw_res, AuthResult, { call: [<.session.change_password, old_pw, new_pw] }]
                   - call: [<.scene.set_text, "us_status", pw_res.message]

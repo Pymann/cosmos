@@ -12,6 +12,7 @@
 - import: "sources/shared/live_view.aiml"
 - import: "sources/shared/stage_layer.aiml"
 - import: "sources/shared/stage_mark.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 - model:
     name: SceneItem
@@ -455,7 +456,7 @@
           args: [[bytes, i64]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { lt: [bytes, 1] }, then: [{ return: "leer" }] }
+            - if: { condition: { lt: [bytes, 1] }, then: [{ return: { call: [tr_word, "empty"] } }] }
             - if: { condition: { lt: [bytes, 1048576] }, then: [{ return: "${{ /: [bytes, 1024] }} KB" }] }
             - if: { condition: { lt: [bytes, 1073741824] }, then: [{ return: "${{ /: [bytes, 1048576] }} MB" }] }
             - return: "${{ /: [bytes, 1073741824] }} GB"

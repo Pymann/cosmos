@@ -12,6 +12,7 @@
 # Stufe und liefert nur deren Zellen.
 
 - import: "sources/shared/pipeline_run.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 # Eine Zelle: ein Platz im Gitter, der WIRKLICH existiert.  Eine von `exclude`
 # entfernte Lane erzeugt KEINE Zelle (F97-16) — sie ist eine Luecke, und eine
@@ -165,7 +166,7 @@
           args: [[grid, MatrixGrid], [runs, list<i32>]]
           return: { type: string, lifetime: producer }
           body:
-            - decl: [out, string, "Stufe ${grid.stage_index} von ${grid.stage_count}: ${grid.stage_name}\n"]
+            - decl: [out, string, { call: [tr_fmt3, "Stage {1} of {2}: {3}\n", "${grid.stage_index}", "${grid.stage_count}", grid.stage_name] }]
             - decl: [tix, i32, 0]
             - while:
                 condition: { lt: [tix, grid.tiles] }
@@ -240,7 +241,7 @@
             - decl: [out, string, ""]
             - decl: [probe, MatrixGrid, { call: [<.build, run, 0] }]
             - decl: [total, i32, probe.stage_count]
-            - if: { condition: { lt: [total, 1] }, then: [{ return: "(keine Stufen)" }] }
+            - if: { condition: { lt: [total, 1] }, then: [{ return: { call: [tr_word, "(no stages)"] } }] }
             - decl: [six, i32, 0]
             - while:
                 condition: { lt: [six, total] }

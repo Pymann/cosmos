@@ -14,6 +14,7 @@
 - import: "sources/client/net/live_state.aiml"
 - import: "sources/shared/job_params.aiml"
 - import: "sources/shared/job_policy.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: JobParamsScreen
@@ -55,7 +56,7 @@
             # `${` laesst sich nicht hinschreiben, ohne dass diese Datei es
             # einsetzt — also zusammengesetzt.
             - decl: [dollar, string, "$"]
-            - call: [<.scene.set_text, "prm_hint", "Im Quelltext lesbar als ${dollar}{prm.NAME} — in `run:`, `image:`, `requires:`.  Konstant, sobald der Lauf beginnt; eine Aenderung gilt ab dem NAECHSTEN Lauf."]
+            - call: [<.scene.set_text, "prm_hint", { call: [tr_fmt, "Readable in the source as {1}{prm.NAME} - in `run:`, `image:`, `requires:`.  Constant once the run starts; a change applies from the NEXT run.", dollar, ""] }]
             - set: [<.initialized, 1]
             - set: [<.is_visible, 1]
 
@@ -189,7 +190,7 @@
             - decl: [leer, string, ""]
             - if:
                 condition: { eq: [<.rows.len, 0] }
-                then: [{ set: [leer, "Noch keine Parameter — „+ neu\" legt einen an."] }]
+                then: [{ set: [leer, "No parameters yet - '+ new' adds one."] }]
             - call: [<.scene.set_text, "prm_none", leer]
 
       # kind_next: der Typ-Knopf schaltet durch (F106-15).
@@ -211,10 +212,10 @@
           args: [[kind, string]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { eq: [kind, "langtext"] }, then: [{ return: "Langtext" }] }
-            - if: { condition: { eq: [kind, "zahl"] }, then: [{ return: "Zahl" }] }
+            - if: { condition: { eq: [kind, "langtext"] }, then: [{ return: "Long text" }] }
+            - if: { condition: { eq: [kind, "zahl"] }, then: [{ return: "Number" }] }
             - if: { condition: { eq: [kind, "bool"] }, then: [{ return: "Bool" }] }
-            - if: { condition: { eq: [kind, "datei"] }, then: [{ return: "Datei" }] }
+            - if: { condition: { eq: [kind, "datei"] }, then: [{ return: "File" }] }
             - return: "Text"
 
       - def:
@@ -239,7 +240,7 @@
                   - call: [<.rows.push, fresh]
                   - set: [<.apply_vals, 1]
                   - call: [<.sync_rows]
-                  - call: [<.scene.set_text, "prm_stat", "Zeile angelegt — Name und Wert eintragen, dann Speichern."]
+                  - call: [<.scene.set_text, "prm_stat", "Row added - enter name and value, then Save."]
             - if:
                 condition: { eq: [{ call: [<.scene.child_clicked, "save_btnp"] }, 1] }
                 then: [{ call: [<.save_now] }]
@@ -253,7 +254,7 @@
           body:
             - if:
                 condition: { eq: [<.job_id.len, 0] }
-                then: [{ call: [<.scene.set_text, "prm_stat", "Kein Job gewaehlt"] }, { return }]
+                then: [{ call: [<.scene.set_text, "prm_stat", "No job selected"] }, { return }]
             - call: [<.read_fields]
             - decl: [prio_txt, string, { call: [<.scene.text_value, "prio_inp"] }]
             - set: [<.priority, { call: [prio_txt.parse_i32] }]
@@ -340,7 +341,7 @@
                             condition: { eq: [is_file, 1] }
                             then:
                               - decl: [fname, string, mine.file_name]
-                              - if: { condition: { eq: [fname.len, 0] }, then: [{ set: [fname, "(keine Datei)"] }] }
+                              - if: { condition: { eq: [fname.len, 0] }, then: [{ set: [fname, "(no file)"] }] }
                               - call: [row.set_text, "file_lbl", "${fname} · ${mine.file_size} B"]
                         - if:
                             condition: { eq: [{ call: [row.child_clicked, "kind_btn"] }, 1] }
@@ -350,7 +351,7 @@
                         - if:
                             condition: { eq: [{ call: [row.child_clicked, "file_btn"] }, 1] }
                             then:
-                              - call: [<.scene.set_text, "prm_stat", "Datei-Parameter: das Hochladen kommt mit dem CAS-Weg (doc/spec/106 §106.6e Schritt 4)."]
+                              - call: [<.scene.set_text, "prm_stat", "File parameter: uploading comes with the CAS path (doc/spec/106 §106.6e step 4)."]
                         - if:
                             condition: { eq: [{ call: [row.child_clicked, "del_btnp"] }, 1] }
                             then: [{ set: [drop_at, rix] }]
@@ -385,4 +386,4 @@
                         - call: [<.rows.push, back]
                         - set: [mix, { +: [mix, 1] }]
                   - call: [<.sync_rows]
-                  - call: [<.scene.set_text, "prm_stat", "Zeile entfernt — „Speichern\" uebernimmt es."]
+                  - call: [<.scene.set_text, "prm_stat", "Row removed - 'Save' applies it."]

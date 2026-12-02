@@ -10,6 +10,7 @@
 # Feld, das stehen bleibt, wenn der Agent still verschwindet.
 
 - import: "sources/shared/node.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: Presence
@@ -57,11 +58,11 @@
           args: [[node, Node], [now_ms, i64]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { eq: [node.agent_id.len, 0] }, then: [{ return: "kein Agent" }] }
-            - if: { condition: { le: [node.last_seen_ms, 0] }, then: [{ return: "nie gesehen" }] }
-            - if: { condition: { eq: [{ call: [<.is_online, node, now_ms] }, 1] }, then: [{ return: "verbunden" }] }
+            - if: { condition: { eq: [node.agent_id.len, 0] }, then: [{ return: { call: [tr_word, "no agent"] } }] }
+            - if: { condition: { le: [node.last_seen_ms, 0] }, then: [{ return: { call: [tr_word, "never seen"] } }] }
+            - if: { condition: { eq: [{ call: [<.is_online, node, now_ms] }, 1] }, then: [{ return: { call: [tr_word, "connected"] } }] }
             - decl: [span, string, { call: [<.ago, node.last_seen_ms, now_ms] }]
-            - return: "weg seit ${span}"
+            - return: { call: [tr_fmt, "gone for {1}", span, ""] }
 
       # Alter in Worten.  Sekunden unterhalb einer Minute, darueber Minuten:
       # "weg seit 312 s" laesst den Leser rechnen.
@@ -97,10 +98,10 @@
           args: [[taken_ms, i64], [now_ms, i64]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { le: [taken_ms, 0] }, then: [{ return: "Stand: unbekannt" }] }
+            - if: { condition: { le: [taken_ms, 0] }, then: [{ return: { call: [tr_word, "As of: unknown"] } }] }
             - decl: [age, i64, { -: [now_ms, taken_ms] }]
             - decl: [span, string, { call: [<.ago, taken_ms, now_ms] }]
             - if:
                 condition: { ge: [age, { call: [<.stale_after_ms] }] }
-                then: [{ return: "VERALTET — Stand vor ${span}" }]
-            - return: "Stand: vor ${span}"
+                then: [{ return: { call: [tr_fmt, "STALE - as of {1} ago", span, ""] } }]
+            - return: { call: [tr_fmt, "As of {1} ago", span, ""] }

@@ -37,9 +37,9 @@
       # sichtbar der Agenten-Ansicht (2026-10-15).
       - decl: [empty_lst, AgentList]
       - decl: [empty_exe, string, { call: [dash.executors, empty_lst, now] }]
-      - set: [fails, { +: [fails, { call: [expect, "nichts laeuft wird gesagt", { gt: [{ call: [empty_run.index_of, "Nichts laeuft"] }, -1] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "kein Job wird gesagt", { gt: [{ call: [empty_job.index_of, "Kein Job"] }, -1] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "kein Agent wird gesagt", { gt: [{ call: [empty_exe.index_of, "Kein Agent"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "nichts laeuft wird gesagt", { gt: [{ call: [empty_run.index_of, "Nothing is running"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "kein Job wird gesagt", { gt: [{ call: [empty_job.index_of, "No job"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "kein Agent wird gesagt", { gt: [{ call: [empty_exe.index_of, "No agent"] }, -1] }] }] }]
 
       # ── Ein Job mit Geschichte ───────────────────────────────────────────
       - decl: [job, JobDef]
@@ -54,7 +54,7 @@
       - decl: [job_txt, string, { call: [dash.jobs, view] }]
       - set: [fails, { +: [fails, { call: [expect, "Job wird genannt", { gt: [{ call: [job_txt.index_of, "api-main"] }, -1] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "letztes Ergebnis steht da", { gt: [{ call: [job_txt.index_of, "failed in 4 s"] }, -1] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "Fehlschlag-Verhaeltnis steht da", { gt: [{ call: [job_txt.index_of, "2/7 gescheitert"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "Fehlschlag-Verhaeltnis steht da", { gt: [{ call: [job_txt.index_of, "2/7 failed"] }, -1] }] }] }]
 
       # ── Ein laufender Schritt nennt Job, Nummer UND Agent ────────────────
       - decl: [run, PipelineRun]
@@ -73,8 +73,8 @@
       - decl: [run_txt, string, { call: [dash.running, view, now] }]
       - set: [fails, { +: [fails, { call: [expect, "Nummer steht da", { gt: [{ call: [run_txt.index_of, "api-main #8"] }, -1] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "Stufe steht da", { gt: [{ call: [run_txt.index_of, "compile"] }, -1] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "der AGENT steht da (F106-3)", { gt: [{ call: [run_txt.index_of, "auf builder-arm"] }, -1] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "seit wann steht da", { gt: [{ call: [run_txt.index_of, "seit 1 min"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "der AGENT steht da (F106-3)", { gt: [{ call: [run_txt.index_of, "on builder-arm"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "seit wann steht da", { gt: [{ call: [run_txt.index_of, "for 1 min"] }, -1] }] }] }]
 
       # ── Ein nicht zugeteilter Schritt sagt das, statt zu schweigen ───────
       - decl: [run2, PipelineRun]
@@ -86,7 +86,7 @@
       - call: [run2.stages.push, stg2]
       - call: [view.pipelines.push, run2]
       - decl: [run_txt2, string, { call: [dash.running, view, now] }]
-      - set: [fails, { +: [fails, { call: [expect, "ohne Agent wird es gesagt", { gt: [{ call: [run_txt2.index_of, "noch nicht zugeteilt"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "ohne Agent wird es gesagt", { gt: [{ call: [run_txt2.index_of, "not assigned yet"] }, -1] }] }] }]
 
       # ── Ausfuehrende: Name, Anwesenheit, Taetigkeit ──────────────────────
       - decl: [node, Node]
@@ -107,7 +107,7 @@
       - call: [exe_lst.agents.push, exe_row]
       - decl: [exe_txt, string, { call: [dash.executors, exe_lst, now] }]
       - set: [fails, { +: [fails, { call: [expect, "Agent mit NAMEN (F106-3)", { gt: [{ call: [exe_txt.index_of, "builder-arm"] }, -1] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "Anwesenheit steht da", { gt: [{ call: [exe_txt.index_of, "verbunden"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "Anwesenheit steht da", { gt: [{ call: [exe_txt.index_of, "connected"] }, -1] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "Taetigkeit steht da", { gt: [{ call: [exe_txt.index_of, "api-main-8"] }, -1] }] }] }]
 
       # Ein Agent, der laenger nichts hat hoeren lassen, steht als WEG da —
@@ -120,7 +120,7 @@
       - set: [old_row.online, 0]   # der Server hat ihn als weg eingestuft
       - call: [exe_lst.agents.push, old_row]
       - decl: [exe_txt2, string, { call: [dash.executors, exe_lst, now] }]
-      - set: [fails, { +: [fails, { call: [expect, "ein stiller Agent gilt als weg", { gt: [{ call: [exe_txt2.index_of, "weg seit"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "ein stiller Agent gilt als weg", { gt: [{ call: [exe_txt2.index_of, "gone for"] }, -1] }] }] }]
       # Ein veralteter Agent wird benannt — „bereit" waere eine Luege.
       - decl: [old_agent, AgentInfo]
       - set: [old_agent.agent_id, "alter-agent"]
@@ -129,7 +129,7 @@
       - set: [old_agent.online, 1]
       - call: [exe_lst.agents.push, old_agent]
       - decl: [exe_txt3, string, { call: [dash.executors, exe_lst, now] }]
-      - set: [fails, { +: [fails, { call: [expect, "ein Agent ohne steps heisst veraltet", { gt: [{ call: [exe_txt3.index_of, "veraltet"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "ein Agent ohne steps heisst veraltet", { gt: [{ call: [exe_txt3.index_of, "outdated"] }, -1] }] }] }]
 
       # ── G3: Historie eines Jobs, aus DEMSELBEN Schnappschuss ────────────
       - set: [run.status, "done"]
@@ -139,38 +139,38 @@
       - set: [fails, { +: [fails, { call: [expect, "Lauf-Nummer in der Historie", { gt: [{ call: [hist.index_of, "#8"] }, -1] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "Dauer in der Historie", { gt: [{ call: [hist.index_of, "12 s"] }, -1] }] }] }]
       - decl: [hist_other, string, { call: [dash.history, view, "gibtsnicht"] }]
-      - set: [fails, { +: [fails, { call: [expect, "fremder Job hat keine Laeufe", { gt: [{ call: [hist_other.index_of, "Noch kein Lauf"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "fremder Job hat keine Laeufe", { gt: [{ call: [hist_other.index_of, "No run yet"] }, -1] }] }] }]
       - decl: [hist_none, string, { call: [dash.history, view, ""] }]
-      - set: [fails, { +: [fails, { call: [expect, "ohne Auswahl wird es gesagt", { gt: [{ call: [hist_none.index_of, "Kein Job gewaehlt"] }, -1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "ohne Auswahl wird es gesagt", { gt: [{ call: [hist_none.index_of, "No job selected"] }, -1] }] }] }]
 
       # ── Fusszeile: was laeuft GERADE? ─────────────────────────────────
       # Sie behauptete bis 2026-10-15 fest „kein Lauf aktiv" (der Wert war im
       # Wirt hart verdrahtet).  Eine Anzeige, die immer dasselbe sagt, ist
       # schlimmer als keine — man verlaesst sich darauf.
       - decl: [fview, ClusterView]
-      - set: [fails, { +: [fails, { call: [expect, "ohne Laeufe: kein Lauf aktiv", { eq: [{ call: [dash.footer_runs, fview] }, "kein Lauf aktiv"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "ohne Laeufe: kein Lauf aktiv", { eq: [{ call: [dash.footer_runs, fview] }, "no run active"] }] }] }]
       - decl: [frun, PipelineRun]
       - set: [frun.run_id, "job-a-1"]
       - set: [frun.status, "running"]
       - call: [fview.pipelines.push, frun]
-      - set: [fails, { +: [fails, { call: [expect, "ein Lauf wird benannt", { eq: [{ call: [dash.footer_runs, fview] }, "job-a-1 läuft"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "ein Lauf wird benannt", { eq: [{ call: [dash.footer_runs, fview] }, "job-a-1 running"] }] }] }]
       - decl: [frun2, PipelineRun]
       - set: [frun2.run_id, "job-b-7"]
       - set: [frun2.status, "running"]
       - call: [fview.pipelines.push, frun2]
-      - set: [fails, { +: [fails, { call: [expect, "zwei Laeufe werden gezaehlt", { eq: [{ call: [dash.footer_runs, fview] }, "2 Läufe aktiv"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "zwei Laeufe werden gezaehlt", { eq: [{ call: [dash.footer_runs, fview] }, "2 runs active"] }] }] }]
       # Wartend ist nicht laufend — und das muss man unten LESEN koennen.
       - decl: [fwait, PipelineRun]
       - set: [fwait.run_id, "job-w-1"]
       - set: [fwait.status, "queued"]
       - call: [fview.pipelines.push, fwait]
-      - set: [fails, { +: [fails, { call: [expect, "wartende Laeufe werden getrennt genannt", { eq: [{ call: [dash.footer_runs, fview] }, "2 Läufe aktiv, 1 wartend"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "wartende Laeufe werden getrennt genannt", { eq: [{ call: [dash.footer_runs, fview] }, "2 runs active, 1 waiting"] }] }] }]
       - decl: [fonly, ClusterView]
       - decl: [fqueued, PipelineRun]
       - set: [fqueued.run_id, "job-q-1"]
       - set: [fqueued.status, "queued"]
       - call: [fonly.pipelines.push, fqueued]
-      - set: [fails, { +: [fails, { call: [expect, "nur wartend heisst NICHT aktiv", { eq: [{ call: [dash.footer_runs, fonly] }, "1 wartend"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "nur wartend heisst NICHT aktiv", { eq: [{ call: [dash.footer_runs, fonly] }, "1 waiting"] }] }] }]
       # Und die rechte Spalte sagt, WORAUF gewartet wird.
       - set: [fqueued.pipeline_name, "nightly"]
       - set: [fqueued.build_number, 4]
@@ -187,7 +187,7 @@
       - set: [fdone.run_id, "job-c-3"]
       - set: [fdone.status, "done"]
       - call: [fview.pipelines.push, fdone]
-      - set: [fails, { +: [fails, { call: [expect, "ein fertiger Lauf zaehlt NICHT als aktiv", { eq: [{ call: [dash.footer_runs, fview] }, "2 Läufe aktiv, 1 wartend"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "ein fertiger Lauf zaehlt NICHT als aktiv", { eq: [{ call: [dash.footer_runs, fview] }, "2 runs active, 1 waiting"] }] }] }]
 
       # ── doc/spec/107 F107-10: die Laeufe EINES Jobs, neueste zuerst ─────
       # Die Reihenfolge kommt aus der Build-Nummer, NICHT aus der Reihenfolge
@@ -220,7 +220,7 @@
       - set: [fails, { +: [fails, { call: [expect, "ohne Job keine Laeufe", { eq: [nojob.len, 0] }] }] }]
       # Datum: Server-Uhr, UTC — die Ansicht sagt das in der Ueberschrift.
       - set: [fails, { +: [fails, { call: [expect, "Datum wird lesbar (${{ call: [jrv.when_of, 1760000000000] }})", { eq: [{ call: [jrv.when_of, 1760000000000] }, "09.10. 08:53"] }] }] }]
-      - set: [fails, { +: [fails, { call: [expect, "ohne Startzeit ein Strich", { eq: [{ call: [jrv.when_of, 0] }, "—"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "ohne Startzeit ein Strich", { eq: [{ call: [jrv.when_of, 0] }, "-"] }] }] }]
       # Knotenbeschriftung: die Lane steht an der Zeile, nicht im Knoten.
       - set: [fails, { +: [fails, { call: [expect, "Lane faellt aus dem Knotennamen", { eq: [{ call: [jrv.short_name, "checkout [arch=x86_64]"] }, "checkout"] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "lange Namen werden gekuerzt", { eq: [{ call: [jrv.short_name, "integrationstest"] }, "integrat"] }] }] }]

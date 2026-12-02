@@ -50,7 +50,7 @@
             - set: [res.exit_code, -1]
             - if:
                 condition: { eq: [<.session.connected, 0] }
-                then: [{ set: [res.message, "keine Verbindung"] }, { return: res }]
+                then: [{ set: [res.message, "no connection"] }, { return: res }]
             - decl: [req, ConsoleExecReq]
             - set: [req.token,  <.session.token]
             - set: [req.source, src]
@@ -58,7 +58,7 @@
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "console_exec", req, out, 6000] }]
             - if:
                 condition: { neq: [got, 1] }
-                then: [{ set: [res.message, "Server antwortet nicht"] }, { return: res }]
+                then: [{ set: [res.message, "server not responding"] }, { return: res }]
             - call: [<.copy_from, out, res]
             - return: res
 
@@ -75,7 +75,7 @@
             - set: [res.run_id, run_no]
             - if:
                 condition: { eq: [<.session.connected, 0] }
-                then: [{ set: [res.message, "keine Verbindung"] }, { return: res }]
+                then: [{ set: [res.message, "no connection"] }, { return: res }]
             - decl: [req, ConsoleExecReq]
             - set: [req.token,   <.session.token]
             - set: [req.poll_id, run_no]
@@ -83,7 +83,7 @@
             - decl: [got, i32, { call: [<.session.conn.send_and_await, 0, "console_exec", req, out, 6000] }]
             - if:
                 condition: { neq: [got, 1] }
-                then: [{ set: [res.message, "Server antwortet nicht"] }, { return: res }]
+                then: [{ set: [res.message, "server not responding"] }, { return: res }]
             - call: [<.copy_from, out, res]
             - return: res
 

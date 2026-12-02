@@ -8,6 +8,7 @@
 - import: "sources/models/agent_list.aiml"
 - import: "sources/client/net/live_state.aiml"
 - import: "sources/client/net/session_state.aiml"     # net_change_email/password + <.session.email
+- import: "sources/shared/tr_fmt.aiml"
 
 # Eine Farbe je Zustand — dieselben wie in der Legende der Lauf-Ansicht.
 - def:
@@ -106,11 +107,11 @@
                   - set: [rix, { +: [rix, 1] }]
             - decl: [n_all, i32, view.job_defs.len]
             - decl: [none_txt, string, ""]
-            - if: { condition: { eq: [n_all, 0] }, then: [{ set: [none_txt, "Kein Job angelegt. Rechts oben über + Neuer Job einen anlegen."] }] }
-            - if: { condition: { '&&': [{ eq: [<.row_ids.len, 0] }, { gt: [n_all, 0] }] }, then: [{ set: [none_txt, "Kein Job in diesem Ordner."] }] }
+            - if: { condition: { eq: [n_all, 0] }, then: [{ set: [none_txt, "No job yet. Create one with + New job at the top right."] }] }
+            - if: { condition: { '&&': [{ eq: [<.row_ids.len, 0] }, { gt: [n_all, 0] }] }, then: [{ set: [none_txt, "No job in this folder."] }] }
             - call: [<.scene.set_text, "jobs_none", none_txt]
             - decl: [hdr, string, "Jobs  ${n_all}"]
-            - if: { condition: { gt: [<.folder.len, 0] }, then: [{ set: [hdr, "Jobs in ${<.folder}  ${<.row_ids.len} von ${n_all}"] }] }
+            - if: { condition: { gt: [<.folder.len, 0] }, then: [{ set: [hdr, { call: [tr_fmt3, "Jobs in {1}  {2} of {3}", <.folder, "${<.row_ids.len}", "${n_all}"] }] }] }
             - call: [<.scene.set_text, "jobs_hdr", hdr]
             - call: [<.paint_kpis, view, lst, now_ms]
             - call: [<.paint_running, view, now_ms]
@@ -164,7 +165,7 @@
                 body: [{ call: [shown.push, { at: [wait, wix] }] }, { set: [wix, { +: [wix, 1] }] }]
             - call: [<.scene.set_text, "run_count", "${{ +: [busy.len, wait.len] }}"]
             - decl: [none_txt, string, ""]
-            - if: { condition: { eq: [shown.len, 0] }, then: [{ set: [none_txt, "Nichts läuft gerade."] }] }
+            - if: { condition: { eq: [shown.len, 0] }, then: [{ set: [none_txt, "Nothing is running."] }] }
             - call: [<.scene.set_text, "run_none", none_txt]
             - decl: [slot, i32, 0]
             - while:
@@ -196,7 +197,7 @@
           body:
             - decl: [failed, list<i32>, { call: [<.ovw.recent, view, "failed", 3] }]
             - decl: [none_txt, string, ""]
-            - if: { condition: { eq: [failed.len, 0] }, then: [{ set: [none_txt, "Kein Fehlschlag im Schnappschuss."] }] }
+            - if: { condition: { eq: [failed.len, 0] }, then: [{ set: [none_txt, "No failure in the snapshot."] }] }
             - call: [<.scene.set_text, "fail_none", none_txt]
             - decl: [slot, i32, 0]
             - while:
@@ -212,7 +213,7 @@
                         - decl: [run, PipelineRun, { at: [view.pipelines, { at: [failed, slot] }] }]
                         - call: [<.scene.set_text, "fail_name${slot}", "${run.pipeline_name} #${run.build_number}"]
                         - decl: [when, string, ""]
-                        - if: { condition: { gt: [run.ended_ms, 0] }, then: [{ set: [when, " · vor ${{ call: [<.ovw.pres.ago, run.ended_ms, now_ms] }}"] }] }
+                        - if: { condition: { gt: [run.ended_ms, 0] }, then: [{ set: [when, { call: [tr_fmt, " · {1} ago", { call: [<.ovw.pres.ago, run.ended_ms, now_ms] }, ""] }] }] }
                         - call: [<.scene.set_text, "fail_sub${slot}", "${{ call: [<.ovw.stage_note, run] }}${when}"]
                   - set: [slot, { +: [slot, 1] }]
 
@@ -225,7 +226,7 @@
             - decl: [count, i32, 0]
             - if: { condition: { pneq: [lst, null] }, then: [{ set: [count, lst.agents.len] }] }
             - decl: [none_txt, string, ""]
-            - if: { condition: { eq: [count, 0] }, then: [{ set: [none_txt, "Kein Agent bekannt."] }] }
+            - if: { condition: { eq: [count, 0] }, then: [{ set: [none_txt, "No agent known."] }] }
             - call: [<.scene.set_text, "agt_none", none_txt]
             - decl: [slot, i32, 0]
             - while:
@@ -238,14 +239,14 @@
                       condition: { eq: [used, 1] }
                       then:
                         - decl: [arow, AgentInfo, { at: [lst.agents, slot] }]
-                        - decl: [said, string, "nicht verbunden"]
+                        - decl: [said, string, { call: [tr_word, "not connected"] }]
                         - decl: [dotc, i32, 0x667788FF]
                         - if:
                             condition: { eq: [arow.online, 1] }
                             then:
                               - set: [dotc, 0x66CC88FF]
-                              - set: [said, "bereit"]
-                              - if: { condition: { gt: [arow.current_run.len, 0] }, then: [{ set: [said, "baut ${arow.current_run}"] }] }
+                              - set: [said, { call: [tr_word, "ready"] }]
+                              - if: { condition: { gt: [arow.current_run.len, 0] }, then: [{ set: [said, { call: [tr_fmt, "building {1}", arow.current_run, ""] }] }] }
                               - if:
                                   condition: { neq: [arow.res_seen, 0] }
                                   then: [{ set: [said, "${{ /: [arow.cpu_permille, 10] }} % · ${said}"] }]
@@ -273,7 +274,7 @@
                         - decl: [job, JobDef, { at: [view.job_defs, jpos] }]
                         - decl: [line, JobLine, { at: [<.lines, rci] }]
                         - decl: [row_name, string, job.name]
-                        - if: { condition: { eq: [job.enabled, 0] }, then: [{ set: [row_name, "${job.name}  (aus)"] }] }
+                        - if: { condition: { eq: [job.enabled, 0] }, then: [{ set: [row_name, { call: [tr_fmt, "{1}  (off)", job.name, ""] }] }] }
                         - call: [row.set_text, "name_lblx", row_name]
                         - call: [row.set_text, "last_lblx", line.last_txt]
                         - call: [row.set_text, "dura_lblx", line.dur_txt]

@@ -4,6 +4,7 @@
 - import: "sources/shared/dashboard.aiml"
 - import: "sources/models/agent_list.aiml"
 - import: "sources/shared/presence.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: ShellScreen
@@ -36,7 +37,7 @@
             - call: [<.scene.set_pos, 0.0, 0.0]
             - call: [<.scene.set_z, 100]
             - call: [<.scene.bind_list, "folder_tabs", <.folders]
-            - call: [<.folders.push, "alle"]
+            - call: [<.folders.push, "all"]
             - set: [<.sel_folder, ""]
             - set: [<.folder_req, 0]
             - set: [<.folder_vis, 1]
@@ -85,11 +86,11 @@
             # Die Kopfzeile nennt den Bereich (Seitenleiste, User 2026-12-02).
             - decl: [crumb, string, "Jobs"]
             - if: { condition: { eq: [which, 2] }, then: [{ set: [crumb, "System / Cluster"] }] }
-            - if: { condition: { eq: [which, 3] }, then: [{ set: [crumb, "System / Agenten"] }] }
-            - if: { condition: { eq: [which, 5] }, then: [{ set: [crumb, "Jobs / Quelle"] }] }
+            - if: { condition: { eq: [which, 3] }, then: [{ set: [crumb, "System / Agents"] }] }
+            - if: { condition: { eq: [which, 5] }, then: [{ set: [crumb, "Jobs / Source"] }] }
             - if: { condition: { eq: [which, 6] }, then: [{ set: [crumb, "System / Controller"] }] }
-            - if: { condition: { eq: [which, 7] }, then: [{ set: [crumb, "System / Konten"] }] }
-            - if: { condition: { eq: [which, 8] }, then: [{ set: [crumb, "Konto"] }] }
+            - if: { condition: { eq: [which, 7] }, then: [{ set: [crumb, "System / Accounts"] }] }
+            - if: { condition: { eq: [which, 8] }, then: [{ set: [crumb, "Account"] }] }
             - call: [<.scene.set_text, "crumb_lbl", crumb]
             - set: [<.area, which]
 
@@ -128,15 +129,15 @@
             - if:
                 condition: { eq: [connected, 1] }
                 then:
-                  - call: [<.scene.set_text, "conn_lbl", "verbunden"]
+                  - call: [<.scene.set_text, "conn_lbl", "connected"]
                   - call: [<.scene.set_bg_color, "conn_dot", 0x2F8F4EFF]
                 else:
-                  - call: [<.scene.set_text, "conn_lbl", "nicht verbunden"]
+                  - call: [<.scene.set_text, "conn_lbl", "not connected"]
                   - call: [<.scene.set_bg_color, "conn_dot", 0xC4452FFF]
-            - decl: [agent_txt, string, "keine Agenten"]
+            - decl: [agent_txt, string, "no agents"]
             - if:
                 condition: { gt: [agents, 0] }
-                then: [{ set: [agent_txt, "${online}/${agents} Agenten verbunden"] }]
+                then: [{ set: [agent_txt, { call: [tr_fmt, "{1}/{2} agents connected", "${online}", "${agents}"] }] }]
             - call: [<.scene.set_text, "agent_lbl", agent_txt]
             - call: [<.scene.set_text, "run_lbl", run_text]
 
@@ -163,7 +164,7 @@
           args: [[view, ref<ClusterView>]]
           body:
             - decl: [want, list<string>]
-            - call: [want.push, "alle"]
+            - call: [want.push, "all"]
             - decl: [fix, i32, 0]
             - while:
                 condition: { lt: [fix, view.job_defs.len] }
@@ -227,7 +228,8 @@
                         - if: { condition: { '&&': [{ eq: [tci, 0] }, { eq: [<.sel_folder.len, 0] }] }, then: [{ set: [chosen, 1] }] }
                         - if: { condition: { eq: [fname, <.sel_folder] }, then: [{ set: [chosen, 1] }] }
                         - decl: [lbl, string, fname]
-                        - if: { condition: { eq: [chosen, 1] }, then: [{ set: [lbl, "[ ${fname} ]"] }] }
+                        - if: { condition: { eq: [tci, 0] }, then: [{ set: [lbl, { call: [tr_word, "all"] }] }] }
+                        - if: { condition: { eq: [chosen, 1] }, then: [{ set: [lbl, "[ ${lbl} ]"] }] }
                         - call: [tab.set_text, "tab_btnxx", lbl]
                         - if:
                             condition: { eq: [{ call: [tab.child_clicked, "tab_btnxx"] }, 1] }
@@ -265,6 +267,21 @@
           body:
             - if: { condition: { eq: [<.is_visible, 0] }, then: [{ return: 0 }] }
             - return: { call: [<.scene.child_clicked, "logout_btn"] }
+
+      - def:
+          name: lang_pressed
+          return: i32
+          body:
+            - if: { condition: { eq: [<.is_visible, 0] }, then: [{ return: 0 }] }
+            - return: { call: [<.scene.child_clicked, "lang_btn"] }
+
+      # show_lang: the button names the language one click switches TO.
+      - def:
+          name: show_lang
+          args: [[which, i32]]
+          body:
+            - if: { condition: { eq: [<.initialized, 0] }, then: [{ return }] }
+            - if: { condition: { eq: [which, 1] }, then: [{ call: [<.scene.set_text, "lang_btn", "English"] }], else: [{ call: [<.scene.set_text, "lang_btn", "Deutsch"] }] }
 
       - def:
           name: account_pressed

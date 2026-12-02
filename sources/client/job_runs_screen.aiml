@@ -16,6 +16,7 @@
 - import: "sources/shared/stage_strip.aiml"
 - import: "sources/shared/overview.aiml"
 - import: "sources/models/agent_list.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: JobRunsScreen
@@ -115,7 +116,7 @@
             # UTC steht in der Ueberschrift, weil die Zeit vom SERVER kommt
             # (doc/spec/104 F99-10) — eine stillschweigend lokale Anzeige waere
             # eine Behauptung ueber die Uhr des Browsers.
-            - call: [<.scene.set_text, "runs_hdr", "Läufe (UTC)"]
+            - call: [<.scene.set_text, "runs_hdr", "Runs (UTC)"]
             - call: [<.scene.set_text, "log_box", ""]
             # Ein Vorrat an Namensschildern; mehr Kugeln als das zeigt das
             # Bild ohnehin nicht lesbar an.
@@ -129,7 +130,7 @@
                   - call: [<.tags.push, tag]
                   - set: [tix, { +: [tix, 1] }]
             - decl: [gfx_ok, i32, { call: [<.view3d.init] }]
-            - if: { condition: { neq: [gfx_ok, 1] }, then: [{ call: [log.warn, "[jobview] raeumliche Ansicht nicht verfuegbar"] }] }
+            - if: { condition: { neq: [gfx_ok, 1] }, then: [{ call: [log.warn, "[jobview] 3D view not available"] }] }
             # Die 2D-Spurenliste liegt GENAU unter dem raeumlichen Ausschnitt.  Sie
             # ist dort unsichtbar (das Bild wird darueber gezeichnet), nimmt aber
             # weiter das Mausrad an: eine Radbewegung zoomte die Kamera UND rollte
@@ -273,7 +274,7 @@
                         - call: [<.run_keys.push, { at: [<.run_ids, kix] }]
                         - set: [kix, { +: [kix, 1] }]
             - decl: [none_txt, string, ""]
-            - if: { condition: { eq: [<.run_ids.len, 0] }, then: [{ set: [none_txt, "Noch kein Lauf."] }] }
+            - if: { condition: { eq: [<.run_ids.len, 0] }, then: [{ set: [none_txt, "No run yet."] }] }
             - call: [<.scene.set_text, "runs_none", none_txt]
             # Ohne Auswahl: der neueste Lauf.  Eine leere Mitte waere ein
             # Bildschirm, der fragt, statt zu zeigen.
@@ -416,7 +417,7 @@
                             then:
                               - set: [<.sel_stage, cell.stage_id]
                               - set: [<.follow, 0]
-                              - set: [<.sel_label, "${cell.name}  -  ${stat_txt}"]
+                              - set: [<.sel_label, "${cell.name}  -  ${{ call: [tr_word, stat_txt] }}"]
                               - set: [<.log_off, 0]
                               - set: [<.err_off, 0]
                               - set: [<.log_seen_ms, 0]
@@ -433,7 +434,7 @@
           body:
             - if: { condition: { eq: [<.sel_stage, <.again_for] }, then: [{ return: [] }] }
             - set: [<.again_for, <.sel_stage]
-            - decl: [label, string, "Stufe waehlen"]
+            - decl: [label, string, "Pick a stage"]
             - decl: [prun, PipelineRun, { call: [<.run_of, view, <.sel_run] }]
             - decl: [six, i32, 0]
             - while:
@@ -441,7 +442,7 @@
                 body:
                   - decl: [stg, PipelineStage, { at: [prun.stages, six] }]
                   - set: [six, { +: [six, 1] }]
-                  - if: { condition: { '&&': [{ gt: [<.sel_stage.len, 0] }, { eq: [stg.stage_id, <.sel_stage] }] }, then: [{ set: [label, "${{ call: [<.strip.bare_name, stg.name] }} neu"] }] }
+                  - if: { condition: { '&&': [{ gt: [<.sel_stage.len, 0] }, { eq: [stg.stage_id, <.sel_stage] }] }, then: [{ set: [label, { call: [tr_fmt, "Rerun {1}", { call: [<.strip.bare_name, stg.name] }, ""] }] }] }
             - call: [<.scene.set_text, "again_btn", label]
 
       # „#12 · fehlgeschlagen in build · gestartet 09.10. 08:53 UTC · 13:14 · Zweig main"
@@ -451,17 +452,17 @@
           args: [[prun, ref<PipelineRun>]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { eq: [prun.run_id.len, 0] }, then: [{ return: "Noch kein Lauf. Starten legt den ersten an." }] }
+            - if: { condition: { eq: [prun.run_id.len, 0] }, then: [{ return: "No run yet. Start creates the first one." }] }
             - decl: [note, string, { call: [<.ovw.stage_note, prun] }]
             - decl: [out, string, "#${prun.build_number} · ${note}"]
             - if:
                 condition: { gt: [prun.started_ms, 0] }
                 then:
                   - decl: [when, string, { call: [<.order.when_of, prun.started_ms] }]
-                  - set: [out, "${out} · gestartet ${when} UTC"]
+                  - set: [out, { call: [tr_fmt, "{1} · started {2} UTC", out, when] }]
             - decl: [span, string, { call: [<.run_span, prun] }]
-            - if: { condition: { gt: [span.len, 0] }, then: [{ set: [out, "${out} · Dauer ${span}"] }] }
-            - if: { condition: { gt: [prun.branch.len, 0] }, then: [{ set: [out, "${out} · Zweig ${prun.branch}"] }] }
+            - if: { condition: { gt: [span.len, 0] }, then: [{ set: [out, { call: [tr_fmt, "{1} · duration {2}", out, span] }] }] }
+            - if: { condition: { gt: [prun.branch.len, 0] }, then: [{ set: [out, { call: [tr_fmt, "{1} · branch {2}", out, prun.branch] }] }] }
             - return: out
 
       # Wie lange der Lauf dauerte (laufend: bis jetzt); "" ohne Start.
@@ -489,12 +490,12 @@
           args: [[status, string]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { eq: [status, "done"] }, then: [{ return: "erfolgreich" }] }
-            - if: { condition: { eq: [status, "failed"] }, then: [{ return: "fehlgeschlagen" }] }
-            - if: { condition: { eq: [status, "running"] }, then: [{ return: "läuft" }] }
-            - if: { condition: { eq: [status, "queued"] }, then: [{ return: "wartet" }] }
-            - if: { condition: { eq: [status, "pending"] }, then: [{ return: "offen" }] }
-            - if: { condition: { eq: [status, "paused"] }, then: [{ return: "pausiert" }] }
+            - if: { condition: { eq: [status, "done"] }, then: [{ return: { call: [tr_word, "succeeded"] } }] }
+            - if: { condition: { eq: [status, "failed"] }, then: [{ return: { call: [tr_word, "failed"] } }] }
+            - if: { condition: { eq: [status, "running"] }, then: [{ return: { call: [tr_word, "running"] } }] }
+            - if: { condition: { eq: [status, "queued"] }, then: [{ return: { call: [tr_word, "waiting"] } }] }
+            - if: { condition: { eq: [status, "pending"] }, then: [{ return: { call: [tr_word, "pending"] } }] }
+            - if: { condition: { eq: [status, "paused"] }, then: [{ return: { call: [tr_word, "paused"] } }] }
             - return: status
 
       # Zweite Zeile einer Laufzeile: „13:14 · fehlgeschlagen".
@@ -553,7 +554,7 @@
                         - call: [<.stage_keys.push, { at: [stages, tix] }]
                         - set: [tix, { +: [tix, 1] }]
             - decl: [none_txt, string, ""]
-            - if: { condition: { eq: [prun.stages.len, 0] }, then: [{ set: [none_txt, "Kein Lauf gewählt."] }] }
+            - if: { condition: { eq: [prun.stages.len, 0] }, then: [{ set: [none_txt, "No run selected."] }] }
             - call: [<.scene.set_text, "graph_none", none_txt]
             # Dieselben Daten, andere Darstellung: die Koerper fuer den Raum.
             # Die Schichten dieses Laufs aus dem Schnappschuss heraussieben —
@@ -614,7 +615,7 @@
                       then:
                         - decl: [lkey, string, { at: [<.lane_keys, lci] }]
                         - decl: [ltxt, string, lkey]
-                        - if: { condition: { eq: [lkey.len, 0] }, then: [{ set: [ltxt, "(eine Lane)"] }] }
+                        - if: { condition: { eq: [lkey.len, 0] }, then: [{ set: [ltxt, "(one lane)"] }] }
                         - call: [lane.set_text, "lane_lblx", ltxt]
                         - call: [lane.bind_list, "lane_nodes", <.stage_keys]
                         - call: [<.fill_lane, lane, prun, lkey]
@@ -662,7 +663,7 @@
                               # Von Hand gewaehlt: ab jetzt nicht mehr
                               # mitlaufen (F107-47).
                               - set: [<.follow, 0]
-                              - set: [<.sel_label, "${full}  —  ${stat}"]
+                              - set: [<.sel_label, "${full}  -  ${{ call: [tr_word, stat] }}"]
                               - set: [<.log_off, 0]
                               - set: [<.err_off, 0]
                               - set: [<.log_seen_ms, 0]
@@ -974,15 +975,15 @@
             - if:
                 condition: { eq: [<.wide_view, 1] }
                 then:
-                  - call: [<.scene.set_text, "wide_btn", "klein"]
-                  - call: [<.scene.set_text, "graph_hdr", "Pipeline — ziehen dreht, Rad zoomt, Klick wählt"]
+                  - call: [<.scene.set_text, "wide_btn", "small"]
+                  - call: [<.scene.set_text, "graph_hdr", "Pipeline - drag rotates, wheel zooms, click selects"]
                   # Die ZEILEN gehoeren dem Container, nicht der Flaeche: ein
                   # verstecktes Behaeltnis laesst sie stehen.  Also die Liste
                   # leeren — und beim Zurueck neu bauen lassen.
                   - call: [<.run_keys.clear]
                   - call: [<.strip_keys.clear]
                 else:
-                  - call: [<.scene.set_text, "wide_btn", "groß"]
+                  - call: [<.scene.set_text, "wide_btn", "large"]
                   - call: [<.scene.set_text, "graph_hdr", "Pipeline"]
                   - set: [<.shown_sig, ""]
 
@@ -1009,8 +1010,8 @@
                       condition: { eq: [stg.stage_id, <.hover_tag] }
                       then:
                         - decl: [who, string, ""]
-                        - if: { condition: { gt: [stg.agent.len, 0] }, then: [{ set: [who, "  auf ${stg.agent}"] }] }
-                        - call: [<.scene.set_text, "sel_lbl", "▸ ${stg.name}  —  ${stg.status}${who}"]
+                        - if: { condition: { gt: [stg.agent.len, 0] }, then: [{ set: [who, { call: [tr_fmt, "  on {1}", stg.agent, ""] }] }] }
+                        - call: [<.scene.set_text, "sel_lbl", "${stg.name}  -  ${{ call: [tr_word, stg.status] }}${who}"]
 
       # name_selected: die Beschriftung unter dem Graphen.  Sie nennt Stufe
       # UND Zustand; eine Kugel allein sagt die Lane nicht.
@@ -1029,7 +1030,7 @@
                   - if:
                       condition: { eq: [stg.stage_id, <.sel_stage] }
                       then:
-                        - set: [<.sel_label, "${stg.name}  —  ${stg.status}"]
+                        - set: [<.sel_label, "${stg.name}  -  ${{ call: [tr_word, stg.status] }}"]
                         # Laeuft sie und schweigt?  Dann sagen, WIE LANGE schon
                         # (F107-54).  Ohne diese Zahl ist „nichts passiert"
                         # nicht von „haengt" zu unterscheiden, und man wartet
@@ -1040,12 +1041,12 @@
                               - decl: [still_s, i64, { '/': [{ -: [{ call: [time.now] }, <.log_seen_ms] }, 1000] }]
                               - if:
                                   condition: { ge: [still_s, 5] }
-                                  then: [{ set: [<.sel_label, "${<.sel_label}   ·   seit ${still_s}s still"] }]
+                                  then: [{ set: [<.sel_label, { call: [tr_fmt, "{1}   ·   quiet for {2}s", <.sel_label, "${still_s}"] }] }]
                         - call: [<.scene.set_text, "sel_lbl", <.sel_label]
                         # Der Knopf NENNT die Stufe, die er wiederholt.  „Ab
                         # hier nochmal" liess offen, ob die angeklickte Kugel
                         # dazugehoert — sie tut es (User 22.10.2026).
-                        - call: [<.scene.set_text, "again_btn", "${{ call: [<.order.short_name, stg.name] }} neu"]
+                        - call: [<.scene.set_text, "again_btn", { call: [tr_fmt, "Rerun {1}", { call: [<.order.short_name, stg.name] }, ""] }]
 
       # ── Spalte 2: die Ausgabe nachladen ────────────────────────────────
       # In FENSTERN, ab dem letzten Offset — wie der Agent sie hochschiebt
@@ -1080,7 +1081,7 @@
                 body:
                   - decl: [stg, PipelineStage, { at: [prun.stages, six] }]
                   - set: [six, { +: [six, 1] }]
-                  - if: { condition: { eq: [stg.stage_id, want] }, then: [{ set: [<.sel_label, "${stg.name}  —  ${stg.status}"] }] }
+                  - if: { condition: { eq: [stg.stage_id, want] }, then: [{ set: [<.sel_label, "${stg.name}  -  ${{ call: [tr_word, stg.status] }}"] }] }
 
       - def:
           name: pull_log
@@ -1118,7 +1119,8 @@
                 condition: { gt: [<.err_text.len, 0] }
                 then:
                   - if: { condition: { gt: [shown.len, 0] }, then: [{ set: [shown, "${shown}\n"] }] }
-                  - set: [shown, "${shown}── Fehlerausgabe (stderr) ──\n${<.err_text}"]
+                  - decl: [err_head, string, { call: [tr_word, "error output (stderr)"] }]
+                  - set: [shown, "${shown}-- ${err_head} --\n${<.err_text}"]
             - call: [<.scene.set_text, "log_box", shown]
             # Ans Ende springen nur beim WECHSEL der Stufe — danach entscheidet
             # der Leser.  Vorher wurde bei JEDEM Nachschub angepinnt, und weil
@@ -1199,14 +1201,14 @@
                 then:
                   - if:
                       condition: { eq: [<.sel_stage.len, 0] }
-                      then: [{ call: [<.scene.set_text, "sel_lbl", "Erst eine Stufe waehlen — ab ihr wird wiederholt."] }]
+                      then: [{ call: [<.scene.set_text, "sel_lbl", "Pick a stage first - the retry starts there."] }]
                       else:
                         - decl: [bad, string, { call: [pipes.rewind, <.sel_run, <.sel_stage] }]
                         - if:
                             condition: { gt: [bad.len, 0] }
-                            then: [{ call: [<.scene.set_text, "sel_lbl", "Wiederholen abgelehnt: ${bad}"] }]
+                            then: [{ call: [<.scene.set_text, "sel_lbl", { call: [tr_fmt, "Retry refused: {1}", bad, ""] }] }]
                             else:
-                              - call: [<.scene.set_text, "sel_lbl", "${<.sel_stage}: laeuft erneut — alles DAVOR bleibt fertig, diese Stufe und alles danach fangen neu an"]
+                              - call: [<.scene.set_text, "sel_lbl", { call: [tr_fmt, "{1}: running again - everything BEFORE stays done, this stage and everything after starts over", <.sel_stage, ""] }]
                               # Die Ausgabe der alten Runde gehoert nicht zur neuen.
                               - set: [<.log_off, 0]
                               - set: [<.err_off, 0]
@@ -1225,7 +1227,7 @@
                       condition: { eq: [<.show_cmd, 1] }
                       then:
                         - decl: [crun, PipelineRun, { call: [<.run_of, view, <.sel_run] }]
-                        - decl: [ctext, string, "(keine Stufe gewaehlt)"]
+                        - decl: [ctext, string, "(no stage selected)"]
                         - decl: [cix2, i32, 0]
                         - while:
                             condition: { lt: [cix2, crun.stages.len] }
@@ -1236,7 +1238,7 @@
                                   condition: { eq: [cstg.stage_id, <.sel_stage] }
                                   then:
                                     - set: [ctext, "${cstg.name}\n\n${cstg.command}"]
-                                    - if: { condition: { eq: [cstg.command.len, 0] }, then: [{ set: [ctext, "${cstg.name}\n\n(kein Befehl — diese Stufe fuehrt nichts aus)"] }] }
+                                    - if: { condition: { eq: [cstg.command.len, 0] }, then: [{ set: [ctext, { call: [tr_fmt, "{1}\n\n(no command - this stage runs nothing)", cstg.name, ""] }] }] }
                         - call: [<.scene.set_text, "cmd_box", ctext]
                   - call: [<.scene.set_child_visible, "cmd_box", <.show_cmd]
             # Die Reiter (doc/spec/106 §106.6a): gemerkt, nicht ausgefuehrt —

@@ -15,6 +15,7 @@
 # Pipeline.  Gerechnet wird in PipeScene (ohne Fenster pruefbar), hier nur
 # gezeichnet.
 - import: "sources/client/gfx/pipe3d.aiml"
+- import: "sources/shared/tr_fmt.aiml"
 
 - class:
     name: ClusterScreen
@@ -61,8 +62,8 @@
             - if:
                 condition: { neq: [gfx_ok, 1] }
                 then:
-                  - call: [log.warn, "[cluster] raeumliche Ansicht nicht verfuegbar"]
-                  - call: [<.scene.set_text, "space_none", "(räumliche Ansicht nicht verfügbar)"]
+                  - call: [log.warn, "[cluster] 3D view not available"]
+                  - call: [<.scene.set_text, "space_none", "(3D view not available)"]
             - set: [<.initialized, 1]
             - set: [<.is_visible, 0]
             - set: [<.last_seq, -1]
@@ -80,19 +81,19 @@
             # eingetragen stand hier 8765 — und log, sobald der Stapel auf
             # anderen Ports laeuft.
             - decl: [bind_txt, string, view.srv_bind]
-            - if: { condition: { eq: [bind_txt.len, 0] }, then: [{ set: [bind_txt, "(unbekannt)"] }] }
+            - if: { condition: { eq: [bind_txt.len, 0] }, then: [{ set: [bind_txt, { call: [tr_word, "(unknown)"] }] }] }
             - call: [<.scene.set_text, "ctl_bind", bind_txt]
             - if:
                 condition: { gt: [view.srv_rss_kb, 0] }
                 then:
                   - decl: [cpu_pct, i32, { /: [view.srv_cpu_permille, 10] }]
                   - decl: [rss_mb, i64, { /: [view.srv_rss_kb, 1024] }]
-                  - call: [<.scene.set_text, "ctl_load", "${cpu_pct} % Prozessor · ${rss_mb} MB"]
-                else: [{ call: [<.scene.set_text, "ctl_load", "Last: k. A."] }]
+                  - call: [<.scene.set_text, "ctl_load", { call: [tr_fmt, "{1} % CPU · {2} MB", "${cpu_pct}", "${rss_mb}"] }]
+                else: [{ call: [<.scene.set_text, "ctl_load", "Load: n/a"] }]
             - call: [<.scene.set_text, "ctl_conn",
-                     "${view.live.conns.authenticated} angemeldet · ${view.live.conns.unauthenticated} offen"]
+                     { call: [tr_fmt, "{1} signed in · {2} open", "${view.live.conns.authenticated}", "${view.live.conns.unauthenticated}"] }]
             - call: [<.scene.set_text, "ctl_note",
-                     "${view.live.stores.len} Speicher · ${agents.agents.len} Agenten bekannt"]
+                     { call: [tr_fmt, "{1} stores · {2} agents known", "${view.live.stores.len}", "${agents.agents.len}"] }]
 
             # ── Geoeffnete Speicher ───────────────────────────────────────
             - call: [<.scene.bind_list, "kv_list", view.live.stores]
@@ -108,11 +109,11 @@
                         - call: [krow.set_text, "kv_name", kv_row.name]
                         - decl: [wal_mb, i64, { /: [kv_row.wal_used, 1048576] }]
                         - call: [krow.set_text, "kv_meta",
-                                 "${kv_row.entries} Einträge · ${wal_mb} MB WAL · ${kv_row.writes} Schreibvorgänge"]
+                                 { call: [tr_fmt3, "{1} entries · {2} MB WAL · {3} writes", "${kv_row.entries}", "${wal_mb}", "${kv_row.writes}"] }]
                   - set: [kix, { +: [kix, 1] }]
             - if:
                 condition: { eq: [view.live.stores.len, 0] }
-                then: [{ call: [<.scene.set_text, "kv_none", "(kein Speicher offen / nicht angemeldet)"] }]
+                then: [{ call: [<.scene.set_text, "kv_none", "(no store open / not signed in)"] }]
                 else: [{ call: [<.scene.set_text, "kv_none", ""] }]
 
             # ── Verbundene Agenten ────────────────────────────────────────
@@ -129,14 +130,14 @@
                         - call: [arow.set_text, "ag_name", ag_row.agent_id]
                         # Zustand mit WORT, nicht nur mit Farbe — und die Last gleich
                         # daneben, weil sie zu diesem Agenten gehoert (doc/spec/109).
-                        - decl: [state_txt, string, "nicht verbunden"]
+                        - decl: [state_txt, string, { call: [tr_word, "not connected"] }]
                         - decl: [dot_col, i32, 0x667788FF]
                         - if:
                             condition: { neq: [ag_row.online, 0] }
                             then:
-                              - set: [state_txt, "verbunden"]
+                              - set: [state_txt, { call: [tr_word, "connected"] }]
                               - set: [dot_col, 0x66CC88FF]
-                        - decl: [load_txt, string, "Last: k. A."]
+                        - decl: [load_txt, string, { call: [tr_word, "Load: n/a"] }]
                         - if:
                             condition: { neq: [ag_row.res_seen, 0] }
                             then:
@@ -148,7 +149,7 @@
                   - set: [aix, { +: [aix, 1] }]
             - if:
                 condition: { eq: [agents.agents.len, 0] }
-                then: [{ call: [<.scene.set_text, "agt_none", "(kein Agent verbunden)"] }]
+                then: [{ call: [<.scene.set_text, "agt_none", "(no agent connected)"] }]
                 else: [{ call: [<.scene.set_text, "agt_none", ""] }]
 
             # ── Dasselbe noch einmal, raeumlich ───────────────────────────

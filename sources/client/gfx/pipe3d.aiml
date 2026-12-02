@@ -43,7 +43,7 @@
             - if:
                 condition: { eq: [<.prog, null] }
                 then:
-                  - call: [log.error, "[pipe3d] Shader liess sich nicht uebersetzen — die raeumliche Ansicht bleibt leer"]
+                  - call: [log.error, "[pipe3d] shader did not compile - the 3D view stays empty"]
                   - return: 0
             - set: [<.yaw, 38.0]
             - set: [<.pitch, 24.0]
