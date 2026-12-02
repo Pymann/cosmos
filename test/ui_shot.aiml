@@ -290,6 +290,24 @@
       - call: [view.live.stores.push, kv_defs]
 
 - def:
+    name: shell_for
+    static_off: ["str_cmp"]
+    args: [[shl, ref<ShellScreen>], [want, string]]
+    body:
+      - call: [shl.init]
+      - call: [shl.set_status, 1, 3, 2, "build/api #412 laeuft"]
+      - decl: [garea, i32, 4]
+      - if: { condition: { eq: [want, "JobRunsScene"] }, then: [{ set: [garea, 0] }] }
+      - if: { condition: { eq: [want, "PipelineScene"] }, then: [{ set: [garea, 5] }] }
+      - if: { condition: { eq: [want, "ClusterScene"] }, then: [{ set: [garea, 2] }] }
+      - if: { condition: { eq: [want, "AgentsScene"] }, then: [{ set: [garea, 3] }] }
+      - if: { condition: { eq: [want, "ControllerScene"] }, then: [{ set: [garea, 6] }] }
+      - if: { condition: { eq: [want, "UsersScene"] }, then: [{ set: [garea, 7] }] }
+      - if: { condition: { eq: [want, "AccountScene"] }, then: [{ set: [garea, 8] }] }
+      - call: [shl.mark_area, garea]
+      - if: { condition: { neq: [want, "MainMenuScene"] }, then: [{ call: [shl.show_folder_bar, 0] }] }
+
+- def:
     name: main
     static_off: ["str_cmp"]
     return: i32
@@ -372,9 +390,7 @@
             # beruehrt (gemeldet 22.10.2026).
             - call: [jscr.scene.set_text, "log_box", "+ cc -c src/main.c\ncc1: error: unknown option\n+ /opt/venv/bin/exodus build --all --config exodus-client.json --jobs 8 --target wasm32-unknown-emscripten --sysroot /opt/emsdk/upstream/emscripten/cache/sysroot\nmake: *** [main.o] Error 1\n"]
             - decl: [jshl, ptr<ShellScreen>, { new: ShellScreen }]
-            - call: [jshl.init]
-            - call: [jshl.set_status, 1, 2, 2, "api-main #12 laeuft"]
-            - call: [jshl.mark_area, 0]
+            - call: [shell_for, jshl, want]
             - decl: [envm2, map<string:string>, { call: [sys.env] }]
             - if: { condition: { gt: [{ call: [envm2.contains, "SHOT_WIDE"] }, 0] }, then: [{ call: [jscr.toggle_wide] }] }
             - call: [jscr.paint, jview, "schuss"]
@@ -386,6 +402,7 @@
                 condition: { lt: [{ call: [time.mono_ms] }, j_end] }
                 body:
                   - call: [jscr.paint, jview, "schuss"]
+                  - call: [jshl.poll_folders]
                   - call: [gl.clear_all, 0.04, 0.04, 0.08, 1.0]
                   - call: [engine.draw_scene]
                   # §107.1b: der Raum kommt NACH der Oberflaeche.
@@ -410,9 +427,7 @@
             - call: [pscr.new_job]
             - call: [pscr.scene.focus, "src_box"]
             - decl: [shl, ptr<ShellScreen>, { new: ShellScreen }]
-            - call: [shl.init]
-            - call: [shl.set_status, 1, 2, 2, "Lauf #412 laeuft (4/6 Lanes)"]
-            - call: [shl.mark_area, 0]
+            - call: [shell_for, shl, want]
             - decl: [p_end, i64, { +: [{ call: [time.mono_ms] }, hold] }]
             - while:
                 condition: { lt: [{ call: [time.mono_ms] }, p_end] }
@@ -456,6 +471,11 @@
           condition: { eq: [want, "LoginScene"] }
           then:
             - call: [scene.set_texture, "logo_img", { call: [gl.tex, "cosmos_logo"] }]
+      # Die Huelle (Seitenleiste, Kopf- und Fusszeile) gehoert in jedes Bild ausser
+      # der Anmeldung: ohne sie sieht man nicht, ob der Inhalt neben der Leiste
+      # Platz hat.
+      - decl: [gshl, ptr<ShellScreen>, { new: ShellScreen }]
+      - if: { condition: { neq: [want, "LoginScene"] }, then: [{ call: [shell_for, gshl, want] }] }
 
       # ControllerScene (doc/spec/108 + 109): mit Inhalt, sonst sagt das Bild nichts ueber
       # Zeilennummern und ueber die Trennung Ausgabe/Befunde.  Der Befund ist echt —
@@ -656,14 +676,14 @@
                                     - set: [ld_txt, "${a_pct}% · ${a_mb} MB"]
                               - call: [arow.set_text, "load_lblx", ld_txt]
                         - set: [agi, { +: [agi, 1] }]
+            - call: [gshl.poll_folders]
             - call: [gl.clear_all, 0.04, 0.04, 0.08, 1.0]
             - call: [engine.draw_scene]
-            # Der Ausschnitt des Netzbildes: x 378, y 160, 524x400 (y zaehlt in
-            # GL von unten) — dieselben Masse wie ClusterScreen.draw3d.
+            # Netzbild: dieselben Masse wie ClusterScreen.draw3d (GL-y von unten).
             - if:
                 condition: { '&&': [{ eq: [want, "ClusterScene"] }, { gt: [c_body.len, 0] }] }
                 then:
-                  - call: [c_view.draw, c_body, 378, 160, 524, 400]
+                  - call: [c_view.draw, c_body, 496, 160, 455, 400]
                   - call: [gl.viewport, 0, 0, 1280, 720]
             - call: [engine.swap, win]
       - call: [engine.destroy_window, win]

@@ -614,15 +614,15 @@
             - decl: [scale_x, f32, { '/': [{ cast: [win_w, f32] }, 1280.0] }]
             - decl: [scale_y, f32, { '/': [{ cast: [win_h, f32] }, 720.0] }]
             # Schmal: die Pipeline-Spalte.  Gross: die ganze Inhaltsflaeche.
-            - decl: [des_x, f32, 906.0]
-            - decl: [des_w, f32, 350.0]
+            - decl: [des_x, f32, 955.0]
+            - decl: [des_w, f32, 304.0]
             - decl: [des_h, f32, 436.0]
             - decl: [des_bot, f32, 116.0]
             - if:
                 condition: { eq: [<.wide_view, 1] }
                 then:
-                  - set: [des_x, 24.0]
-                  - set: [des_w, 1232.0]
+                  - set: [des_x, 189.0]
+                  - set: [des_w, 1070.0]
                   - set: [des_h, 500.0]
                   - set: [des_bot, 54.0]
             - decl: [left, i32, { cast: [{ '*': [des_x, scale_x] }, i32] }]
@@ -716,15 +716,15 @@
             - decl: [mouse_x, f32, { call: [engine.mouse_design_x] }]
             - decl: [mouse_y, f32, { call: [engine.mouse_design_y] }]
             # Das Feld, in dem gedreht und gewaehlt wird — es folgt dem Modus.
-            - decl: [box_x0, f32, 906.0]
-            - decl: [box_x1, f32, 1256.0]
+            - decl: [box_x0, f32, 955.0]
+            - decl: [box_x1, f32, 1259.0]
             - decl: [box_y0, f32, 168.0]
             - decl: [box_y1, f32, 604.0]
             - if:
                 condition: { eq: [<.wide_view, 1] }
                 then:
-                  - set: [box_x0, 24.0]
-                  - set: [box_x1, 1256.0]
+                  - set: [box_x0, 189.0]
+                  - set: [box_x1, 1259.0]
                   - set: [box_y0, 166.0]
                   - set: [box_y1, 666.0]
             - decl: [inside, i32, 0]

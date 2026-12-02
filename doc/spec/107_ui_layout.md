@@ -655,3 +655,23 @@ Meldung des Nutzers: *„stage 2 ist nun fehlgeschlagen, warum steht da nicht"*.
   Die Ansicht sagt deshalb jetzt, **wie lange** sie schon still ist — „· seit 42s still" neben
   dem Stufennamen, ab 5 Sekunden.  Eine Zahl, die man beobachten kann, ist der Unterschied
   zwischen Warten und Rätselraten.
+
+## 107.7 Navigation in der Seitenleiste (02.12.2026)
+
+Auf Wunsch (02.12.2026, „ja bitte" zur Frage nach einer linken Seitenleiste nach dem Muster
+von Jenkins und Rancher) steht die Navigation nicht mehr als Reiterreihe oben, sondern links.
+
+- **F107-55: Bereiche untereinander, links.**  `ShellScene` trägt eine 168 px breite Leiste:
+  oben „cosmos", darunter „Jobs", unter der Überschrift SYSTEM „Cluster", „Agenten",
+  „Controller", „Konten"; unten „Konto" und „Abmelden" — die gehören zur Person, nicht zur
+  Arbeit.  Der aktive Eintrag ist hinterlegt und in der Akzentfarbe beschriftet.  Rechts
+  neben der Leiste nennt eine Kopfzeile den Bereich („System / Agenten").  Muster, keine
+  Marke: weder Logo noch Farben der Vorbilder.
+- **F107-56: Der Inhalt beginnt bei x = 168.**  Alle Bereichs-Scenes und ihre Zeilen-Prefabs
+  sind waagerecht auf 1112 px gestaucht (x' = 168 + 0,869·x, Breiten · 0,869), Schriftgrößen
+  und senkrechte Maße unverändert.  Die 3D-Ausschnitte (Lauf-Ansicht, Cluster) und ihre
+  Mausfelder rechnen mit denselben Werten.  Überlagerungen (Token, Einrichten, Bedingungen)
+  bleiben bildschirmweit.
+- **F107-57: Die Ordner-Reiter verschwinden mit ihrer Leiste.**  Die Reiter sind eigene
+  Instanzen; den Container zu verbergen verbarg sie nicht, sie standen als leeres Kästchen
+  auf jedem Bildschirm.  `poll_folders` setzt ihre Sichtbarkeit jetzt jeden Rahmen.

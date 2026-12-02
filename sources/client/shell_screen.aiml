@@ -22,6 +22,7 @@
       - [folders,     list<string>]
       - [sel_folder,  string]
       - [folder_req,  i32]      # 1 = Auswahl hat sich geaendert, einmal abholbar
+      - [folder_vis,  i32]      # 1 = Ordnerleiste sichtbar (nur auf der Jobliste)
       # Wann wurde zuletzt gezeichnet?  Die rechte Spalte nennt ALTER („vor 3 s").
       # Nur bei neuen Daten nachzurechnen hiesse: die Angabe friert ein und
       # behauptet Frische, die sie nicht kennt.
@@ -38,6 +39,7 @@
             - call: [<.folders.push, "alle"]
             - set: [<.sel_folder, ""]
             - set: [<.folder_req, 0]
+            - set: [<.folder_vis, 1]
             # Build-Stempel einmal setzen (gilt fuer die ganze Anwendung, doc/spec/107).
             - decl: [bstamp, string, { call: [io.read_asset, "build_version"] }]
             - if: { condition: { gt: [bstamp.len, 0] }, then: [{ call: [<.scene.set_text, "build_lbl", "build ${bstamp}"] }] }
@@ -56,6 +58,7 @@
             - call: [<.reset_tab, "agent_btn"]
             - call: [<.reset_tab, "cons_btn"]
             - call: [<.reset_tab, "users_btn"]
+            - call: [<.reset_tab, "accnt_btn"]
             # F107-9: Liste (4) UND Job-Seite (0) gehoeren unter „Jobs" — die
             # Seite ist kein eigener Ort, sondern ein Job aus dieser Liste.
             # F107-10: Jobliste (4), Lauf-Ansicht (0) und Quelltext (5) sind
@@ -67,23 +70,34 @@
             # 7 = Konten.  8 = Konto: dessen Knopf steht oben rechts, nicht in der
             # Reiterleiste (F107-3) — darum bleibt dort KEIN Reiter markiert.
             - if: { condition: { eq: [which, 7] }, then: [{ call: [<.mark_tab, "users_btn"] }] }
+            # 8 = Konto: sein Eintrag steht unten in der Seitenleiste.
+            - if: { condition: { eq: [which, 8] }, then: [{ call: [<.mark_tab, "accnt_btn"] }] }
+            # Die Kopfzeile nennt den Bereich (Seitenleiste, User 2026-12-02).
+            - decl: [crumb, string, "Jobs"]
+            - if: { condition: { eq: [which, 2] }, then: [{ set: [crumb, "System / Cluster"] }] }
+            - if: { condition: { eq: [which, 3] }, then: [{ set: [crumb, "System / Agenten"] }] }
+            - if: { condition: { eq: [which, 5] }, then: [{ set: [crumb, "Jobs / Quelle"] }] }
+            - if: { condition: { eq: [which, 6] }, then: [{ set: [crumb, "System / Controller"] }] }
+            - if: { condition: { eq: [which, 7] }, then: [{ set: [crumb, "System / Konten"] }] }
+            - if: { condition: { eq: [which, 8] }, then: [{ set: [crumb, "Konto"] }] }
+            - call: [<.scene.set_text, "crumb_lbl", crumb]
             - set: [<.area, which]
 
       - def:
           name: reset_tab
           args: [[btn, string]]
           body:
-            - call: [<.scene.set_bg_color, btn, 0x1A2030FF]
-            - call: [<.scene.set_border_color, btn, 0x3D5A77FF]
+            - call: [<.scene.set_bg_color, btn, 0x0E141EFF]
+            - call: [<.scene.set_border_color, btn, 0x0E141EFF]
             - call: [<.scene.set_color, btn, 0x8FA6BDFF]
 
       - def:
           name: mark_tab
           args: [[btn, string]]
           body:
-            - call: [<.scene.set_bg_color, btn, 0x2A3444FF]
-            - call: [<.scene.set_border_color, btn, 0xFFCC88FF]
-            - call: [<.scene.set_color, btn, 0xFFCC88FF]
+            - call: [<.scene.set_bg_color, btn, 0x1C2636FF]
+            - call: [<.scene.set_border_color, btn, 0x2E3B50FF]
+            - call: [<.scene.set_color, btn, 0xE8C060FF]
 
       - def:
           name: set_visible
@@ -191,6 +205,10 @@
                 condition: { lt: [tci, tcc] }
                 body:
                   - decl: [tab, prefab_instance, { call: [<.scene.container_row, "folder_tabs", tci] }]
+                  # Die Reiter sind eigene Instanzen: den Container zu verbergen
+                  # verbirgt sie NICHT (sie standen auf jedem Bildschirm, als
+                  # leeres Kaestchen oben links).
+                  - if: { condition: { neq: [tab, null] }, then: [{ call: [tab.set_visible, <.folder_vis] }] }
                   - if:
                       condition: { '&&': [{ neq: [tab, null] }, { lt: [tci, <.folders.len] }] }
                       then:
@@ -327,3 +345,5 @@
             - if: { condition: { eq: [<.initialized, 0] }, then: [{ return }] }
             - call: [<.scene.set_child_visible, "folder_bar", vis]
             - call: [<.scene.set_child_visible, "folder_tabs", vis]
+            - set: [<.folder_vis, vis]
+            - call: [<.poll_folders]

@@ -227,8 +227,8 @@
             # sein.  y zaehlt in GL von UNTEN.
             - decl: [scale_x, f32, { '/': [{ cast: [win_w, f32] }, 1280.0] }]
             - decl: [scale_y, f32, { '/': [{ cast: [win_h, f32] }, 720.0] }]
-            - decl: [des_x, f32, 378.0]
-            - decl: [des_w, f32, 524.0]
+            - decl: [des_x, f32, 496.0]
+            - decl: [des_w, f32, 455.0]
             - decl: [des_h, f32, 400.0]
             - decl: [des_bot, f32, 160.0]
             - decl: [left, i32, { cast: [{ '*': [des_x, scale_x] }, i32] }]
@@ -303,7 +303,7 @@
             - decl: [mouse_y, f32, { call: [engine.mouse_design_y] }]
             - decl: [inside, i32, 0]
             - if:
-                condition: { '&&': [{ ge: [mouse_x, 378.0] }, { '&&': [{ le: [mouse_x, 902.0] }, { '&&': [{ ge: [mouse_y, 160.0] }, { le: [mouse_y, 560.0] }] }] }] }
+                condition: { '&&': [{ ge: [mouse_x, 496.0] }, { '&&': [{ le: [mouse_x, 952.0] }, { '&&': [{ ge: [mouse_y, 160.0] }, { le: [mouse_y, 560.0] }] }] }] }
                 then: [{ set: [inside, 1] }]
             - if: { condition: { eq: [inside, 0] }, then: [{ return }] }
             - if:
