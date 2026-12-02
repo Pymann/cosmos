@@ -71,7 +71,7 @@
                                 then:
                                   # No quiet fallback to the agent's disk (aiml
                                   # F62-170): the stage runs, nothing is kept.
-                                  - call: [log.warn, "[dispatch] ${out.stage_name}: layerstore ${where}, aber kein kontor erklaert (config.kontor.url) — laeuft ohne Schritt-Cache"]
+                                  - call: [log.warn, "[dispatch] ${out.stage_name}: layerstore ${where}, but no kontor is configured (config.kontor.url) — runs without the step cache"]
                                   - set: [out.cache_class, 0]
                                   - set: [out.resolve, ""]
                                   - set: [out.prev_key, ""]
