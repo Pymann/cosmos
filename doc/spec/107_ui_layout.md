@@ -675,3 +675,26 @@ von Jenkins und Rancher) steht die Navigation nicht mehr als Reiterreihe oben, s
 - **F107-57: Die Ordner-Reiter verschwinden mit ihrer Leiste.**  Die Reiter sind eigene
   Instanzen; den Container zu verbergen verbarg sie nicht, sie standen als leeres Kästchen
   auf jedem Bildschirm.  `poll_folders` setzt ihre Sichtbarkeit jetzt jeden Rahmen.
+
+## 107.8 Die Übersicht (02.12.2026)
+
+Die Jobliste (Bereich 4) ist die Übersicht nach dem Muster von Jenkins und Rancher; Muster,
+keine Marke.
+
+- **F107-58: Kennzahlen oben.**  Vier Karten: Läufe aktiv, in der Warteschlange,
+  fehlgeschlagen (24 h, gezählt am Ende des Laufs), Agenten verbunden (online laut Server).
+  Eine Kennzahl „Versionskonflikt" aus dem Entwurf gibt es nicht: die Daten kennen keinen.
+- **F107-59: Laufhistorie je Job.**  Jede Zeile zeigt die letzten zehn Läufe als Punkte,
+  neuester links, geordnet nach der Laufnummer (nie neu vergeben, F106-1), nicht nach der
+  Position im Schnappschuss.  Dazu: letzter Lauf mit Stufe („#412 · läuft, Stufe 2/4",
+  „fehlgeschlagen in push"), Dauer als m:ss, letzter Erfolg als Alter, Start-Knopf.  Fehlen
+  die Läufe im Schnappschuss, spricht der Job selbst (`last_status`, `last_ms`).
+- **F107-60: Rechte Spalte.**  Läuft gerade (laufend, dann wartend, höchstens drei, mit Stufe
+  und Agent), zuletzt fehlgeschlagen (drei, mit Stufe und Alter), Agenten (vier, Punkt und
+  Wort, Last und was er baut).
+- **F107-61: Gerechnet wird in `Overview`** (`sources/shared/overview.aiml`), ohne Fenster
+  geprüft in `test/test_overview.aiml`.  Neu gerechnet wird bei neuem Schnappschuss und jede
+  Sekunde, damit Alter und laufende Dauer weiterzählen.
+- **F107-62: Nur Zeichen, die der Font hat.**  Der Font zeichnet Codepunkte 32–255.
+  Gedankenstrich, typografische Anführungszeichen, „›" und „▶" erscheinen als Lücke; die
+  Übersicht schreibt darum „-", „/" und „Start".

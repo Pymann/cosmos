@@ -1,27 +1,44 @@
-# MainMenuScreen (cosmos) — Cluster/Account/Logout + Account-Overlay (E-Mail/Passwort ändern).
-# Trimmed from 9rooms: no arena/deck/card/forum/trade/rulebook/language — control plane only.
+# MainMenuScreen (cosmos) — die Uebersicht (doc/spec/107 §107.8).
+# Kennzahlen oben, die Jobs mit Laufhistorie links, rechts was gerade laeuft,
+# was zuletzt scheiterte und wer arbeitet.  Gerechnet wird in `Overview`
+# (ohne Fenster geprueft, test/test_overview.aiml), hier wird nur gezeichnet.
 - import: "sources/client/prefabs.aiml"
 - import: "sources/shared/pipe_status.aiml"
-- import: "sources/shared/dashboard.aiml"
+- import: "sources/shared/overview.aiml"
+- import: "sources/models/agent_list.aiml"
 - import: "sources/client/net/live_state.aiml"
 - import: "sources/client/net/session_state.aiml"     # net_change_email/password + <.session.email
+
+# Eine Farbe je Zustand — dieselben wie in der Legende der Lauf-Ansicht.
+- def:
+    name: status_color
+    args: [[code, i32]]
+    return: i32
+    body:
+      - if: { condition: { eq: [code, PipeStatus.done] }, then: [{ return: 0x66CC88FF }] }
+      - if: { condition: { eq: [code, PipeStatus.failed] }, then: [{ return: 0xDD6655FF }] }
+      - if: { condition: { eq: [code, PipeStatus.running] }, then: [{ return: 0xFFCC66FF }] }
+      - if: { condition: { eq: [code, PipeStatus.queued] }, then: [{ return: 0x5588BBFF }] }
+      - if: { condition: { eq: [code, PipeStatus.pending] }, then: [{ return: 0x5588BBFF }] }
+      - if: { condition: { eq: [code, PipeStatus.paused] }, then: [{ return: 0xB58CE8FF }] }
+      - return: 0x667788FF
 
 - class:
     name: MainMenuScreen
     members:
       # Kollaborateur; von der Gruppe ueber `sees: [session]` verdrahtet (spec/58 §5.1).
       - [session, ref<SessionState>]
-      # doc/spec/106: die Uebersicht rechnet (Dashboard), der Bildschirm zeichnet.
       - [live,      ref<LiveState>]
-      - [dash,      Dashboard]
+      - [ovw,       Overview]
       # F107-7: die gebundene Liste gibt der Zeilen-ANZAHL ihre Wahrheit; der
-      # Inhalt jeder Zeile kommt aus dem Schnappschuss (eine zweite Kopie der
-      # Jobs waere die zweite Quelle, die §104.0 schon einmal teuer war).
+      # Inhalt jeder Zeile kommt aus dem Schnappschuss.
       - [row_ids,   list<string>]
       # Zeile → Job-Index im Schnappschuss.  Mit einem Ordnerfilter ist die
-      # Zeilennummer NICHT mehr die Jobnummer, und genau daran gehen solche
-      # Listen kaputt.
+      # Zeilennummer NICHT mehr die Jobnummer.
       - [row_idx,   list<i32>]
+      # Die gerechneten Zeilen, je Zeile eine — neu bei neuem Schnappschuss
+      # und jede Sekunde (die Angaben „vor 2 h" und die laufende Dauer altern).
+      - [lines,     list<JobLine>]
       # Gewaehlter Ordner („" = alle), kommt aus der Huelle (doc/spec/107 F107-5).
       - [folder,    string]
       # Geklickte Zeile, einmal abholbar (-1 = nichts).  Der Bildschirm RUFT
@@ -30,6 +47,7 @@
       - [start_req, i32]
       - [new_req,   i32]
       - [shown_seq, i32]
+      - [paint_ms,  i64]
       - [initialized, i32]
       - [scene,        prefab_instance]
       - [is_visible,   i32]
@@ -47,6 +65,7 @@
             - set: [<.open_req, -1]
             - set: [<.start_req, -1]
             - set: [<.new_req, 0]
+            - set: [<.shown_seq, -1]
             - set: [<.initialized, 1]
             - set: [<.is_visible, 1]
       - def:
@@ -56,15 +75,191 @@
             - if: { condition: { eq: [<.initialized, 0] }, then: [{ return }] }
             - call: [<.scene.set_visible, vis]
             - set: [<.is_visible, vis]
-      # fill_rows: JEDE Zeile aus dem Schnappschuss beschriften und ihre Klicks
-      # einsammeln.  Der Bildschirm ruft den Server NICHT selbst (doc/spec/105):
-      # er merkt sich den Wunsch, der Wirt fuehrt ihn aus.
+
+      # paint_view: alles aus EINEM Schnappschuss neu rechnen (F104-1).  Oeffentlich,
+      # damit die Aufnahme-Harness (test/ui_shot.aiml) ohne Server zeichnen kann.
+      - def:
+          name: paint_view
+          access: public
+          static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>], [lst, ref<AgentList>], [now_ms, i64]]
+          body:
+            - call: [<.row_ids.clear]
+            - call: [<.row_idx.clear]
+            - call: [<.lines.clear]
+            - decl: [rix, i32, 0]
+            - while:
+                condition: { lt: [rix, view.job_defs.len] }
+                body:
+                  - decl: [jrec, JobDef, { at: [view.job_defs, rix] }]
+                  - decl: [take, i32, 1]
+                  - if:
+                      condition: { gt: [<.folder.len, 0] }
+                      then:
+                        - set: [take, { call: [jrec.name.starts_with, "${<.folder}/"] }]
+                  - if:
+                      condition: { eq: [take, 1] }
+                      then:
+                        - call: [<.row_ids.push, jrec.job_id]
+                        - call: [<.row_idx.push, rix]
+                        - call: [<.lines.push, { call: [<.ovw.job_line, view, jrec, now_ms] }]
+                  - set: [rix, { +: [rix, 1] }]
+            - decl: [n_all, i32, view.job_defs.len]
+            - decl: [none_txt, string, ""]
+            - if: { condition: { eq: [n_all, 0] }, then: [{ set: [none_txt, "Kein Job angelegt. Rechts oben über + Neuer Job einen anlegen."] }] }
+            - if: { condition: { '&&': [{ eq: [<.row_ids.len, 0] }, { gt: [n_all, 0] }] }, then: [{ set: [none_txt, "Kein Job in diesem Ordner."] }] }
+            - call: [<.scene.set_text, "jobs_none", none_txt]
+            - decl: [hdr, string, "Jobs  ${n_all}"]
+            - if: { condition: { gt: [<.folder.len, 0] }, then: [{ set: [hdr, "Jobs in ${<.folder}  ${<.row_ids.len} von ${n_all}"] }] }
+            - call: [<.scene.set_text, "jobs_hdr", hdr]
+            - call: [<.paint_kpis, view, lst, now_ms]
+            - call: [<.paint_running, view, now_ms]
+            - call: [<.paint_failed, view, now_ms]
+            - call: [<.paint_agents, lst]
+
+      - def:
+          name: paint_kpis
+          static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>], [lst, ref<AgentList>], [now_ms, i64]]
+          body:
+            - decl: [n_busy, i32, { call: [<.ovw.count_status, view, "running"] }]
+            - decl: [n_wait, i32, { call: [<.ovw.count_status, view, "queued"] }]
+            - decl: [n_fail, i32, { call: [<.ovw.failed_since, view, { -: [now_ms, 86400000] }] }]
+            - call: [<.scene.set_text, "kpi_val0", "${n_busy}"]
+            - call: [<.scene.set_text, "kpi_val1", "${n_wait}"]
+            - call: [<.scene.set_text, "kpi_val2", "${n_fail}"]
+            - decl: [total, i32, 0]
+            - decl: [online, i32, 0]
+            - if:
+                condition: { pneq: [lst, null] }
+                then:
+                  - decl: [aix, i32, 0]
+                  - while:
+                      condition: { lt: [aix, lst.agents.len] }
+                      body:
+                        - decl: [arow, AgentInfo, { at: [lst.agents, aix] }]
+                        - set: [total, { +: [total, 1] }]
+                        # `online` entscheidet der SERVER (F104-3).
+                        - if: { condition: { eq: [arow.online, 1] }, then: [{ set: [online, { +: [online, 1] }] }] }
+                        - set: [aix, { +: [aix, 1] }]
+            - call: [<.scene.set_text, "kpi_val3", "${online} / ${total}"]
+
+      # Laeuft gerade: laufende, dann wartende Laeufe — ein Lauf, den kein Agent
+      # genommen hat, gehoert dazu (Dashboard.running, doc/spec/103 F103-3a).
+      - def:
+          name: paint_running
+          static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>], [now_ms, i64]]
+          body:
+            - decl: [busy, list<i32>, { call: [<.ovw.recent, view, "running", 3] }]
+            - decl: [wait, list<i32>, { call: [<.ovw.recent, view, "queued", 3] }]
+            - decl: [shown, list<i32>]
+            - decl: [bix, i32, 0]
+            - while:
+                condition: { lt: [bix, busy.len] }
+                body: [{ call: [shown.push, { at: [busy, bix] }] }, { set: [bix, { +: [bix, 1] }] }]
+            - decl: [wix, i32, 0]
+            - while:
+                condition: { '&&': [{ lt: [wix, wait.len] }, { lt: [shown.len, 3] }] }
+                body: [{ call: [shown.push, { at: [wait, wix] }] }, { set: [wix, { +: [wix, 1] }] }]
+            - call: [<.scene.set_text, "run_count", "${{ +: [busy.len, wait.len] }}"]
+            - decl: [none_txt, string, ""]
+            - if: { condition: { eq: [shown.len, 0] }, then: [{ set: [none_txt, "Nichts läuft gerade."] }] }
+            - call: [<.scene.set_text, "run_none", none_txt]
+            - decl: [slot, i32, 0]
+            - while:
+                condition: { lt: [slot, 3] }
+                body:
+                  - decl: [used, i32, { lt: [slot, shown.len] }]
+                  - call: [<.scene.set_child_visible, "run_dot${slot}", used]
+                  - call: [<.scene.set_child_visible, "run_name${slot}", used]
+                  - call: [<.scene.set_child_visible, "run_time${slot}", used]
+                  - call: [<.scene.set_child_visible, "run_sub${slot}", used]
+                  - if:
+                      condition: { eq: [used, 1] }
+                      then:
+                        - decl: [run, PipelineRun, { at: [view.pipelines, { at: [shown, slot] }] }]
+                        - call: [<.scene.set_text, "run_name${slot}", "${run.pipeline_name} #${run.build_number}"]
+                        - call: [<.scene.set_bg_color, "run_dot${slot}", { call: [status_color, { call: [pipe_status_of, run.status] }] }]
+                        - decl: [took, string, ""]
+                        - if: { condition: { gt: [run.started_ms, 0] }, then: [{ set: [took, { call: [<.ovw.clock, { -: [now_ms, run.started_ms] }] }] }] }
+                        - call: [<.scene.set_text, "run_time${slot}", took]
+                        - decl: [where, string, { call: [<.ovw.stage_note, run] }]
+                        - if: { condition: { eq: [run.status, "running"] }, then: [{ set: [where, { call: [<.ovw.running_where, run] }] }] }
+                        - call: [<.scene.set_text, "run_sub${slot}", where]
+                  - set: [slot, { +: [slot, 1] }]
+
+      - def:
+          name: paint_failed
+          static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>], [now_ms, i64]]
+          body:
+            - decl: [failed, list<i32>, { call: [<.ovw.recent, view, "failed", 3] }]
+            - decl: [none_txt, string, ""]
+            - if: { condition: { eq: [failed.len, 0] }, then: [{ set: [none_txt, "Kein Fehlschlag im Schnappschuss."] }] }
+            - call: [<.scene.set_text, "fail_none", none_txt]
+            - decl: [slot, i32, 0]
+            - while:
+                condition: { lt: [slot, 3] }
+                body:
+                  - decl: [used, i32, { lt: [slot, failed.len] }]
+                  - call: [<.scene.set_child_visible, "fail_dot${slot}", used]
+                  - call: [<.scene.set_child_visible, "fail_name${slot}", used]
+                  - call: [<.scene.set_child_visible, "fail_sub${slot}", used]
+                  - if:
+                      condition: { eq: [used, 1] }
+                      then:
+                        - decl: [run, PipelineRun, { at: [view.pipelines, { at: [failed, slot] }] }]
+                        - call: [<.scene.set_text, "fail_name${slot}", "${run.pipeline_name} #${run.build_number}"]
+                        - decl: [when, string, ""]
+                        - if: { condition: { gt: [run.ended_ms, 0] }, then: [{ set: [when, " · vor ${{ call: [<.ovw.pres.ago, run.ended_ms, now_ms] }}"] }] }
+                        - call: [<.scene.set_text, "fail_sub${slot}", "${{ call: [<.ovw.stage_note, run] }}${when}"]
+                  - set: [slot, { +: [slot, 1] }]
+
+      # Agenten: Punkt UND Wort (F107-22), dazu die Last und was er tut.
+      - def:
+          name: paint_agents
+          static_off: ["str_cmp"]
+          args: [[lst, ref<AgentList>]]
+          body:
+            - decl: [count, i32, 0]
+            - if: { condition: { pneq: [lst, null] }, then: [{ set: [count, lst.agents.len] }] }
+            - decl: [none_txt, string, ""]
+            - if: { condition: { eq: [count, 0] }, then: [{ set: [none_txt, "Kein Agent bekannt."] }] }
+            - call: [<.scene.set_text, "agt_none", none_txt]
+            - decl: [slot, i32, 0]
+            - while:
+                condition: { lt: [slot, 4] }
+                body:
+                  - decl: [used, i32, { lt: [slot, count] }]
+                  - call: [<.scene.set_child_visible, "agt_dot${slot}", used]
+                  - call: [<.scene.set_child_visible, "agt_line${slot}", used]
+                  - if:
+                      condition: { eq: [used, 1] }
+                      then:
+                        - decl: [arow, AgentInfo, { at: [lst.agents, slot] }]
+                        - decl: [said, string, "nicht verbunden"]
+                        - decl: [dotc, i32, 0x667788FF]
+                        - if:
+                            condition: { eq: [arow.online, 1] }
+                            then:
+                              - set: [dotc, 0x66CC88FF]
+                              - set: [said, "bereit"]
+                              - if: { condition: { gt: [arow.current_run.len, 0] }, then: [{ set: [said, "baut ${arow.current_run}"] }] }
+                              - if:
+                                  condition: { neq: [arow.res_seen, 0] }
+                                  then: [{ set: [said, "${{ /: [arow.cpu_permille, 10] }} % · ${said}"] }]
+                        - call: [<.scene.set_bg_color, "agt_dot${slot}", dotc]
+                        - call: [<.scene.set_text, "agt_line${slot}", "${arow.agent_id} · ${said}"]
+                  - set: [slot, { +: [slot, 1] }]
+
+      # fill_rows: JEDE Zeile aus den gerechneten Zeilen beschriften und ihre Klicks
+      # einsammeln — jeden Rahmen, weil der Container seine Zeilen selbst aufspannt.
       - def:
           name: fill_rows
           static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>]]
           body:
-            - if: { condition: { peq: [<.live, null] }, then: [{ return }] }
-            - if: { condition: { eq: [{ call: [<.live.has] }, 0] }, then: [{ return }] }
             - decl: [rcc, i32, { call: [<.scene.container_row_count, "jobs_list"] }]
             - decl: [rci, i32, 0]
             - while:
@@ -72,49 +267,26 @@
                 body:
                   - decl: [row, prefab_instance, { call: [<.scene.container_row, "jobs_list", rci] }]
                   - if:
-                      condition: { '&&': [{ neq: [row, null] }, { lt: [rci, <.row_idx.len] }] }
+                      condition: { '&&': [{ neq: [row, null] }, { '&&': [{ lt: [rci, <.row_idx.len] }, { lt: [rci, <.lines.len] }] }] }
                       then:
                         - decl: [jpos, i32, { at: [<.row_idx, rci] }]
-                        - decl: [job, JobDef, { at: [<.live.view.job_defs, jpos] }]
+                        - decl: [job, JobDef, { at: [view.job_defs, jpos] }]
+                        - decl: [line, JobLine, { at: [<.lines, rci] }]
                         - decl: [row_name, string, job.name]
-                        - if: { condition: { eq: [job.enabled, 0] }, then: [{ set: [row_name, "${job.name}  (abgeschaltet)"] }] }
+                        - if: { condition: { eq: [job.enabled, 0] }, then: [{ set: [row_name, "${job.name}  (aus)"] }] }
                         - call: [row.set_text, "name_lblx", row_name]
-                        - decl: [last, string, "noch nie gelaufen"]
-                        - decl: [dotc, i32, 0x667788FF]
-                        - if:
-                            condition: { gt: [job.last_status.len, 0] }
-                            then:
-                              - decl: [secs, i64, { /: [job.last_ms, 1000] }]
-                              - set: [last, "${job.last_status} in ${secs} s"]
-                              # Ueber den ENUM, nicht ueber Stringvergleiche: hier stand
-                              # `== "ok"` — ein Wort, das dieses System nicht kennt
-                              # (`run_outcome` liefert "done"/"failed").  Der Vergleich
-                              # traf nie zu und faerbte JEDEN abgeschlossenen Lauf rot
-                              # (User 2026-10-18).  `PipeStatus.ok` waere ein
-                              # Uebersetzungsfehler gewesen; `"ok"` ist ein gueltiger
-                              # String, und genau das ist der Unterschied.
-                              #
-                              # Dreiwertig: Unbekanntes bleibt grau statt still gruen —
-                              # daneben steht das Wort, also kann man es lesen.
-                              - decl: [st_code, i32, { call: [pipe_status_of, job.last_status] }]
-                              - if: { condition: { eq: [st_code, PipeStatus.done] }, then: [{ set: [dotc, 0x66CC88FF] }] }
-                              - if: { condition: { eq: [st_code, PipeStatus.failed] }, then: [{ set: [dotc, 0xDD6655FF] }] }
-                        - call: [row.set_text, "last_lblx", last]
-                        - call: [row.set_bg_color, "stat_dotx", dotc]
-                        # Was die zwei Zahlen SIND, steht jetzt im Wert.  `runs_total`
-                        # zaehlt ABGESCHLOSSENE Laeufe (note_run_result laeuft erst, wenn
-                        # ein Lauf ein Ergebnis hat) — die Lauf-NUMMER zaehlt gestartete.
-                        # Die Differenz sind Laeufe ohne Ergebnis: abgebrochen, Agent weg,
-                        # Server neu gestartet.  Sie zu verschweigen laesst die Luecke wie
-                        # einen Zaehlfehler aussehen (User 2026-10-18: „bilanz 0/6, es gibt
-                        # schon 10 laeufe").
-                        - call: [row.set_text, "tally_lbl", "${job.runs_total} fertig · ${job.runs_failed} gescheitert"]
-                        - decl: [started, i32, { -: [job.next_build, 1] }]
-                        - decl: [no_result, i32, { -: [started, job.runs_total] }]
-                        - if:
-                            condition: { gt: [no_result, 0] }
-                            then: [{ call: [row.set_text, "tally_sub", "${no_result} ohne Ergebnis"] }]
-                            else: [{ call: [row.set_text, "tally_sub", ""] }]
+                        - call: [row.set_text, "last_lblx", line.last_txt]
+                        - call: [row.set_text, "dura_lblx", line.dur_txt]
+                        - call: [row.set_text, "okay_lblx", line.ok_txt]
+                        - call: [row.set_bg_color, "stat_dotx", { call: [status_color, line.state] }]
+                        - decl: [hix, i32, 0]
+                        - while:
+                            condition: { lt: [hix, 10] }
+                            body:
+                              - decl: [has_run, i32, { lt: [hix, line.hist.len] }]
+                              - call: [row.set_child_visible, "hist${hix}", has_run]
+                              - if: { condition: { eq: [has_run, 1] }, then: [{ call: [row.set_bg_color, "hist${hix}", { call: [status_color, { at: [line.hist, hix] }] }] }] }
+                              - set: [hix, { +: [hix, 1] }]
                         # Starten hat Vorrang vor Oeffnen: der Knopf liegt oben,
                         # sonst wuerde ein Start versehentlich den Editor aufziehen.
                         - if:
@@ -126,8 +298,6 @@
                                   then: [{ set: [<.open_req, jpos] }]
                   - set: [rci, { +: [rci, 1] }]
 
-      # take_open / take_start: einmal abholen, dann geloescht — ein Wunsch, der
-      # stehen bleibt, wird in jedem Rahmen erneut ausgefuehrt.
       # set_folder: die Ordnerwahl kommt aus der Huelle (doc/spec/107 F107-5).
       # shown_seq zuruecksetzen, sonst wartet die Liste auf den naechsten
       # Schnappschuss und der Klick waere wirkungslos.
@@ -141,6 +311,8 @@
             - set: [<.folder, name]
             - set: [<.shown_seq, -1]
 
+      # take_new / take_open / take_start: einmal abholen, dann geloescht — ein
+      # Wunsch, der stehen bleibt, wird in jedem Rahmen erneut ausgefuehrt.
       - def:
           name: take_new
           access: public
@@ -149,7 +321,6 @@
             - decl: [want, i32, <.new_req]
             - set: [<.new_req, 0]
             - return: want
-
       - def:
           name: take_open
           access: public
@@ -170,53 +341,21 @@
       - def:
           name: render
           static_off: ["str_cmp"]
+          args: [[lst, ref<AgentList>]]
           body:
             - if: { condition: { eq: [<.initialized, 0] }, then: [{ call: [<.init] }] }
-            # doc/spec/106 §106.2: nur bei NEUEM Schnappschuss neu rechnen — eine
-            # Uebersicht, die jeden Rahmen neu formatiert, kostet Strom ohne Aussage.
+            - if: { condition: { peq: [<.live, null] }, then: [{ return }] }
+            - if: { condition: { eq: [{ call: [<.live.has] }, 0] }, then: [{ return }] }
+            # Neu rechnen bei NEUEM Schnappschuss oder nach einer Sekunde — die
+            # Altersangaben laufen weiter, auch wenn der Server schweigt.
+            - decl: [now_ms, i64, { call: [<.live.server_now] }]
+            - decl: [snap_seq, i32, { call: [<.live.revision] }]
             - if:
-                condition: { '&&': [{ pneq: [<.live, null] }, { gt: [{ call: [<.live.has] }, 0] }] }
+                condition: { '||': [{ neq: [snap_seq, <.shown_seq] }, { ge: [{ -: [now_ms, <.paint_ms] }, 1000] }] }
                 then:
-                  - decl: [snap_seq, i32, { call: [<.live.revision] }]
-                  - if:
-                      condition: { neq: [snap_seq, <.shown_seq] }
-                      then:
-                        - set: [<.shown_seq, snap_seq]
-                        # Zeilen-Identitaeten neu setzen: die Anzahl steuert, wie
-                        # viele Zeilen der Container aufspannt.
-                        - call: [<.row_ids.clear]
-                        - call: [<.row_idx.clear]
-                        - decl: [rix, i32, 0]
-                        - while:
-                            condition: { lt: [rix, <.live.view.job_defs.len] }
-                            body:
-                              - decl: [jrec, JobDef, { at: [<.live.view.job_defs, rix] }]
-                              - decl: [take, i32, 1]
-                              - if:
-                                  condition: { gt: [<.folder.len, 0] }
-                                  then:
-                                    - set: [take, { call: [jrec.name.starts_with, "${<.folder}/"] }]
-                              - if:
-                                  condition: { eq: [take, 1] }
-                                  then:
-                                    - call: [<.row_ids.push, jrec.job_id]
-                                    - call: [<.row_idx.push, rix]
-                              - set: [rix, { +: [rix, 1] }]
-                        # F107-4: die Fusszeile des Bildschirms nennt die Menge, nicht den Zustand
-                        # des Netzes — der steht in der Huelle und wuerde hier doppelt stehen.
-                        - decl: [n_jobs, i32, <.row_ids.len]
-                        - decl: [n_all, i32, <.live.view.job_defs.len]
-                        - decl: [n_runs, i32, <.live.view.pipelines.len]
-                        - if:
-                            condition: { eq: [n_jobs, n_all] }
-                            then: [{ call: [<.scene.set_text, "status_lbl", "${n_jobs} Jobs, ${n_runs} Laeufe bekannt"] }]
-                            else: [{ call: [<.scene.set_text, "status_lbl", "${n_jobs} von ${n_all} Jobs (Ordner ${<.folder}), ${n_runs} Laeufe bekannt"] }]
-                        - decl: [none_txt, string, ""]
-                        - if: { condition: { eq: [n_all, 0] }, then: [{ set: [none_txt, "Kein Job angelegt — oben über „Pipelines“ einen anlegen."] }] }
-                        - if: { condition: { '&&': [{ eq: [n_jobs, 0] }, { gt: [n_all, 0] }] }, then: [{ set: [none_txt, "Kein Job in diesem Ordner."] }] }
-                        - call: [<.scene.set_text, "jobs_none", none_txt]
+                  - set: [<.shown_seq, snap_seq]
+                  - set: [<.paint_ms, now_ms]
+                  - call: [<.paint_view, <.live.view, lst, now_ms]
             - if: { condition: { eq: [<.is_visible, 0] }, then: [{ return }] }
-            # Zeilen JEDEN Rahmen fuellen: der Container gleicht seine Anzahl selbst
-            # ab, eine Zeile kann also nach dem Schnappschuss entstehen (spec/44_6 §5c).
-            - call: [<.fill_rows]
+            - call: [<.fill_rows, <.live.view]
             - if: { condition: { eq: [{ call: [<.scene.child_clicked, "newjob_btn"] }, 1] }, then: [{ set: [<.new_req, 1] }] }

@@ -14,6 +14,7 @@
 - import: "sources/client/net/agents_state.aiml"
 - import: "sources/client/net/tokens_state.aiml"
 - import: "sources/client/cluster_screen.aiml"
+- import: "sources/client/main_menu_screen.aiml"
 - import: "sources/models/level_reqs.aiml"
 
 # Ein Lauf von Hand, damit das Gitter etwas zu zeigen hat (doc/spec/97 §97.7).
@@ -29,6 +30,84 @@
       - call: [axis.values.push, val_a]
       - if: { condition: { gt: [val_b.len, 0] }, then: [{ call: [axis.values.push, val_b] }] }
       - return: axis
+
+# Die Uebersicht (doc/spec/107 §107.8) mit erfundenen Jobs und Laeufen: ohne
+# Historie und gemischte Zustaende sagt das Bild nichts ueber die Farben.
+# `hist`: ein Buchstabe je Lauf, neuester zuerst — R laeuft, Q wartet,
+# P pausiert, D fertig, F fehlgeschlagen.
+- def:
+    name: demo_job
+    static_off: ["str_cmp"]
+    args: [[view, ptr<ClusterView>], [name, string], [hist, string], [top_no, i32], [now_ms, i64]]
+    return: { type: ptr<ClusterView>, lifetime: producer }
+    body:
+      - decl: [jdef, JobDef]
+      - set: [jdef.job_id, name]
+      - set: [jdef.name, name]
+      - set: [jdef.enabled, 1]
+      - call: [view.job_defs.push, jdef]
+      - decl: [pos, i32, 0]
+      - while:
+          condition: { lt: [pos, hist.len] }
+          body:
+            - decl: [code, string, { call: [hist.substr, pos, 1] }]
+            - decl: [run, PipelineRun]
+            - set: [run.job_id, name]
+            - set: [run.pipeline_name, name]
+            - set: [run.build_number, { -: [top_no, pos] }]
+            - set: [run.started_ms, { -: [now_ms, { +: [72000, { '*': [{ cast: [pos, i64] }, 10800000] }] }] }]
+            - set: [run.ended_ms, { +: [run.started_ms, { +: [60000, { '*': [{ cast: [pos, i64] }, 7000] }] }] }]
+            - decl: [first, PipelineStage]
+            - set: [first.name, "checkout"]
+            - set: [first.status, "done"]
+            - decl: [second, PipelineStage]
+            - set: [second.name, "build"]
+            - set: [second.status, "done"]
+            - set: [second.agent, "builder-1"]
+            - set: [run.status, "done"]
+            - if: { condition: { eq: [code, "F"] }, then: [{ set: [run.status, "failed"] }, { set: [second.name, "push"] }, { set: [second.status, "failed"] }] }
+            - if: { condition: { eq: [code, "R"] }, then: [{ set: [run.status, "running"] }, { set: [run.ended_ms, 0] }, { set: [second.status, "running"] }] }
+            - if: { condition: { eq: [code, "Q"] }, then: [{ set: [run.status, "queued"] }, { set: [run.started_ms, 0] }, { set: [run.ended_ms, 0] }, { set: [first.status, "pending"] }, { set: [second.status, "pending"] }] }
+            - if: { condition: { eq: [code, "P"] }, then: [{ set: [run.status, "paused"] }, { set: [run.ended_ms, 0] }, { set: [second.status, "paused"] }] }
+            - call: [run.stages.push, first]
+            - call: [run.stages.push, second]
+            - call: [view.pipelines.push, run]
+            - set: [pos, { +: [pos, 1] }]
+      - return: view
+
+- def:
+    name: shoot_menu
+    args: [[win, window_handle], [hold, i32]]
+    return: i32
+    body:
+      - decl: [now_ms, i64, { call: [time.now] }]
+      - decl: [view, ptr<ClusterView>, { new: ClusterView }]
+      - set: [view, { call: [demo_job, view, "build/api", "RFDDDFDDDD", 412, now_ms] }]
+      - set: [view, { call: [demo_job, view, "build/aiml-vom-base", "FDDDDDDD", 58, now_ms] }]
+      - set: [view, { call: [demo_job, view, "build/kontor", "DDDFDDDDDD", 33, now_ms] }]
+      - set: [view, { call: [demo_job, view, "deploy/web", "QDDDD", 19, now_ms] }]
+      - set: [view, { call: [demo_job, view, "deploy/staging", "FFDD", 7, now_ms] }]
+      - set: [view, { call: [demo_job, view, "test/nightly", "PDDDDDD", 101, now_ms] }]
+      - set: [view, { call: [demo_job, view, "test/ufo", "DDD", 12, now_ms] }]
+      - decl: [alist, ptr<AgentList>, { call: [demo_agents] }]
+      - decl: [shl, ptr<ShellScreen>, { new: ShellScreen }]
+      - call: [shell_for, shl, "MainMenuScene"]
+      - call: [shl.sync_folders, view]
+      - decl: [mscr, ptr<MainMenuScreen>, { new: MainMenuScreen }]
+      - call: [mscr.init]
+      - call: [mscr.paint_view, view, alist, now_ms]
+      - decl: [m_end, i64, { +: [{ call: [time.mono_ms] }, hold] }]
+      - while:
+          condition: { lt: [{ call: [time.mono_ms] }, m_end] }
+          body:
+            - call: [shl.poll_folders]
+            - call: [mscr.fill_rows, view]
+            - call: [gl.clear_all, 0.04, 0.04, 0.08, 1.0]
+            - call: [engine.draw_scene]
+            - call: [engine.swap, win]
+      - call: [engine.destroy_window, win]
+      - print: ["ui_shot MainMenuScene done"]
+      - return: 0
 
 - def:
     name: shoot_params
@@ -339,7 +418,7 @@
       #
       # Der Fall „RunsScene" ist am 15.10.2026 entfallen: die Lauf-Ansicht ist
       # die Job-Seite (doc/spec/107 F107-10), und RunsScreen gibt es nicht mehr.
-      - if: { condition: { eq: [want, "JobParamsScene"] }, then: [{ return: { call: [shoot_params, win, hold] } }] }
+      - if: { condition: { eq: [want, "JobParamsScene"] }, then: [{ return: { call: [shoot_params, win, hold] } }], else: [{ if: { condition: { eq: [want, "MainMenuScene"] }, then: [{ return: { call: [shoot_menu, win, hold] } }] } }] }
       # JobRunsScene: die drei Spalten MIT Daten — ohne Server.  Eine leere
       # Aufnahme zeigt nur, dass nichts uebereinanderliegt; ob Zeilen, Knoten
       # und Ausgabe zusammenpassen, sieht man erst mit Inhalt.

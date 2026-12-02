@@ -1,0 +1,115 @@
+# Die Uebersicht (doc/spec/107 §107.8), ohne Fenster: Kennzahlen, Laufhistorie
+# je Job (nach Nummer, nicht nach Position), Dauer, letzter Erfolg.
+# Expected exit code: 0
+
+- import: "sources/shared/overview.aiml"
+
+- def:
+    name: expect
+    args: [[what, string], [cond, i32]]
+    return: i32
+    body:
+      - if:
+          condition: { eq: [cond, 1] }
+          then: [{ call: [log.info, "  ok   ${what}"] }, { return: 0 }]
+      - call: [log.info, "  FAIL ${what}"]
+      - return: 1
+
+- model:
+    name: RunSpec
+    fields:
+      - [job_id,   string]
+      - [num,      i32]
+      - [status,   string]
+      - [start,    i64]
+      - [stop,     i64]
+      - [stage_st, string]
+
+- def:
+    name: spec_of
+    args: [[job_id, string], [num, i32], [status, string], [stage_st, string]]
+    return: { type: RunSpec, lifetime: producer }
+    body:
+      - decl: [spec, RunSpec]
+      - set: [spec.job_id, job_id]
+      - set: [spec.num, num]
+      - set: [spec.status, status]
+      - set: [spec.stage_st, stage_st]
+      - return: spec
+
+- def:
+    name: add_run
+    args: [[view, ref<ClusterView>], [spec, ref<RunSpec>], [start, i64], [stop, i64]]
+    body:
+      - decl: [run, PipelineRun]
+      - set: [run.job_id, spec.job_id]
+      - set: [run.build_number, spec.num]
+      - set: [run.status, spec.status]
+      - set: [run.started_ms, start]
+      - set: [run.ended_ms, stop]
+      - decl: [first, PipelineStage]
+      - set: [first.name, "checkout"]
+      - set: [first.status, "done"]
+      - call: [run.stages.push, first]
+      - decl: [second, PipelineStage]
+      - set: [second.name, "push"]
+      - set: [second.status, spec.stage_st]
+      - set: [second.agent, "builder-1"]
+      - call: [run.stages.push, second]
+      - call: [view.pipelines.push, run]
+
+- def:
+    name: main
+    static_off: ["str_cmp"]
+    return: i32
+    body:
+      - decl: [fails, i32, 0]
+      - decl: [ovw, ptr<Overview>, { new: Overview }]
+      - decl: [now, i64, 1760000000000]
+      - decl: [hour, i64, 3600000]
+      - decl: [view, ptr<ClusterView>, { new: ClusterView }]
+      - decl: [job, JobDef]
+      - set: [job.job_id, "j1"]
+      - set: [job.name, "deploy/staging"]
+      - call: [view.job_defs.push, job]
+      # Absichtlich NICHT nach Nummer geordnet.
+      - decl: [spec1, RunSpec, { call: [spec_of, "j1", 2, "done", "done"] }]
+      - call: [add_run, view, spec1, { -: [now, { '*': [5, hour] }] }, { -: [now, { '*': [4, hour] }] }]
+      - decl: [spec2, RunSpec, { call: [spec_of, "j1", 7, "failed", "failed"] }]
+      - call: [add_run, view, spec2, { -: [now, 125000] }, { -: [now, 77000] }]
+      - decl: [spec3, RunSpec, { call: [spec_of, "j1", 5, "done", "done"] }]
+      - call: [add_run, view, spec3, { -: [now, { '*': [3, hour] }] }, { -: [now, { '*': [2, hour] }] }]
+      - decl: [spec4, RunSpec, { call: [spec_of, "other", 9, "running", "running"] }]
+      - call: [add_run, view, spec4, { -: [now, 72000] }, 0]
+      - decl: [spec5, RunSpec, { call: [spec_of, "other", 10, "queued", "pending"] }]
+      - call: [add_run, view, spec5, 0, 0]
+      - decl: [spec6, RunSpec, { call: [spec_of, "other", 3, "failed", "failed"] }]
+      - call: [add_run, view, spec6, { -: [now, { '*': [30, hour] }] }, { -: [now, { '*': [29, hour] }] }]
+
+      - set: [fails, { +: [fails, { call: [expect, "1 laeuft", { eq: [{ call: [ovw.count_status, view, "running"] }, 1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "1 wartet", { eq: [{ call: [ovw.count_status, view, "queued"] }, 1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "24 h: nur der juengere Fehlschlag", { eq: [{ call: [ovw.failed_since, view, { -: [now, { '*': [24, hour] }] }] }, 1] }] }] }]
+
+      - decl: [line, JobLine, { call: [ovw.job_line, view, job, now] }]
+      - call: [log.info, "  last=${line.last_txt} dur=${line.dur_txt} ok=${line.ok_txt}"]
+      - set: [fails, { +: [fails, { call: [expect, "drei Laeufe in der Historie", { eq: [line.hist.len, 3] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "neuester zuerst (#7, gescheitert)", { eq: [{ at: [line.hist, 0] }, PipeStatus.failed] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "Zustand = neuester Lauf", { eq: [line.state, PipeStatus.failed] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "Stufe des Fehlschlags genannt", { eq: [line.last_txt, "#7 · fehlgeschlagen in push"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "Dauer 0:48", { eq: [line.dur_txt, "0:48"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "letzter Erfolg vor 2 h", { eq: [line.ok_txt, "vor 2 h"] }] }] }]
+
+      - decl: [never, JobDef]
+      - set: [never.job_id, "j0"]
+      - decl: [nline, JobLine, { call: [ovw.job_line, view, never, now] }]
+      - set: [fails, { +: [fails, { call: [expect, "nie gelaufen wird gesagt", { eq: [nline.last_txt, "noch nie gelaufen"] }] }] }]
+
+      - decl: [failed_ix, list<i32>, { call: [ovw.recent, view, "failed", 3] }]
+      - set: [fails, { +: [fails, { call: [expect, "zwei Fehlschlaege, juengster zuerst", { '&&': [{ eq: [failed_ix.len, 2] }, { eq: [{ at: [failed_ix, 0] }, 1] }] }] }] }]
+      - decl: [busy, PipelineRun, { at: [view.pipelines, 3] }]
+      - set: [fails, { +: [fails, { call: [expect, "wo der Lauf steht", { eq: [{ call: [ovw.running_where, busy] }, "Stufe push · builder-1"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "laufend: Stufe 2/2", { eq: [{ call: [ovw.stage_note, busy] }, "läuft, Stufe 2/2"] }] }] }]
+
+      - if: { condition: { gt: [fails, 0] }, then: [{ call: [log.info, "${fails} Pruefungen fehlgeschlagen"] }, { return: 1 }] }
+      - call: [log.info, "test_overview: alles gruen"]
+      - return: 0

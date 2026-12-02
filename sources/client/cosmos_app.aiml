@@ -250,7 +250,7 @@
                               - call: [<.show_area, 9]
                   - if: { condition: { eq: [<.area, 2] }, then: [{ call: [<.cluster.render, <.state.live, <.state.agents_state.list] }] }
                   - if: { condition: { eq: [<.area, 3] }, then: [{ call: [<.state.agents.render, <.state.agents_state, <.state.tokens_state] }] }
-                  - if: { condition: { eq: [<.area, 4] }, then: [{ call: [<.state.menu.render] }] }
+                  - if: { condition: { eq: [<.area, 4] }, then: [{ call: [<.state.menu.render, <.state.agents_state.list] }] }
                   # doc/spec/107 §107.6: Konten (7) und Konto (8) sind Bereiche.
                   # `poll_area` wird EINMAL je Rahmen gefragt (oben) — ein zweiter
                   # Aufruf sah denselben Klick noch und verdeckte den Fehler (F107-29).

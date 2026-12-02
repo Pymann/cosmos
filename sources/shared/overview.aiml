@@ -1,0 +1,253 @@
+# Overview — die Zahlen und Zeilen der Uebersicht (doc/spec/107 §107.8).
+#
+# Wie Dashboard: rechnen, nicht zeichnen.  Gelesen wird nur aus EINEM
+# Schnappschuss (doc/spec/104 F104-1); die Zeit kommt als Argument, damit
+# „vor 2 h" ohne Fenster pruefbar ist.
+
+- import: "sources/shared/cluster_view.aiml"
+- import: "sources/shared/pipe_status.aiml"
+- import: "sources/shared/presence.aiml"
+
+# Eine Zeile der Jobliste, fertig zum Zeichnen.
+- model:
+    name: JobLine
+    fields:
+      - [state,     i32]       # PipeStatus des neuesten Laufs (unknown = nie gelaufen)
+      - [last_txt,  string]    # „#412 · läuft, Stufe 2/4"
+      - [dur_txt,   string]    # „1:12" oder „–"
+      - [ok_txt,    string]    # „vor 2 h" oder „nie"
+      - [hist,      list<i32>] # PipeStatus der letzten Laeufe, neuester zuerst (hoechstens 10)
+
+- class:
+    name: Overview
+    members:
+      - [pres, Presence]
+    methods:
+      # ── Kennzahlen ──────────────────────────────────────────────────────
+      - def:
+          name: count_status
+          access: public
+          static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>], [want, string]]
+          return: i32
+          body:
+            - decl: [found, i32, 0]
+            - decl: [rix, i32, 0]
+            - while:
+                condition: { lt: [rix, view.pipelines.len] }
+                body:
+                  - decl: [run, PipelineRun, { at: [view.pipelines, rix] }]
+                  - if: { condition: { eq: [run.status, want] }, then: [{ set: [found, { +: [found, 1] }] }] }
+                  - set: [rix, { +: [rix, 1] }]
+            - return: found
+
+      # Fehlgeschlagen in den letzten 24 Stunden, gezaehlt am ENDE des Laufs.
+      - def:
+          name: failed_since
+          access: public
+          static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>], [since_ms, i64]]
+          return: i32
+          body:
+            - decl: [found, i32, 0]
+            - decl: [rix, i32, 0]
+            - while:
+                condition: { lt: [rix, view.pipelines.len] }
+                body:
+                  - decl: [run, PipelineRun, { at: [view.pipelines, rix] }]
+                  - if:
+                      condition: { '&&': [{ eq: [run.status, "failed"] }, { ge: [run.ended_ms, since_ms] }] }
+                      then: [{ set: [found, { +: [found, 1] }] }]
+                  - set: [rix, { +: [rix, 1] }]
+            - return: found
+
+      # ── Laeufe eines Jobs, neuester zuerst ─────────────────────────────
+      # Die Reihenfolge im Schnappschuss ist nicht zugesichert; die Nummer ist
+      # es (F106-1: nie neu vergeben).  Darum nach der Nummer, nicht nach der
+      # Position.  Zurueck kommen Indizes in `view.pipelines`.
+      - def:
+          name: runs_of
+          access: public
+          static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>], [job_id, string], [limit, i32]]
+          return: { type: list<i32>, lifetime: producer }
+          body:
+            - decl: [picked, list<i32>]
+            - decl: [below, i32, 2147483647]
+            - while:
+                condition: { lt: [picked.len, limit] }
+                body:
+                  - decl: [best, i32, -1]
+                  - decl: [best_no, i32, -1]
+                  - decl: [rix, i32, 0]
+                  - while:
+                      condition: { lt: [rix, view.pipelines.len] }
+                      body:
+                        - decl: [run, PipelineRun, { at: [view.pipelines, rix] }]
+                        - if:
+                            condition: { '&&': [{ eq: [run.job_id, job_id] }, { '&&': [{ lt: [run.build_number, below] }, { gt: [run.build_number, best_no] }] }] }
+                            then:
+                              - set: [best, rix]
+                              - set: [best_no, run.build_number]
+                        - set: [rix, { +: [rix, 1] }]
+                  - if: { condition: { lt: [best, 0] }, then: [{ return: picked }] }
+                  - call: [picked.push, best]
+                  - set: [below, best_no]
+            - return: picked
+
+      # m:ss — eine Dauer, die man vergleichen kann, ohne zu rechnen.
+      - def:
+          name: clock
+          access: public
+          args: [[span_ms, i64]]
+          return: { type: string, lifetime: producer }
+          body:
+            - if: { condition: { lt: [span_ms, 0] }, then: [{ return: "-" }] }
+            - decl: [secs, i64, { /: [span_ms, 1000] }]
+            - decl: [mins, i64, { /: [secs, 60] }]
+            - decl: [rest, i64, { -: [secs, { '*': [mins, 60] }] }]
+            - if: { condition: { lt: [rest, 10] }, then: [{ return: "${mins}:0${rest}" }] }
+            - return: "${mins}:${rest}"
+
+      # Wo der Lauf steht: „Stufe 2/4" beim Laufen, die gescheiterte Stufe beim Fehlschlag.
+      - def:
+          name: stage_note
+          access: public
+          static_off: ["str_cmp"]
+          args: [[run, ref<PipelineRun>]]
+          return: { type: string, lifetime: producer }
+          body:
+            - decl: [total, i32, run.stages.len]
+            - decl: [done, i32, 0]
+            - decl: [failed_at, string, ""]
+            - decl: [six, i32, 0]
+            - while:
+                condition: { lt: [six, total] }
+                body:
+                  - decl: [stg, PipelineStage, { at: [run.stages, six] }]
+                  - if: { condition: { eq: [stg.status, "done"] }, then: [{ set: [done, { +: [done, 1] }] }] }
+                  - if: { condition: { '&&': [{ eq: [stg.status, "failed"] }, { eq: [failed_at.len, 0] }] }, then: [{ set: [failed_at, stg.name] }] }
+                  - set: [six, { +: [six, 1] }]
+            - if: { condition: { eq: [run.status, "running"] }, then: [{ return: "läuft, Stufe ${{ +: [done, 1] }}/${total}" }] }
+            - if: { condition: { eq: [run.status, "queued"] }, then: [{ return: "wartet auf Agent" }] }
+            - if: { condition: { eq: [run.status, "paused"] }, then: [{ return: "pausiert" }] }
+            - if: { condition: { eq: [run.status, "done"] }, then: [{ return: "fertig" }] }
+            - if:
+                condition: { eq: [run.status, "failed"] }
+                then:
+                  - if: { condition: { gt: [failed_at.len, 0] }, then: [{ return: "fehlgeschlagen in ${failed_at}" }] }
+                  - return: "fehlgeschlagen"
+            - return: run.status
+
+      # ── Eine Zeile der Jobliste ────────────────────────────────────────
+      - def:
+          name: job_line
+          access: public
+          static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>], [job, ref<JobDef>], [now_ms, i64]]
+          return: { type: JobLine, lifetime: producer }
+          body:
+            - decl: [line, JobLine]
+            - set: [line.state, PipeStatus.unknown]
+            - set: [line.last_txt, "noch nie gelaufen"]
+            - set: [line.dur_txt, "-"]
+            - set: [line.ok_txt, "nie"]
+            - decl: [order, list<i32>, { call: [<.runs_of, view, job.job_id, 10] }]
+            - decl: [hix, i32, 0]
+            - while:
+                condition: { lt: [hix, order.len] }
+                body:
+                  - decl: [hrun, PipelineRun, { at: [view.pipelines, { at: [order, hix] }] }]
+                  - call: [line.hist.push, { call: [pipe_status_of, hrun.status] }]
+                  - set: [hix, { +: [hix, 1] }]
+            - if:
+                condition: { gt: [order.len, 0] }
+                then:
+                  - decl: [top, PipelineRun, { at: [view.pipelines, { at: [order, 0] }] }]
+                  - set: [line.state, { call: [pipe_status_of, top.status] }]
+                  - set: [line.last_txt, "#${top.build_number} · ${{ call: [<.stage_note, top] }}"]
+                  - if:
+                      condition: { gt: [top.started_ms, 0] }
+                      then:
+                        - decl: [stop, i64, top.ended_ms]
+                        - if: { condition: { le: [stop, 0] }, then: [{ set: [stop, now_ms] }] }
+                        - if: { condition: { eq: [top.status, "queued"] }, then: [{ set: [stop, -1] }] }
+                        - if: { condition: { gt: [stop, 0] }, then: [{ set: [line.dur_txt, { call: [<.clock, { -: [stop, top.started_ms] }] }] }] }
+                else:
+                  # Die Laeufe sind schon aus dem Schnappschuss gefallen — der
+                  # Job selbst weiss noch, wie sein letzter ausging.
+                  - if:
+                      condition: { gt: [job.last_status.len, 0] }
+                      then:
+                        - set: [line.state, { call: [pipe_status_of, job.last_status] }]
+                        - set: [line.last_txt, job.last_status]
+                        - set: [line.dur_txt, { call: [<.clock, job.last_ms] }]
+            # Letzter Erfolg: das spaeteste Ende eines fertigen Laufs.
+            - decl: [ok_ms, i64, 0]
+            - decl: [oix, i32, 0]
+            - while:
+                condition: { lt: [oix, view.pipelines.len] }
+                body:
+                  - decl: [orun, PipelineRun, { at: [view.pipelines, oix] }]
+                  - if:
+                      condition: { '&&': [{ eq: [orun.job_id, job.job_id] }, { '&&': [{ eq: [orun.status, "done"] }, { gt: [orun.ended_ms, ok_ms] }] }] }
+                      then: [{ set: [ok_ms, orun.ended_ms] }]
+                  - set: [oix, { +: [oix, 1] }]
+            - if: { condition: { gt: [ok_ms, 0] }, then: [{ set: [line.ok_txt, "vor ${{ call: [<.pres.ago, ok_ms, now_ms] }}"] }] }
+            - return: line
+
+      # ── Rechte Spalte ──────────────────────────────────────────────────
+      # Indizes der Laeufe mit diesem Status, neuester (nach Start) zuerst.
+      - def:
+          name: recent
+          access: public
+          static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>], [want, string], [limit, i32]]
+          return: { type: list<i32>, lifetime: producer }
+          body:
+            - decl: [picked, list<i32>]
+            - decl: [below, i64, 9223372036854775807]
+            - while:
+                condition: { lt: [picked.len, limit] }
+                body:
+                  - decl: [best, i32, -1]
+                  - decl: [best_ms, i64, -1]
+                  - decl: [rix, i32, 0]
+                  - while:
+                      condition: { lt: [rix, view.pipelines.len] }
+                      body:
+                        - decl: [run, PipelineRun, { at: [view.pipelines, rix] }]
+                        - decl: [stamp, i64, run.ended_ms]
+                        - if: { condition: { le: [stamp, 0] }, then: [{ set: [stamp, run.started_ms] }] }
+                        - if:
+                            condition: { '&&': [{ eq: [run.status, want] }, { '&&': [{ lt: [stamp, below] }, { gt: [stamp, best_ms] }] }] }
+                            then:
+                              - set: [best, rix]
+                              - set: [best_ms, stamp]
+                        - set: [rix, { +: [rix, 1] }]
+                  - if: { condition: { lt: [best, 0] }, then: [{ return: picked }] }
+                  - call: [picked.push, best]
+                  - set: [below, best_ms]
+            - return: picked
+
+      # Die Stufe, die gerade laeuft, und wer sie ausfuehrt.
+      - def:
+          name: running_where
+          access: public
+          static_off: ["str_cmp"]
+          args: [[run, ref<PipelineRun>]]
+          return: { type: string, lifetime: producer }
+          body:
+            - decl: [six, i32, 0]
+            - while:
+                condition: { lt: [six, run.stages.len] }
+                body:
+                  - decl: [stg, PipelineStage, { at: [run.stages, six] }]
+                  - if:
+                      condition: { eq: [stg.status, "running"] }
+                      then:
+                        - decl: [who, string, "noch nicht zugeteilt"]
+                        - if: { condition: { gt: [stg.agent.len, 0] }, then: [{ set: [who, stg.agent] }] }
+                        - return: "Stufe ${stg.name} · ${who}"
+                  - set: [six, { +: [six, 1] }]
+            - return: "zwischen zwei Stufen"
