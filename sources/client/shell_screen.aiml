@@ -47,6 +47,16 @@
             - set: [<.initialized, 1]
             - set: [<.is_visible, 1]
 
+      # set_crumb: der Wirt nennt den Job, wenn eine Job-Seite offen ist
+      # ("Jobs / api-main"); mark_area kennt nur den Bereich.
+      - def:
+          name: set_crumb
+          access: public
+          args: [[txt, string]]
+          body:
+            - if: { condition: { eq: [<.initialized, 0] }, then: [{ return }] }
+            - call: [<.scene.set_text, "crumb_lbl", txt]
+
       # mark_area: zeigt, WO man ist — ohne das ist eine Huelle nur eine Leiste.
       - def:
           name: mark_area

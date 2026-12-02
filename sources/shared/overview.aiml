@@ -95,7 +95,7 @@
                   - set: [below, best_no]
             - return: picked
 
-      # m:ss — eine Dauer, die man vergleichen kann, ohne zu rechnen.
+      # m:ss (ab einer Stunde h:mm:ss) — eine Dauer, die man vergleichen kann, ohne zu rechnen.
       - def:
           name: clock
           access: public
@@ -106,6 +106,17 @@
             - decl: [secs, i64, { /: [span_ms, 1000] }]
             - decl: [mins, i64, { /: [secs, 60] }]
             - decl: [rest, i64, { -: [secs, { '*': [mins, 60] }] }]
+            # Ab einer Stunde h:mm:ss — „72:05" liest niemand als 1 h 12 min.
+            - if:
+                condition: { ge: [mins, 60] }
+                then:
+                  - decl: [hours, i64, { /: [mins, 60] }]
+                  - decl: [mrest, i64, { -: [mins, { '*': [hours, 60] }] }]
+                  - decl: [mpad, string, "${mrest}"]
+                  - if: { condition: { lt: [mrest, 10] }, then: [{ set: [mpad, "0${mrest}"] }] }
+                  - decl: [spad, string, "${rest}"]
+                  - if: { condition: { lt: [rest, 10] }, then: [{ set: [spad, "0${rest}"] }] }
+                  - return: "${hours}:${mpad}:${spad}"
             - if: { condition: { lt: [rest, 10] }, then: [{ return: "${mins}:0${rest}" }] }
             - return: "${mins}:${rest}"
 

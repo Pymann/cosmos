@@ -13,6 +13,8 @@
 - import: "sources/client/net/pipeline_state.aiml"
 - import: "sources/shared/job_runs.aiml"
 - import: "sources/client/gfx/pipe3d.aiml"
+- import: "sources/shared/stage_strip.aiml"
+- import: "sources/shared/overview.aiml"
 - import: "sources/models/agent_list.aiml"
 
 - class:
@@ -28,6 +30,11 @@
       - [run_keys,    list<string>]
       - [lane_keys,   list<string>]
       - [stage_keys,  list<string>]
+      # Die Stufen-Leiste (doc/spec/107 §107.9): Zellen und ihr Treiber.
+      - [strip_keys,  list<string>]
+      - [cells,       list<StageCell>]
+      - [strip,       StageStrip]
+      - [ovw,         Overview]
       # Welche Lauf-Kennungen die Zeilen zeigen, in Reihenfolge der Anzeige.
       - [run_ids,     list<string>]
       - [sel_run,     string]
@@ -100,6 +107,7 @@
             - call: [<.scene.set_z, 0]
             - call: [<.scene.bind_list, "runs_list", <.run_keys]
             - call: [<.scene.bind_list, "graph_rows", <.lane_keys]
+            - call: [<.scene.bind_list, "stage_strip", <.strip_keys]
             # UTC steht in der Ueberschrift, weil die Zeit vom SERVER kommt
             # (doc/spec/104 F99-10) — eine stillschweigend lokale Anzeige waere
             # eine Behauptung ueber die Uhr des Browsers.
@@ -292,6 +300,7 @@
                         - call: [row.set_text, "num_lblx", "#${prun.build_number}"]
                         - call: [row.set_text, "when_lblx", { call: [<.order.when_of, prun.started_ms] }]
                         - call: [row.set_bg_color, "stat_dotx", { call: [<.status_color, prun.status] }]
+                        - call: [row.set_text, "info_lblx", { call: [<.run_info, prun] }]
                         # The run's colours NEXT TO its outcome (F113-8): the outcome
                         # stays what it is, magenta is a ring around it.
                         - decl: [ringc, i32, 0x00000000]
@@ -350,6 +359,133 @@
             - if: { condition: { eq: [status, "running"] }, then: [{ return: 0xFFCC66FF }] }
             - if: { condition: { eq: [status, "queued"] }, then: [{ return: 0x5588BBFF }] }
             - return: 0x667788FF
+
+      # ── Die Stufen-Leiste (doc/spec/107 §107.9) ────────────────────────
+      # Wie bei einem CI-Server ueblich: ueber der Ausgabe eine Zeile mit den
+      # Stufen des gewaehlten Laufs, Farbe = Zustand, darunter die Dauer.  Ein
+      # Klick holt die Ausgabe dieser Stufe — dasselbe wie ein Klick im Raum.
+      - def:
+          name: sync_strip
+          static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>]]
+          body:
+            - decl: [prun, PipelineRun, { call: [<.run_of, view, <.sel_run] }]
+            - set: [<.cells, { call: [<.strip.cells, prun, <.run_times, { call: [time.now] }] }]
+            - if:
+                condition: { '&&': [{ neq: [<.cells.len, <.strip_keys.len] }, { eq: [<.wide_view, 0] }] }
+                then:
+                  - call: [<.strip_keys.clear]
+                  - decl: [kix, i32, 0]
+                  - while:
+                      condition: { lt: [kix, <.cells.len] }
+                      body:
+                        - decl: [kcell, StageCell, { at: [<.cells, kix] }]
+                        - call: [<.strip_keys.push, kcell.name]
+                        - set: [kix, { +: [kix, 1] }]
+            - call: [<.scene.set_text, "sum_lbl", { call: [<.run_summary, prun] }]
+
+      - def:
+          name: fill_strip
+          static_off: ["str_cmp"]
+          body:
+            - decl: [ccc, i32, { call: [<.scene.container_row_count, "stage_strip"] }]
+            - decl: [cci, i32, 0]
+            - while:
+                condition: { lt: [cci, ccc] }
+                body:
+                  - decl: [cell_row, prefab_instance, { call: [<.scene.container_row, "stage_strip", cci] }]
+                  - if:
+                      condition: { '&&': [{ neq: [cell_row, null] }, { lt: [cci, <.cells.len] }] }
+                      then:
+                        - decl: [cell, StageCell, { at: [<.cells, cci] }]
+                        - decl: [shown, string, cell.name]
+                        - if: { condition: { gt: [cell.lanes, 1] }, then: [{ set: [shown, "${cell.name} x${cell.lanes}"] }] }
+                        - call: [cell_row.set_text, "cell_name", shown]
+                        - decl: [span_txt, string, { call: [<.status_word, { call: [pipe_status_name, cell.state] }] }]
+                        - if: { condition: { ge: [cell.dur_ms, 0] }, then: [{ set: [span_txt, { call: [<.ovw.clock, cell.dur_ms] }] }] }
+                        - call: [cell_row.set_text, "cell_time", span_txt]
+                        - decl: [stat_txt, string, { call: [pipe_status_name, cell.state] }]
+                        - call: [cell_row.set_bg_color, "cell_bar", { call: [<.status_color, stat_txt] }]
+                        - call: [cell_row.set_bg_color, "cell_bg", { call: [<.node_color, stat_txt, cell.stage_id] }]
+                        - if:
+                            condition: { '&&': [{ eq: [{ call: [cell_row.child_clicked, "cell_hit"] }, 1] }, { gt: [cell.stage_id.len, 0] }] }
+                            then:
+                              - set: [<.sel_stage, cell.stage_id]
+                              - set: [<.follow, 0]
+                              - set: [<.sel_label, "${cell.name}  -  ${stat_txt}"]
+                              - set: [<.log_off, 0]
+                              - set: [<.err_off, 0]
+                              - set: [<.log_seen_ms, 0]
+                              - set: [<.log_text, ""]
+                              - set: [<.err_text, ""]
+                              - call: [<.scene.set_text, "log_box", ""]
+                              - call: [<.scene.set_text, "sel_lbl", <.sel_label]
+                  - set: [cci, { +: [cci, 1] }]
+
+      # „#12 · fehlgeschlagen in build · gestartet 09.10. 08:53 UTC · 13:14 · Zweig main"
+      - def:
+          name: run_summary
+          static_off: ["str_cmp"]
+          args: [[prun, ref<PipelineRun>]]
+          return: { type: string, lifetime: producer }
+          body:
+            - if: { condition: { eq: [prun.run_id.len, 0] }, then: [{ return: "Noch kein Lauf. Starten legt den ersten an." }] }
+            - decl: [note, string, { call: [<.ovw.stage_note, prun] }]
+            - decl: [out, string, "#${prun.build_number} · ${note}"]
+            - if:
+                condition: { gt: [prun.started_ms, 0] }
+                then:
+                  - decl: [when, string, { call: [<.order.when_of, prun.started_ms] }]
+                  - set: [out, "${out} · gestartet ${when} UTC"]
+            - decl: [span, string, { call: [<.run_span, prun] }]
+            - if: { condition: { gt: [span.len, 0] }, then: [{ set: [out, "${out} · Dauer ${span}"] }] }
+            - if: { condition: { gt: [prun.branch.len, 0] }, then: [{ set: [out, "${out} · Zweig ${prun.branch}"] }] }
+            - return: out
+
+      # Wie lange der Lauf dauerte (laufend: bis jetzt); "" ohne Start.
+      - def:
+          name: run_span
+          static_off: ["str_cmp"]
+          args: [[prun, ref<PipelineRun>]]
+          return: { type: string, lifetime: producer }
+          body:
+            - if: { condition: { le: [prun.started_ms, 0] }, then: [{ return: "" }] }
+            - if: { condition: { eq: [prun.status, "queued"] }, then: [{ return: "" }] }
+            - decl: [stop, i64, prun.ended_ms]
+            # Ohne Ende zaehlt nur ein LAUFENDER gegen jetzt; ein beendeter ohne
+            # Zeitstempel haette sonst eine Dauer bis heute.
+            - if:
+                condition: { le: [stop, 0] }
+                then:
+                  - if: { condition: { neq: [prun.status, "running"] }, then: [{ return: "" }] }
+                  - set: [stop, { call: [time.now] }]
+            - return: { call: [<.ovw.clock, { -: [stop, prun.started_ms] }] }
+
+      - def:
+          name: status_word
+          static_off: ["str_cmp"]
+          args: [[status, string]]
+          return: { type: string, lifetime: producer }
+          body:
+            - if: { condition: { eq: [status, "done"] }, then: [{ return: "erfolgreich" }] }
+            - if: { condition: { eq: [status, "failed"] }, then: [{ return: "fehlgeschlagen" }] }
+            - if: { condition: { eq: [status, "running"] }, then: [{ return: "läuft" }] }
+            - if: { condition: { eq: [status, "queued"] }, then: [{ return: "wartet" }] }
+            - if: { condition: { eq: [status, "pending"] }, then: [{ return: "offen" }] }
+            - if: { condition: { eq: [status, "paused"] }, then: [{ return: "pausiert" }] }
+            - return: status
+
+      # Zweite Zeile einer Laufzeile: „13:14 · fehlgeschlagen".
+      - def:
+          name: run_info
+          static_off: ["str_cmp"]
+          args: [[prun, ref<PipelineRun>]]
+          return: { type: string, lifetime: producer }
+          body:
+            - decl: [word, string, { call: [<.status_word, prun.status] }]
+            - decl: [span, string, { call: [<.run_span, prun] }]
+            - if: { condition: { gt: [span.len, 0] }, then: [{ return: "${span} · ${word}" }] }
+            - return: word
 
       # ── Spalte 3: die Pipeline als Gitter ──────────────────────────────
       # Ein Lauf ist eine Matrix: Zeilen sind Lanes (`bindings`), Spalten die
@@ -810,6 +946,8 @@
             - call: [<.scene.set_child_visible, "runs_none", small]
             - call: [<.scene.set_child_visible, "log_box", small]
             - call: [<.scene.set_child_visible, "log_hdr", small]
+            - call: [<.scene.set_child_visible, "strip_hdr", small]
+            - call: [<.scene.set_child_visible, "sum_lbl", small]
             - call: [<.scene.set_child_visible, "graph_pane", small]
             - if:
                 condition: { eq: [<.wide_view, 1] }
@@ -820,6 +958,7 @@
                   # verstecktes Behaeltnis laesst sie stehen.  Also die Liste
                   # leeren — und beim Zurueck neu bauen lassen.
                   - call: [<.run_keys.clear]
+                  - call: [<.strip_keys.clear]
                 else:
                   - call: [<.scene.set_text, "wide_btn", "groß"]
                   - call: [<.scene.set_text, "graph_hdr", "Pipeline"]
@@ -999,8 +1138,10 @@
                   - call: [<.sync_runs, view]
                   - call: [<.pick_stage, view]
                   - call: [<.sync_graph, view]
+                  - call: [<.sync_strip, view]
                   - call: [<.scene.set_text, "sel_lbl", <.sel_label]
             - call: [<.fill_runs, view]
+            - call: [<.fill_strip]
             - call: [<.fill_graph, view]
 
       # ── render: je Rahmen, aber nur das Noetige ────────────────────────

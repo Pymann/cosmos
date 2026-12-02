@@ -121,6 +121,10 @@
           body:
             - set: [<.area, which]
             - call: [<.shell.mark_area, which]
+            - if:
+                condition: { gt: [<.jobview.job_name.len, 0] }
+                then:
+                  - if: { condition: { eq: [which, 0] }, then: [{ call: [<.shell.set_crumb, "Jobs / ${<.jobview.job_name}"] }] }
             - call: [<.state.pipes.set_visible, 0]
             - call: [<.jobview.set_visible, 0]
             - call: [<.cluster.set_visible, 0, <.state.live, <.state.agents_state.list]

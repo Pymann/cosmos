@@ -698,3 +698,24 @@ keine Marke.
 - **F107-62: Nur Zeichen, die der Font hat.**  Der Font zeichnet Codepunkte 32–255.
   Gedankenstrich, typografische Anführungszeichen, „›" und „▶" erscheinen als Lücke; die
   Übersicht schreibt darum „-", „/" und „Start".
+
+## 107.9 Die Job-Seite: Kopf, Stufen-Leiste, Laufzeilen (02.12.2026)
+
+Vorbild ist die Job-Seite gängiger CI-Server (User 29.11.2026: an Jenkins angelehnt, nur
+Aufbau und Bedienung, keine Logos und kein fremdes Erscheinungsbild).
+
+- **F107-63: Kopf in zwei Zeilen.**  Oben der Jobname, rechts daneben die Reiter (Läufe,
+  Quelle, Parameter), „Starten" und „Alle Jobs".  Darunter ein Satz zum gewählten Lauf:
+  „#12 · fehlgeschlagen in build · gestartet 09.10. 08:53 UTC · Dauer 13:14 · Zweig main".
+  Die Kopfzeile der Hülle nennt den Job: „Jobs / api-main".
+- **F107-64: Stufen-Leiste über der Ausgabe.**  Eine Zelle je Stufe des gewählten Laufs, über
+  alle Lanes zusammengefasst („build x2"); ein Farbbalken zeigt den schlimmsten Zustand der
+  Lanes (gescheitert vor läuft vor pausiert vor wartet vor fertig), darunter die Dauer der
+  längsten Lane, laufende gegen jetzt.  Ein Klick holt die Ausgabe dieser Stufe, genau wie ein
+  Klick im Raum, und beendet das Mitlaufen (F107-47).  Gerechnet in
+  `sources/shared/stage_strip.aiml`, geprüft in `test/test_overview.aiml`.
+- **F107-65: Laufzeilen in zwei Zeilen.**  Oben Nummer und Beginn, darunter Dauer und
+  Ausgang („13:14 · fehlgeschlagen").  Ein beendeter Lauf ohne Endzeit hat keine Dauer statt
+  einer bis heute.
+- **F107-66: Dauern ab einer Stunde als h:mm:ss.**  `Overview.clock` schreibt „1:02:05" statt
+  „62:05".

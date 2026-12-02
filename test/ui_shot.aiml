@@ -385,6 +385,7 @@
       - if: { condition: { eq: [want, "AccountScene"] }, then: [{ set: [garea, 8] }] }
       - call: [shl.mark_area, garea]
       - if: { condition: { neq: [want, "MainMenuScene"] }, then: [{ call: [shl.show_folder_bar, 0] }] }
+      - if: { condition: { eq: [want, "JobRunsScene"] }, then: [{ call: [shl.set_crumb, "Jobs / api-main"] }] }
 
 - def:
     name: main

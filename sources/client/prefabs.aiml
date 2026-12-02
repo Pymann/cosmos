@@ -1021,9 +1021,13 @@
           color: 0x00000000, bg_color: 0x080B12FF }
 
       # ── Kopf: welcher Job, und was man mit ihm tun kann ─────────────────
-      - { name: title_lbl, type: label, x: 185, y: 92, width: 539, height: 40, anchor: left,
-          valign: center, font_size: 18, color: 0xEECC88FF, label: "Job" }
-      - { name: start_btn, type: button, x: 964, y: 96, width: 92, height: 34,
+      - { name: title_lbl, type: label, x: 185, y: 54, width: 450, height: 36, anchor: left,
+          valign: center, font_size: 20, color: 0xEECC88FF, label: "Job" }
+      # Der Stand des gewaehlten Laufs in einem Satz (§107.9): Nummer, wo er
+      # steht oder scheiterte, wann, wie lange, welcher Zweig.
+      - { name: sum_lbl, type: label, x: 185, y: 94, width: 1078, height: 20, anchor: left,
+          valign: center, font_size: 12, color: 0x9FB4CCFF, label: "" }
+      - { name: start_btn, type: button, x: 964, y: 56, width: 92, height: 32,
           bg_color: 0x16301EFF, border_color: 0x88EEAAFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0xFFFFFFFF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 14,
           label: "Starten" }
@@ -1032,22 +1036,22 @@
       # §106.6a ist der Weg dorthin ein REITER und kein Knopf: es gibt drei
       # Sichten auf denselben Job, und eine Leiste sagt, in welcher man steht.
       # Der aktive Reiter traegt den helleren Rahmen.
-      - { name: tab_runsx, type: button, x: 651, y: 96, width: 92, height: 34,
+      - { name: tab_runsx, type: button, x: 651, y: 56, width: 92, height: 32,
           bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
           hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0xCFE4FFFF, font_size: 13,
           label: "Läufe" }
-      - { name: tab_srcx, type: button, x: 750, y: 96, width: 92, height: 34,
+      - { name: tab_srcx, type: button, x: 750, y: 56, width: 92, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
           label: "Quelle" }
-      - { name: tab_prmx, type: button, x: 849, y: 96, width: 104, height: 34,
+      - { name: tab_prmx, type: button, x: 849, y: 56, width: 104, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
           label: "Parameter" }
-      - { name: back_btnx, type: button, x: 1165, y: 96, width: 97, height: 34,
+      - { name: back_btnx, type: button, x: 1165, y: 56, width: 97, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
           hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "← Jobs" }
+          label: "Alle Jobs" }
 
       # ── Spalte 1: die Laeufe dieses Jobs, neueste oben ─────────────────
       # Die Flaechen liegen HINTER den Listen, damit die drei Spalten auch
@@ -1066,26 +1070,32 @@
           font_size: 12, color: 0x7A8899FF, label: "" }
 
       # ── Spalte 2: die Ausgabe des gewaehlten Schritts (F103-19) ────────
-      - { name: log_hdr, type: label, x: 416, y: 140, width: 521, height: 20, anchor: left,
+      # Die Stufen-Leiste (§107.9): eine Zelle je Stufe ueber alle Lanes,
+      # Farbe = Zustand, darunter die Dauer.  Ein Klick holt ihre Ausgabe.
+      - { name: strip_hdr, type: label, x: 416, y: 140, width: 521, height: 20, anchor: left,
+          font_size: 13, color: 0xAADDFFFF, label: "Stufen" }
+      - { name: stage_strip, type: container, x: 416, y: 164, width: 521, height: 56,
+          spawn: StripCell, layout: hflow, gap: 6 }
+      - { name: log_hdr, type: label, x: 416, y: 232, width: 521, height: 20, anchor: left,
           font_size: 13, color: 0xAADDFFFF, label: "Ausgabe" }
       # `wrap: false`: eine Zeile bleibt eine Zeile (aiml spec/44_6 §5f).  Ein
       # Bau-Protokoll hat Spalten — Umbruch macht daraus Brei.  Dafuer scrollt
       # die Box seitwaerts und zeigt zwei Balken.
       - { name: log_box, type: textbox, font: "mono", tail: true, wrap: false,
           bg_color: 0x0A0E14FF, border_color: 0x2D3642FF, border_width: 1.0, corner_radius: 4.0,
-          x: 416, y: 164, width: 521, height: 502, font_size: 12, color: 0xDDE6F0FF }
+          x: 416, y: 256, width: 521, height: 410, font_size: 12, color: 0xDDE6F0FF }
       # ── Der BEFEHL der Stufe, einblendbar (User 22.10.2026) ────────────
       # Er liegt UEBER der Ausgabe und darf sie verdecken: wer ihn sehen will,
       # will ihn JETZT sehen, und danach ist die Ausgabe wieder da.  Eigene
       # Box, weil er umbrechen soll (eine Shell-Zeile ist lang) — anders als
       # die Ausgabe darunter.
-      - { name: cmd_btn, type: button, x: 868, y: 138, width: 70, height: 22,
+      - { name: cmd_btn, type: button, x: 868, y: 230, width: 70, height: 22,
           bg_color: 0x16202CFF, border_color: 0x3C5A7AFF, border_width: 1.0, corner_radius: 4.0,
           font_size: 11, color: 0xBFD8EEFF, label: "Befehl" }
       # „Ab hier nochmal" fuer die GEWAEHLTE Stufe (doc/spec/101 §101.8).  Die
       # Schichten der frueheren Stufen bleiben liegen und werden wieder
       # aufgelegt — es ist eine Wiederholung, kein neuer Lauf.
-      - { name: again_btn, type: button, x: 712, y: 138, width: 149, height: 22,
+      - { name: again_btn, type: button, x: 712, y: 230, width: 149, height: 22,
           bg_color: 0x20202EFF, border_color: 0x7A6AB0FF, border_width: 1.0, corner_radius: 4.0,
           hover_color: 0xFFFFFFFF, active_color: 0xD8C8FFFF,
           font_size: 11, color: 0xC9BEEBFF, label: "Stufe waehlen" }
@@ -1095,7 +1105,7 @@
       # Ausgabe war zugedeckt und sah leer aus).
       - { name: cmd_box, type: textbox, font: "mono", visible: false,
           bg_color: 0x0C1620F0, border_color: 0x4C7AA8FF, border_width: 1.0, corner_radius: 4.0,
-          x: 416, y: 164, width: 521, height: 150, font_size: 11, color: 0xCFE4FFFF }
+          x: 416, y: 256, width: 521, height: 150, font_size: 11, color: 0xCFE4FFFF }
 
       # ── Spalte 3: die Pipeline, klickbar (F107-11) ─────────────────────
       - { name: graph_hdr, type: label, x: 952, y: 140, width: 261, height: 20, anchor: left,
@@ -1129,23 +1139,26 @@
 - prefab:
     name: RunRow
     width: 210
-    height: 40
+    height: 46
     children:
-      - { name: row_backg, type: rect, x: 0, y: 0, width: 210, height: 40,
+      - { name: row_backg, type: rect, x: 0, y: 0, width: 210, height: 46,
           color: 0x00000000, bg_color: 0x111826FF, corner_radius: 4.0 }
-      - { name: click_area, type: button, x: 0, y: 0, width: 210, height: 40,
+      - { name: click_area, type: button, x: 0, y: 0, width: 210, height: 46,
           bg_color: 0x00000000, hover_color: 0x1C2A48FF, active_color: 0x24345AFF,
           corner_radius: 4.0, color: 0x00000000, font_size: 1, label: "" }
       # The ring BEHIND the outcome dot: magenta when a step of the run had a
       # version mismatch (doc/spec/113 F113-8), transparent otherwise.
-      - { name: mark_ring, type: rect, x: 6, y: 11, width: 16, height: 18,
+      - { name: mark_ring, type: rect, x: 6, y: 6, width: 16, height: 18,
           color: 0x00000000, bg_color: 0x00000000, corner_radius: 9.0 }
-      - { name: stat_dotx, type: rect, x: 9, y: 14, width: 10, height: 12,
+      - { name: stat_dotx, type: rect, x: 9, y: 9, width: 10, height: 12,
           color: 0x00000000, bg_color: 0x667788FF, corner_radius: 6.0 }
-      - { name: num_lblx, type: label, x: 26, y: 0, width: 52, height: 40, anchor: left,
+      - { name: num_lblx, type: label, x: 26, y: 2, width: 52, height: 26, anchor: left,
           valign: center, font_size: 14, color: 0xDDE6F0FF, label: "" }
-      - { name: when_lblx, type: label, x: 80, y: 0, width: 125, height: 40, anchor: left,
+      - { name: when_lblx, type: label, x: 80, y: 2, width: 125, height: 26, anchor: left,
           valign: center, font_size: 11, color: 0xAADDFFFF, label: "" }
+      # Dauer und Ausgang: „13:14 · fehlgeschlagen" (§107.9).
+      - { name: info_lblx, type: label, x: 26, y: 26, width: 180, height: 16, anchor: left,
+          valign: center, font_size: 11, color: 0x8796A8FF, label: "" }
 
 # ── LaneRow — eine Lane des Gitters, ihre Schritte als Knoten ─────────────
 - prefab:
@@ -1173,6 +1186,25 @@
           corner_radius: 4.0, color: 0x00000000, font_size: 1, label: "" }
       - { name: node_lblx, type: label, x: 0, y: 0, width: 66, height: 40, anchor: center,
           valign: center, font_size: 11, color: 0xDDE6F0FF, label: "" }
+
+# ── StripCell — eine Stufe in der Leiste der Job-Seite (§107.9) ───────────
+- prefab:
+    name: StripCell
+    width: 82
+    height: 56
+    children:
+      - { name: cell_bg, type: rect, x: 0, y: 0, width: 82, height: 56,
+          color: 0x00000000, bg_color: 0x1A2030FF, border_color: 0x2D3642FF,
+          border_width: 1.0, corner_radius: 4.0 }
+      - { name: cell_bar, type: rect, x: 0, y: 0, width: 82, height: 4,
+          color: 0x00000000, bg_color: 0x667788FF, corner_radius: 2.0 }
+      - { name: cell_hit, type: button, x: 0, y: 0, width: 82, height: 56,
+          bg_color: 0x00000000, hover_color: 0x24345A80, active_color: 0x2E4470FF,
+          corner_radius: 4.0, color: 0x00000000, font_size: 1, label: "" }
+      - { name: cell_name, type: label, x: 6, y: 8, width: 72, height: 20, anchor: left,
+          valign: center, font_size: 12, color: 0xDDE6F0FF, label: "" }
+      - { name: cell_time, type: label, x: 6, y: 30, width: 72, height: 18, anchor: left,
+          valign: center, font_size: 11, color: 0x9FB4CCFF, label: "" }
 
 - prefab:
     name: ShellScene

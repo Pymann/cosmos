@@ -1,0 +1,116 @@
+# StageStrip — die Stufen-Leiste der Job-Seite (doc/spec/107 §107.9).
+#
+# Eine Zelle je Stufe, ueber alle Lanes zusammengefasst: wer auf einen Lauf
+# sieht, fragt zuerst „wo steht er, wo ist er gescheitert, was hat gedauert" —
+# erst danach nach der Lane.  Gerechnet ohne Fenster, damit es pruefbar ist.
+
+- import: "sources/shared/cluster_view.aiml"
+- import: "sources/shared/pipe_status.aiml"
+
+- model:
+    name: StageCell
+    fields:
+      - [name,     string]   # "build" (ohne die Lane in eckigen Klammern)
+      - [state,    i32]      # PipeStatus, der schlechteste ueber die Lanes
+      - [stage_id, string]   # welche Stufe ein Klick in die Ausgabe holt
+      - [dur_ms,   i64]      # die laengste Lane; -1 = keine Zeit bekannt
+      - [lanes,    i32]
+
+- class:
+    name: StageStrip
+    methods:
+      # Wie schlimm ein Zustand ist: der schlimmste einer Stufe steht in der Zelle.
+      - def:
+          name: rank
+          access: public
+          args: [[code, i32]]
+          return: i32
+          body:
+            - if: { condition: { eq: [code, PipeStatus.failed] }, then: [{ return: 5 }] }
+            - if: { condition: { eq: [code, PipeStatus.running] }, then: [{ return: 4 }] }
+            - if: { condition: { eq: [code, PipeStatus.paused] }, then: [{ return: 3 }] }
+            - if: { condition: { eq: [code, PipeStatus.queued] }, then: [{ return: 2 }] }
+            - if: { condition: { eq: [code, PipeStatus.pending] }, then: [{ return: 2 }] }
+            - if: { condition: { eq: [code, PipeStatus.done] }, then: [{ return: 0 }] }
+            - return: 1
+
+      - def:
+          name: bare_name
+          access: public
+          args: [[full, string]]
+          return: { type: string, lifetime: producer }
+          body:
+            - decl: [cut, i32, { call: [full.index_of, " ["] }]
+            - if: { condition: { gt: [cut, 0] }, then: [{ return: { call: [full.substr, 0, cut] } }] }
+            - return: full
+
+      # Wie lange die Stufe in DIESER Lane lief; -1 = nie gestartet.
+      - def:
+          name: lane_ms
+          access: public
+          static_off: ["str_cmp"]
+          args: [[times, list<StageTime>], [run_id, string], [name, string], [lane, string], [now_ms, i64]]
+          return: i64
+          body:
+            - decl: [tix, i32, 0]
+            - while:
+                condition: { lt: [tix, times.len] }
+                body:
+                  - decl: [trow, StageTime, { at: [times, tix] }]
+                  - set: [tix, { +: [tix, 1] }]
+                  - if:
+                      condition: { '&&': [{ eq: [trow.run_id, run_id] }, { '&&': [{ eq: [trow.stage, name] }, { eq: [trow.bindings, lane] }] }] }
+                      then:
+                        - if: { condition: { le: [trow.started_ms, 0] }, then: [{ return: -1 }] }
+                        - decl: [stop, i64, trow.ended_ms]
+                        - if: { condition: { le: [stop, 0] }, then: [{ set: [stop, now_ms] }] }
+                        - return: { -: [stop, trow.started_ms] }
+            - return: -1
+
+      # Die Zellen, in der Reihenfolge, in der die Stufen zuerst vorkommen.
+      - def:
+          name: cells
+          access: public
+          static_off: ["str_cmp"]
+          args: [[run, ref<PipelineRun>], [times, list<StageTime>], [now_ms, i64]]
+          return: { type: list<StageCell>, lifetime: producer }
+          body:
+            - decl: [out, list<StageCell>]
+            - decl: [six, i32, 0]
+            - while:
+                condition: { lt: [six, run.stages.len] }
+                body:
+                  - decl: [stg, PipelineStage, { at: [run.stages, six] }]
+                  - set: [six, { +: [six, 1] }]
+                  - decl: [bare, string, { call: [<.bare_name, stg.name] }]
+                  - decl: [code, i32, { call: [pipe_status_of, stg.status] }]
+                  - decl: [span, i64, { call: [<.lane_ms, times, run.run_id, bare, stg.bindings, now_ms] }]
+                  - decl: [hit, i32, -1]
+                  - decl: [cix, i32, 0]
+                  - while:
+                      condition: { lt: [cix, out.len] }
+                      body:
+                        - decl: [have, StageCell, { at: [out, cix] }]
+                        - if: { condition: { '&&': [{ lt: [hit, 0] }, { eq: [have.name, bare] }] }, then: [{ set: [hit, cix] }] }
+                        - set: [cix, { +: [cix, 1] }]
+                  - if:
+                      condition: { lt: [hit, 0] }
+                      then:
+                        - decl: [cell, StageCell]
+                        - set: [cell.name, bare]
+                        - set: [cell.state, code]
+                        - set: [cell.stage_id, stg.stage_id]
+                        - set: [cell.dur_ms, span]
+                        - set: [cell.lanes, 1]
+                        - call: [out.push, cell]
+                      else:
+                        - decl: [old, StageCell, { at: [out, hit] }]
+                        - set: [old.lanes, { +: [old.lanes, 1] }]
+                        - if: { condition: { gt: [span, old.dur_ms] }, then: [{ set: [old.dur_ms, span] }] }
+                        - if:
+                            condition: { gt: [{ call: [<.rank, code] }, { call: [<.rank, old.state] }] }
+                            then:
+                              - set: [old.state, code]
+                              - set: [old.stage_id, stg.stage_id]
+                        - idx: [out, hit, old]
+            - return: out

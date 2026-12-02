@@ -3,6 +3,7 @@
 # Expected exit code: 0
 
 - import: "sources/shared/overview.aiml"
+- import: "sources/shared/stage_strip.aiml"
 
 - def:
     name: expect
@@ -59,6 +60,62 @@
       - call: [view.pipelines.push, run]
 
 - def:
+    name: add_stage
+    args: [[run, ref<PipelineRun>], [sid, string], [name, string], [status, string]]
+    body:
+      - decl: [stg, PipelineStage]
+      - set: [stg.stage_id, sid]
+      - set: [stg.name, name]
+      - set: [stg.status, status]
+      - decl: [open, i32, { call: [name.index_of, "["] }]
+      - if: { condition: { gt: [open, 0] }, then: [{ set: [stg.bindings, { call: [name.substr, { +: [open, 1] }, { -: [name.len, { +: [open, 2] }] }] }] }] }
+      - call: [run.stages.push, stg]
+
+- def:
+    name: add_time
+    args: [[times, list<StageTime>], [name, string], [lane, string], [start, i64], [stop, i64]]
+    body:
+      - decl: [trow, StageTime]
+      - set: [trow.run_id, "r9"]
+      - set: [trow.stage, name]
+      - set: [trow.bindings, lane]
+      - set: [trow.started_ms, start]
+      - set: [trow.ended_ms, stop]
+      - call: [times.push, trow]
+
+# Die Stufen-Leiste (doc/spec/107 §107.9): eine Zelle je Stufe ueber alle
+# Lanes, der schlimmste Zustand gewinnt, die laengste Lane gibt die Dauer.
+- def:
+    name: check_strip
+    static_off: ["str_cmp"]
+    return: i32
+    body:
+      - decl: [fails, i32, 0]
+      - decl: [strip, ptr<StageStrip>, { new: StageStrip }]
+      - decl: [run, PipelineRun]
+      - set: [run.run_id, "r9"]
+      - call: [add_stage, run, "s1", "checkout [arch=x86_64]", "done"]
+      - call: [add_stage, run, "s2", "checkout [arch=arm64]", "done"]
+      - call: [add_stage, run, "s3", "build [arch=x86_64]", "running"]
+      - call: [add_stage, run, "s4", "build [arch=arm64]", "failed"]
+      - call: [add_stage, run, "s5", "test [arch=x86_64]", "pending"]
+      - decl: [times, list<StageTime>]
+      - call: [add_time, times, "checkout", "arch=x86_64", 1000, 13000]
+      - call: [add_time, times, "checkout", "arch=arm64", 1000, 10000]
+      - call: [add_time, times, "build", "arch=x86_64", 13000, 0]
+      - decl: [cells, list<StageCell>, { call: [strip.cells, run, times, 100000] }]
+      - set: [fails, { +: [fails, { call: [expect, "drei Stufen, nicht fuenf Zeilen", { eq: [cells.len, 3] }] }] }]
+      - decl: [first, StageCell, { at: [cells, 0] }]
+      - set: [fails, { +: [fails, { call: [expect, "Name ohne Lane, beide Lanes gezaehlt", { '&&': [{ eq: [first.name, "checkout"] }, { eq: [first.lanes, 2] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "Dauer der laengsten Lane", { eq: [first.dur_ms, 12000] }] }] }]
+      - decl: [second, StageCell, { at: [cells, 1] }]
+      - set: [fails, { +: [fails, { call: [expect, "gescheitert schlaegt laufend", { '&&': [{ eq: [second.state, PipeStatus.failed] }, { eq: [second.stage_id, "s4"] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "laufend zaehlt gegen jetzt", { eq: [second.dur_ms, 87000] }] }] }]
+      - decl: [third, StageCell, { at: [cells, 2] }]
+      - set: [fails, { +: [fails, { call: [expect, "nie gestartet hat keine Dauer", { eq: [third.dur_ms, -1] }] }] }]
+      - return: fails
+
+- def:
     name: main
     static_off: ["str_cmp"]
     return: i32
@@ -110,6 +167,8 @@
       - set: [fails, { +: [fails, { call: [expect, "wo der Lauf steht", { eq: [{ call: [ovw.running_where, busy] }, "Stufe push · builder-1"] }] }] }]
       - set: [fails, { +: [fails, { call: [expect, "laufend: Stufe 2/2", { eq: [{ call: [ovw.stage_note, busy] }, "läuft, Stufe 2/2"] }] }] }]
 
+      - set: [fails, { +: [fails, { call: [expect, "eine Stunde und mehr als h:mm:ss", { eq: [{ call: [ovw.clock, 3725000] }, "1:02:05"] }] }] }]
+      - set: [fails, { +: [fails, { call: [check_strip] }] }]
       - if: { condition: { gt: [fails, 0] }, then: [{ call: [log.info, "${fails} Pruefungen fehlgeschlagen"] }, { return: 1 }] }
       - call: [log.info, "test_overview: alles gruen"]
       - return: 0
