@@ -53,7 +53,7 @@
           font_size: 11, color: 0xAADDFFFF, label: "Server:" }
       - { name: server_btn, type: button, x: 528, y: 340, width: 292, height: 22,
           bg_color: 0x1A2030DD, border_color: 0x6688AAFF, border_width: 1.0,
-          corner_radius: 4.0, hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF,
+          corner_radius: 4.0, hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF,
           color: 0xAADDFFFF, font_size: 12, label: "(auto)" }
 
       # ── Register-Overlay (modal) — startet versteckt (LoginScreen.init hidet
@@ -84,7 +84,7 @@
           label: "Ich akzeptiere die Bedingungen" }
       - { name: reg_terms_link, type: button, x: 690, y: 417, width: 160, height: 24,
           bg_color: 0x1A2030CC, border_color: 0x6688AAFF, border_width: 1.0,
-          corner_radius: 4.0, hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF,
+          corner_radius: 4.0, hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF,
           color: 0xAADDFFFF, font_size: 12, label: "» anzeigen" }
       - { name: reg_submit_btn, type: button, x: 430, y: 462, width: 195, height: 40,
           bg_texture: "stone_tileable_button_texture", tile_size: 64,
@@ -245,7 +245,7 @@
       # erreichbar, den es auf einem frischen Server noch gar nicht gibt.
       - { name: newjob_btn, type: button, x: 808, y: 180, width: 104, height: 28,
           bg_color: 0x16202EFF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 5.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xE8C060FF, color: 0xDFE6EFFF, font_size: 12,
+          hover_color: 0x2A3A55FF, active_color: 0xE8C060FF, color: 0xDFE6EFFF, font_size: 12,
           label: "+ Neuer Job" }
       - { name: cols_name, type: label, x: 222, y: 214, width: 180, height: 18, anchor: left,
           font_size: 11, color: 0x8796A8FF, label: "Job" }
@@ -347,7 +347,7 @@
     children:
       - { name: tab_btnxx, type: button, x: 0, y: 0, width: 150, height: 28,
           bg_color: 0x141C2AFF, border_color: 0x33415AFF, border_width: 1.0, corner_radius: 4.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF,
           font_size: 12, label: "" }
 
 # ── JobRow — eine Zeile der Jobliste (doc/spec/107 F107-7, §107.8) ─────────
@@ -400,7 +400,7 @@
           valign: center, font_size: 12, color: 0x8796A8FF, label: "" }
       - { name: start_btnx, type: button, x: 670, y: 5, width: 48, height: 28,
           bg_color: 0x15301FFF, border_color: 0x3D8A5AFF, border_width: 1.0, corner_radius: 5.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF,
+          hover_color: 0x2A3A55FF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF,
           font_size: 11, label: "Start" }
 
 # ── ClusterScene (doc/spec/107 §107.5) ─────────────────────────────────────
@@ -541,7 +541,7 @@
           valign: center, font_size: 20, color: 0xEECC88FF, label: "Agenten" }
       - { name: token_btn, type: button, x: 620, y: 92, width: 174, height: 34,
           bg_color: 0x1A2030FF, border_color: 0x88BBEEFF, border_width: 1.0, corner_radius: 4.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0xAADDFFFF, font_size: 13,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xAADDFFFF, font_size: 13,
           label: "Token verwalten" }
       - { name: prov_btn, type: button, x: 802, y: 92, width: 182, height: 34,
           bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.0, corner_radius: 4.0,
@@ -718,7 +718,7 @@
       # Schritt 1
       - { name: probe_btn, type: button, x: 250, y: 358, width: 250, height: 36,
           bg_color: 0x1A2030FF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0xAADDFFFF, font_size: 14,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xAADDFFFF, font_size: 14,
           label: "1. Host-Key holen" }
       # Der Fingerprint zum Hinsehen — nicht zum Wegklicken.
       - { name: fp_box, type: textbox, x: 250, y: 402, width: 760, height: 40,
@@ -761,57 +761,65 @@
       - { name: bg_layer, type: rect, x: 168, y: 0, width: 1112, height: 720,
           color: 0x00000000, bg_color: 0x080B12FF }
 
-      # ── Kopf der Job-Seite ────────────────────────────────────────────────
-      - { name: title_lbl, type: label, x: 185, y: 92, width: 148, height: 40, anchor: left,
-          valign: center, font_size: 18, color: 0xEECC88FF, label: "Job" }
-      - { name: name_input, type: text_input, x: 338, y: 92, width: 200, height: 40,
-          bg_color: 0x0D1218FF, border_color: 0x2D3642FF, border_width: 1.0,
-          corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 14 }
-      # doc/spec/106 G2: der Auslöser gehoert ins Formular — ohne dieses Feld
-      # konnte `interval_s` niemand setzen und der Zeitplan nie greifen.
-      - { name: intvl_lbl, type: label, x: 547, y: 92, width: 80, height: 40, anchor: right,
-          valign: center, font_size: 12, color: 0x9FB4CCFF, label: "alle … s:" }
-      - { name: intvl_inpt, type: text_input, x: 634, y: 92, width: 57, height: 40,
-          bg_color: 0x0D1218FF, border_color: 0x2D3642FF, border_width: 1.0,
-          corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 14 }
-      # doc/spec/106 §106.3a: das Beispiel ERREICHBAR machen.  Es stand nur
-      # beim Anlegen eines neuen Jobs im Feld; wer eine aeltere Quelle vor sich
-      # hatte, musste die neue Form abschreiben, statt sie einsetzen zu koennen.
-      # Der Rueckweg.  Ohne ihn war die Quelle eine Sackgasse: hinein kam man
-      # ueber „Quelle…" in der Job-Ansicht, hinaus nur ueber die Navigation —
-      # und die fuehrte zur Job-LISTE, nicht zu dem Job, den man gerade vor
-      # sich hatte (gemeldet 22.10.2026).
-      - { name: tojob_btn, type: button, x: 776, y: 92, width: 96, height: 40,
-          bg_color: 0x1A2230FF, border_color: 0x3C5A7AFF, border_width: 1.0, corner_radius: 6.0,
-          font_size: 14, color: 0xBFD8EEFF, label: "← Job" }
-      # doc/spec/106 §106.6a: der dritte Reiter.  Er steht hier NEBEN „← Job",
-      # weil dieser Kopf ein Formular traegt (Name, Intervall) und keine freie
-      # Leiste — drei gleich aussehende Reiter haetten das Formular verdeckt.
-      - { name: tab_prmx, type: button, x: 696, y: 92, width: 75, height: 40,
+      # ── Kopf der Job-Seite (doc/spec/107 F107-67) ───────────────────────
+      # Zeile 1 wie auf „Läufe" und „Parameter": Name, dieselben drei Reiter
+      # an denselben Stellen, Starten, Alle Jobs.  Zeile 2 traegt das
+      # Formular (Name, Intervall) und was man mit der Quelle tut.
+      - { name: title_lbl, type: label, x: 185, y: 54, width: 450, height: 36, anchor: left,
+          valign: center, font_size: 20, color: 0xEECC88FF, label: "Job" }
+      # Der Rueckweg zu den Laeufen DIESES Jobs (gemeldet 22.10.2026).
+      - { name: tojob_btn, type: button, x: 651, y: 56, width: 92, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 12,
-          label: "Param." }
-      - { name: sample_btn, type: button, x: 880, y: 92, width: 90, height: 40,
-          bg_color: 0x1A2030FF, border_color: 0x6A7889FF, border_width: 1.0, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "Beispiel" }
-      - { name: save_btn, type: button, x: 979, y: 92, width: 90, height: 40,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
+          label: "Läufe" }
+      # Der aktive Reiter: hier steht man.  Er tut nichts, er zeigt den Ort.
+      - { name: tab_srcx, type: button, x: 750, y: 56, width: 92, height: 32,
           bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
-          hover_color: 0xFFCC88FF, active_color: 0xFF9944FF, color: 0xFFFFFFFF, font_size: 14,
-          label: "Speichern" }
-      - { name: check_btn, type: button, x: 1078, y: 92, width: 83, height: 40,
-          bg_color: 0x1A2030FF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0xAADDFFFF, font_size: 14,
-          label: "Prüfen" }
-      - { name: start_btn, type: button, x: 1171, y: 92, width: 92, height: 40,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xCFE4FFFF, font_size: 13,
+          label: "Quelle" }
+      - { name: tab_prmx, type: button, x: 849, y: 56, width: 104, height: 32,
+          bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
+          label: "Parameter" }
+      - { name: start_btn, type: button, x: 964, y: 56, width: 92, height: 32,
           bg_color: 0x16301EFF, border_color: 0x88EEAAFF, border_width: 1.5, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 14,
+          hover_color: 0x2A3A55FF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 14,
           label: "Starten" }
-      - { name: status_lbl, type: label, x: 185, y: 136, width: 1077, height: 20, anchor: left,
+      - { name: back_btns, type: button, x: 1165, y: 56, width: 97, height: 32,
+          bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
+          label: "Alle Jobs" }
+      - { name: name_lbl, type: label, x: 185, y: 96, width: 44, height: 30, anchor: left,
+          valign: center, font_size: 12, color: 0x9FB4CCFF, label: "Name" }
+      - { name: name_input, type: text_input, x: 232, y: 96, width: 240, height: 30,
+          bg_color: 0x0D1218FF, border_color: 0x2D3642FF, border_width: 1.0,
+          corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 13 }
+      # doc/spec/106 G2: der Ausloeser gehoert ins Formular — ohne dieses Feld
+      # konnte `interval_s` niemand setzen und der Zeitplan nie greifen.
+      - { name: intvl_lbl, type: label, x: 482, y: 96, width: 60, height: 30, anchor: right,
+          valign: center, font_size: 12, color: 0x9FB4CCFF, label: "alle (s):" }
+      - { name: intvl_inpt, type: text_input, x: 548, y: 96, width: 57, height: 30,
+          bg_color: 0x0D1218FF, border_color: 0x2D3642FF, border_width: 1.0,
+          corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 13 }
+      # doc/spec/106 §106.3a: das Beispiel ERREICHBAR machen, auch fuer eine
+      # aeltere Quelle.
+      - { name: sample_btn, type: button, x: 964, y: 96, width: 92, height: 30,
+          bg_color: 0x1A2030FF, border_color: 0x6A7889FF, border_width: 1.0, corner_radius: 6.0,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
+          label: "Beispiel" }
+      - { name: check_btn, type: button, x: 1064, y: 96, width: 92, height: 30,
+          bg_color: 0x1A2030FF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xAADDFFFF, font_size: 13,
+          label: "Prüfen" }
+      - { name: save_btn, type: button, x: 1165, y: 96, width: 97, height: 30,
+          bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
+          hover_color: 0xFFCC88FF, active_color: 0xFF9944FF, color: 0xFFFFFFFF, font_size: 13,
+          label: "Speichern" }
+      - { name: status_lbl, type: label, x: 185, y: 132, width: 1077, height: 20, anchor: left,
           valign: center, font_size: 12, color: 0xFFAA88FF, label: "" }
 
       # ── Quelle ────────────────────────────────────────────────────────────
-      - { name: src_hdr, type: label, x: 185, y: 162, width: 1077, height: 22, anchor: left,
+      - { name: src_hdr, type: label, x: 185, y: 154, width: 1077, height: 22, anchor: left,
           font_size: 15, color: 0xAADDFFFF, label: "Quelle" }
       # Editierbares Codefeld: text_input ist ab ~1.8 Zeilenhoehen mehrzeilig
       # (spec/44_6 §5g) — gutter fuer Zeilennummern, Farben ueber set_color_runs.
@@ -819,7 +827,7 @@
       # eine umgebrochene Zeile zerstoert genau das, was man beim Lesen braucht.
       - { name: src_box, type: text_input, font: "mono", gutter: true, wrap: false,
           bg_color: 0x0D1218FF, border_color: 0x2D3642FF, border_width: 1.0, corner_radius: 4.0,
-          x: 185, y: 186, width: 1077, height: 380, font_size: 13, color: 0xDDE6F0FF }
+          x: 185, y: 178, width: 1077, height: 388, font_size: 13, color: 0xDDE6F0FF }
 
       # Die LAEUFE stehen nicht mehr hier: sie haben seit F107-10 ihre eigene
       # Spalte auf der Lauf-Ansicht.  Diese Seite ist der Quelltext — und
@@ -1029,7 +1037,7 @@
           valign: center, font_size: 12, color: 0x9FB4CCFF, label: "" }
       - { name: start_btn, type: button, x: 964, y: 56, width: 92, height: 32,
           bg_color: 0x16301EFF, border_color: 0x88EEAAFF, border_width: 1.5, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 14,
+          hover_color: 0x2A3A55FF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 14,
           label: "Starten" }
       # Der Quelltext ist eine eigene Seite (§107.1a): drei Spalten UND ein
       # Editor auf 584 px hiesse, beides zu quetschen.  Seit doc/spec/106
@@ -1038,19 +1046,19 @@
       # Der aktive Reiter traegt den helleren Rahmen.
       - { name: tab_runsx, type: button, x: 651, y: 56, width: 92, height: 32,
           bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0xCFE4FFFF, font_size: 13,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xCFE4FFFF, font_size: 13,
           label: "Läufe" }
       - { name: tab_srcx, type: button, x: 750, y: 56, width: 92, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
           label: "Quelle" }
       - { name: tab_prmx, type: button, x: 849, y: 56, width: 104, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
           label: "Parameter" }
       - { name: back_btnx, type: button, x: 1165, y: 56, width: 97, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
           label: "Alle Jobs" }
 
       # ── Spalte 1: die Laeufe dieses Jobs, neueste oben ─────────────────
@@ -1097,7 +1105,7 @@
       # aufgelegt — es ist eine Wiederholung, kein neuer Lauf.
       - { name: again_btn, type: button, x: 712, y: 230, width: 149, height: 22,
           bg_color: 0x20202EFF, border_color: 0x7A6AB0FF, border_width: 1.0, corner_radius: 4.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xD8C8FFFF,
+          hover_color: 0x2A3A55FF, active_color: 0xD8C8FFFF,
           font_size: 11, color: 0xC9BEEBFF, label: "Stufe waehlen" }
       # `visible: false`: erst auf Knopfdruck.  Eine Einblendung, die beim
       # Start schon da ist, verdeckt die Ausgabe, ohne dass jemand sie wollte
@@ -1114,7 +1122,7 @@
       # Dieser Schalter gibt ihm die ganze Inhaltsflaeche (doc/spec/107 F107-15).
       - { name: wide_btn, type: button, x: 1214, y: 138, width: 49, height: 22,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 4.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 11,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 11,
           label: "groß" }
       - { name: graph_rows, type: container, x: 955, y: 168, width: 304, height: 436,
           spawn: LaneRow, layout: vflow, gap: 8, scrollable: true }
@@ -1223,28 +1231,28 @@
       # F107-10: der Reiter „Laeufe" ist gestrichen (ein Lauf gehoert zu seinem Job).
       - { name: pipes_btn, type: button, x: 8, y: 64, width: 152, height: 36,
           bg_color: 0x0E141EFF, border_color: 0x0E141EFF, border_width: 1.0, corner_radius: 5.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Jobs" }
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Jobs" }
       - { name: sys_hdr, type: label, x: 20, y: 116, width: 140, height: 18, anchor: left,
           valign: center, font_size: 10, color: 0x5A6878FF, label: "SYSTEM" }
       - { name: clust_btn, type: button, x: 8, y: 138, width: 152, height: 36,
           bg_color: 0x0E141EFF, border_color: 0x0E141EFF, border_width: 1.0, corner_radius: 5.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Cluster" }
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Cluster" }
       - { name: agent_btn, type: button, x: 8, y: 178, width: 152, height: 36,
           bg_color: 0x0E141EFF, border_color: 0x0E141EFF, border_width: 1.0, corner_radius: 5.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Agenten" }
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Agenten" }
       # doc/spec/108: die Skript-Konsole.  Nur fuer Admin-Konten SICHTBAR —
       # Verbergen ist Komfort, nicht Sicherheit (doc/spec/91 §AP2.C).
       - { name: cons_btn, type: button, x: 8, y: 218, width: 152, height: 36,
           bg_color: 0x0E141EFF, border_color: 0x0E141EFF, border_width: 1.0, corner_radius: 5.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Controller" }
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Controller" }
       # doc/spec/108 §2: Rechtevergabe, ebenfalls nur fuer Admin-Konten sichtbar.
       - { name: users_btn, type: button, x: 8, y: 258, width: 152, height: 36,
           bg_color: 0x0E141EFF, border_color: 0x0E141EFF, border_width: 1.0, corner_radius: 5.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Konten" }
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Konten" }
       # Konto und Abmelden unten in der Leiste: sie gehoeren zur Person, nicht zur Arbeit.
       - { name: accnt_btn, type: button, x: 8, y: 592, width: 152, height: 36,
           bg_color: 0x0E141EFF, border_color: 0x0E141EFF, border_width: 1.0, corner_radius: 5.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Konto" }
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF, color: 0x8FA6BDFF, font_size: 14, label: "Konto" }
       - { name: logout_btn, type: button, x: 8, y: 636, width: 152, height: 36,
           bg_color: 0x0E141EFF, border_color: 0x3A2430FF, border_width: 1.0, corner_radius: 5.0,
           hover_color: 0xFFAACCFF, active_color: 0xDD6699FF, color: 0xCC8899FF, font_size: 14,
@@ -1306,67 +1314,67 @@
     children:
       - { name: bg_layer, type: rect, x: 168, y: 0, width: 1112, height: 720,
           color: 0x00000000, bg_color: 0x080B12FF }
-      - { name: title_lbl, type: label, x: 185, y: 92, width: 452, height: 40, anchor: left,
-          valign: center, font_size: 18, color: 0xEECC88FF, label: "Job" }
+      - { name: title_lbl, type: label, x: 185, y: 54, width: 452, height: 36, anchor: left,
+          valign: center, font_size: 20, color: 0xEECC88FF, label: "Job" }
       # Die Reiterleiste (F106-14): Laeufe | Quelle | Parameter.
-      - { name: tab_runsx, type: button, x: 651, y: 96, width: 92, height: 34,
+      - { name: tab_runsx, type: button, x: 651, y: 56, width: 92, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
           label: "Läufe" }
-      - { name: tab_srcx, type: button, x: 750, y: 96, width: 92, height: 34,
+      - { name: tab_srcx, type: button, x: 750, y: 56, width: 92, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
           label: "Quelle" }
       # Der AKTIVE Reiter ist heller und hat keinen Knopf-Rahmen: er ist kein
       # Ziel, er ist der Ort, an dem man steht.
-      - { name: tab_prmx, type: button, x: 849, y: 96, width: 104, height: 34,
+      - { name: tab_prmx, type: button, x: 849, y: 56, width: 104, height: 32,
           bg_color: 0x16202CFF, border_color: 0x88BBEEFF, border_width: 1.5, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0xCFE4FFFF, font_size: 13,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0xCFE4FFFF, font_size: 13,
           label: "Parameter" }
-      - { name: start_btn, type: button, x: 985, y: 96, width: 92, height: 34,
+      - { name: start_btn, type: button, x: 964, y: 56, width: 92, height: 32,
           bg_color: 0x16301EFF, border_color: 0x88EEAAFF, border_width: 1.5, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 14,
+          hover_color: 0x2A3A55FF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 14,
           label: "Starten" }
-      - { name: back_btnp, type: button, x: 1165, y: 96, width: 97, height: 34,
+      - { name: back_btnp, type: button, x: 1165, y: 56, width: 97, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 6.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
-          label: "← Jobs" }
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 13,
+          label: "Alle Jobs" }
 
       # doc/spec/101 §101.9: der Vorrang gehoert zur Zuteilung dieses Jobs und
       # wird hier gesetzt — auf derselben Seite, die ihn zeigt.
-      - { name: prio_hdr, type: label, x: 185, y: 140, width: 139, height: 20, anchor: left,
+      - { name: prio_hdr, type: label, x: 185, y: 104, width: 139, height: 20, anchor: left,
           font_size: 13, color: 0xAADDFFFF, label: "Zuteilung" }
-      - { name: prio_lbl, type: label, x: 272, y: 140, width: 70, height: 20, anchor: right,
+      - { name: prio_lbl, type: label, x: 272, y: 104, width: 70, height: 20, anchor: right,
           font_size: 12, color: 0x9FB4CCFF, label: "Vorrang:" }
-      - { name: prio_inp, type: text_input, x: 349, y: 136, width: 49, height: 26,
+      - { name: prio_inp, type: text_input, x: 349, y: 100, width: 49, height: 26,
           bg_color: 0x0C1220FF, border_color: 0x2D3642FF, border_width: 1.0, corner_radius: 4.0,
           font_size: 13, color: 0xDDE6F0FF }
-      - { name: prio_hint, type: label, x: 408, y: 140, width: 452, height: 20, anchor: left,
+      - { name: prio_hint, type: label, x: 408, y: 104, width: 452, height: 20, anchor: left,
           font_size: 11, color: 0x7A8899FF,
           label: "0 = normal · höher = früher dran · bei gleichem Vorrang zuerst der ältere Lauf" }
-      - { name: prm_hdr, type: label, x: 185, y: 176, width: 261, height: 20, anchor: left,
+      - { name: prm_hdr, type: label, x: 185, y: 140, width: 261, height: 20, anchor: left,
           font_size: 13, color: 0xAADDFFFF, label: "Parameter" }
-      - { name: save_btnp, type: button, x: 1037, y: 174, width: 104, height: 24,
+      - { name: save_btnp, type: button, x: 1037, y: 138, width: 104, height: 24,
           bg_color: 0x16301EFF, border_color: 0x88EEAAFF, border_width: 1.0, corner_radius: 4.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 12,
+          hover_color: 0x2A3A55FF, active_color: 0xAAFFCCFF, color: 0xAAFFCCFF, font_size: 12,
           label: "Speichern" }
-      - { name: add_btnp, type: button, x: 1151, y: 174, width: 111, height: 24,
+      - { name: add_btnp, type: button, x: 1151, y: 138, width: 111, height: 24,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 4.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 12,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 12,
           label: "+ neu" }
       # Spaltenkoepfe: ohne sie muss man raten, was das mittlere Feld ist.
-      - { name: col_name, type: label, x: 196, y: 200, width: 208, height: 18, anchor: left,
+      - { name: col_name, type: label, x: 196, y: 164, width: 208, height: 18, anchor: left,
           font_size: 11, color: 0x7A8899FF, label: "Name" }
-      - { name: col_kind, type: label, x: 411, y: 200, width: 104, height: 18, anchor: left,
+      - { name: col_kind, type: label, x: 411, y: 164, width: 104, height: 18, anchor: left,
           font_size: 11, color: 0x7A8899FF, label: "Typ" }
-      - { name: col_val, type: label, x: 522, y: 200, width: 261, height: 18, anchor: left,
+      - { name: col_val, type: label, x: 522, y: 164, width: 261, height: 18, anchor: left,
           font_size: 11, color: 0x7A8899FF, label: "Wert" }
-      - { name: prm_pane, type: rect, x: 185, y: 220, width: 1077, height: 360,
+      - { name: prm_pane, type: rect, x: 185, y: 184, width: 1077, height: 396,
           color: 0x00000000, bg_color: 0x0A0E14FF, border_color: 0x2D3642FF,
           border_width: 1.0, corner_radius: 4.0 }
-      - { name: prm_rows, type: container, x: 189, y: 226, width: 1070, height: 348,
+      - { name: prm_rows, type: container, x: 189, y: 190, width: 1070, height: 384,
           spawn: PrmRow, layout: vflow, gap: 4, scrollable: true }
-      - { name: prm_none, type: label, x: 196, y: 232, width: 521, height: 20, anchor: left,
+      - { name: prm_none, type: label, x: 196, y: 196, width: 521, height: 20, anchor: left,
           font_size: 12, color: 0x7A8899FF, label: "" }
       # Der Hinweis gehoert NEBEN die Liste, nicht in eine Hilfe: wer einen
       # Parameter anlegt, will wissen, wie er ihn liest.
@@ -1391,7 +1399,7 @@
           font_size: 13, color: 0xDDE6F0FF }
       - { name: kind_btn, type: button, x: 226, y: 4, width: 104, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 4.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 12,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 12,
           label: "Text" }
       - { name: val_inp, type: text_input, x: 337, y: 4, width: 643, height: 32,
           bg_color: 0x0C1220FF, border_color: 0x2D3642FF, border_width: 1.0, corner_radius: 4.0,
@@ -1402,11 +1410,11 @@
       # Nur bei `datei` sichtbar: der Knopf waehlt, das Etikett zeigt.
       - { name: file_btn, type: button, x: 337, y: 4, width: 156, height: 32,
           bg_color: 0x1A2030FF, border_color: 0x3D5A77FF, border_width: 1.0, corner_radius: 4.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 12,
+          hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF, color: 0x9FB4CCFF, font_size: 12,
           label: "Datei wählen…" }
       - { name: file_lbl, type: label, x: 504, y: 4, width: 469, height: 32, anchor: left,
           valign: center, font_size: 12, color: 0x9FB4CCFF, label: "" }
       - { name: del_btnp, type: button, x: 1025, y: 4, width: 38, height: 32,
           bg_color: 0x2A1620FF, border_color: 0x7A3D4AFF, border_width: 1.0, corner_radius: 4.0,
-          hover_color: 0xFFFFFFFF, active_color: 0xFFAABBFF, color: 0xCC8899FF, font_size: 14,
+          hover_color: 0x2A3A55FF, active_color: 0xFFAABBFF, color: 0xCC8899FF, font_size: 14,
           label: "×" }

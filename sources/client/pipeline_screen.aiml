@@ -29,6 +29,8 @@
       # doc/spec/106 §106.6a: der Reiter „Param." fuehrt zu den Parametern
       # DIESES Jobs — gemerkt, nicht ausgefuehrt.
       - [want_prm,  i32]
+      # „Alle Jobs" im Kopf (doc/spec/107 F107-67).
+      - [want_back, i32]
       - [shown_seq, i32]
       - [initialized, i32]
       - [scene,       prefab_instance]
@@ -48,7 +50,7 @@
             - call: [<.scene.set_text, "intvl_inpt", "0"]
             - call: [<.scene.set_text, "src_box", ""]
             - call: [<.scene.set_text, "diag_box", "noch nicht geprüft"]
-            - call: [<.scene.set_text, "status_lbl", "Kein Job gewählt — unter „Jobs“ einen öffnen oder „Neuer Job“ anlegen"]
+            - call: [<.scene.set_text, "status_lbl", "Kein Job gewählt - unter Jobs einen öffnen oder Neuer Job anlegen"]
             - call: [<.highlight]
             - set: [<.initialized, 1]
             - set: [<.is_visible, 1]
@@ -100,12 +102,12 @@
             - if: { condition: { eq: [{ call: [<.live.has] }, 0] }, then: [{ return }] }
             - if: { condition: { ge: [idx, <.live.view.job_defs.len] }, then: [{ return }] }
             - decl: [job, JobDef, { at: [<.live.view.job_defs, idx] }]
-            - call: [<.scene.set_text, "title_lbl", "Job"]
+            - call: [<.scene.set_text, "title_lbl", job.name]
             - call: [<.scene.set_text, "name_input", job.name]
             - call: [<.scene.set_text, "intvl_inpt", "${job.interval_s}"]
             - if: { condition: { gt: [job.source.len, 0] }, then: [{ call: [<.scene.set_text, "src_box", job.source] }] }
             - call: [<.highlight]
-            - call: [<.scene.set_text, "status_lbl", "${job.name} geladen — bearbeiten, speichern, starten"]
+            - call: [<.scene.set_text, "status_lbl", "${job.name} geladen - bearbeiten, speichern, starten"]
             # Die Liste im Editor neu zeichnen lassen (Marke steht jetzt anders).
             - set: [<.shown_seq, -1]
 
@@ -161,6 +163,15 @@
             - return: val
 
       - def:
+          name: take_back
+          access: public
+          return: i32
+          body:
+            - decl: [val, i32, <.want_back]
+            - set: [<.want_back, 0]
+            - return: val
+
+      - def:
           name: take_job
           access: public
           return: i32
@@ -202,8 +213,8 @@
                                         then:
                                           - set: [<.sel_job, wix]
                                           - set: [<.want_id, ""]
-                                          - call: [<.scene.set_text, "title_lbl", "Job"]
-                                          - call: [<.scene.set_text, "status_lbl", "${wjob.name} gespeichert — „Starten“ führt ihn aus"]
+                                          - call: [<.scene.set_text, "title_lbl", wjob.name]
+                                          - call: [<.scene.set_text, "status_lbl", "${wjob.name} gespeichert - Starten führt ihn aus"]
                                     - set: [wix, { +: [wix, 1] }]
                         # Die Laeufe stehen seit F107-10 in der Lauf-Ansicht
                         # (eigene Spalte, anklickbar) — hier waeren sie eine
@@ -217,7 +228,7 @@
                 condition: { eq: [{ call: [<.scene.child_clicked, "sample_btn"] }, 1] }
                 then:
                   - call: [<.scene.set_text, "src_box", { call: [<.demo.source] }]
-                  - call: [<.scene.set_text, "status_lbl", "Beispiel eingesetzt — pruefen, dann speichern."]
+                  - call: [<.scene.set_text, "status_lbl", "Beispiel eingesetzt - pruefen, dann speichern."]
                   - call: [<.scene.set_text, "diag_box", "noch nicht geprueft"]
 
             # Speichern: Name + Quelle als JOB (F106-5 — der Server prueft).
@@ -250,9 +261,12 @@
                 condition: { eq: [{ call: [<.scene.child_clicked, "tojob_btn"] }, 1] }
                 then: [{ set: [<.want_job, 1] }]
             - if:
+                condition: { eq: [{ call: [<.scene.child_clicked, "back_btns"] }, 1] }
+                then: [{ set: [<.want_back, 1] }]
+            - if:
                 condition: { eq: [{ call: [<.scene.child_clicked, "check_btn"] }, 1] }
                 then:
-                  - call: [<.scene.set_text, "diag_box", "Prüfung läuft serverseitig (spec/98 F98-7) — noch nicht angebunden."]
+                  - call: [<.scene.set_text, "diag_box", "Prüfung läuft serverseitig (spec/98 F98-7) - noch nicht angebunden."]
                   - call: [<.scene.set_text, "status_lbl", "check_pipeline RPC fehlt noch"]
             - if:
                 condition: { eq: [{ call: [<.scene.child_clicked, "start_btn"] }, 1] }
@@ -271,4 +285,4 @@
                         - if:
                             condition: { eq: [rack.accepted, 1] }
                             then: [{ call: [<.scene.set_text, "status_lbl", rack.message] }]
-                            else: [{ call: [<.scene.set_text, "status_lbl", "abgelehnt — ${rack.message}"] }]
+                            else: [{ call: [<.scene.set_text, "status_lbl", "abgelehnt - ${rack.message}"] }]

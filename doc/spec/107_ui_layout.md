@@ -719,3 +719,15 @@ Aufbau und Bedienung, keine Logos und kein fremdes Erscheinungsbild).
   einer bis heute.
 - **F107-66: Dauern ab einer Stunde als h:mm:ss.**  `Overview.clock` schreibt „1:02:05" statt
   „62:05".
+- **F107-67: Ein Kopf für alle drei Sichten eines Jobs.**  Läufe, Quelle und Parameter tragen
+  dieselbe erste Zeile an denselben Stellen: Jobname, die Reiter Läufe/Quelle/Parameter (der
+  aktive hell umrandet), „Starten", „Alle Jobs".  Auf der Quelle steht das Formular (Name,
+  Intervall) mit „Beispiel", „Prüfen" und „Speichern" in einer zweiten Zeile.  Auf der
+  Parameter-Seite ist „Jobs" in der Seitenleiste markiert und der Pfad lautet
+  „Jobs / api-main / Parameter".
+- **F107-68: Lesbares Überfahren.**  Ein Knopf unter dem Zeiger wird dunkelblau hinterlegt
+  statt weiß; auf Weiß war seine helle Schrift nicht mehr zu lesen.
+- **F107-69: Der Wiederholen-Knopf nennt die Stufe**, egal wie sie gewählt wurde (Raum,
+  Stufen-Leiste oder automatisch): „build neu".  Ohne Stufe heißt er „Stufe waehlen".
+- **F107-70: Vor der Anmeldung ist nur die Anmeldung zu sehen.**  Die Parameter-Seite kam
+  sichtbar aus `init` und lag im Browser über dem Login (gesehen 02.12.2026).

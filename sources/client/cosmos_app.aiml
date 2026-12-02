@@ -102,6 +102,10 @@
             - call: [<.state.agents.set_visible, 0, <.state.agents_state, <.state.tokens_state]
             - call: [<.state.pipes.set_visible, 0]
             - call: [<.jobview.set_visible, 0]
+            # Auch die Parameter-Seite: sie kommt sichtbar aus init und lag
+            # sonst VOR der Anmeldung ueber dem Login (gesehen 02.12.2026 im
+            # Browser).
+            - call: [<.prmview.set_visible, 0]
             - call: [<.shell.set_visible, 0]
             - set: [<.area, 4]
             - if:
@@ -125,6 +129,7 @@
                 condition: { gt: [<.jobview.job_name.len, 0] }
                 then:
                   - if: { condition: { eq: [which, 0] }, then: [{ call: [<.shell.set_crumb, "Jobs / ${<.jobview.job_name}"] }] }
+                  - if: { condition: { eq: [which, 9] }, then: [{ call: [<.shell.set_crumb, "Jobs / ${<.jobview.job_name} / Parameter"] }] }
             - call: [<.state.pipes.set_visible, 0]
             - call: [<.jobview.set_visible, 0]
             - call: [<.cluster.set_visible, 0, <.state.live, <.state.agents_state.list]
@@ -247,6 +252,7 @@
                       condition: { eq: [<.area, 5] }
                       then:
                         - if: { condition: { eq: [{ call: [<.state.pipes.take_job] }, 1] }, then: [{ call: [<.show_area, 0] }] }
+                        - if: { condition: { eq: [{ call: [<.state.pipes.take_back] }, 1] }, then: [{ call: [<.show_area, 4] }] }
                         - if:
                             condition: { eq: [{ call: [<.state.pipes.take_prm] }, 1] }
                             then:

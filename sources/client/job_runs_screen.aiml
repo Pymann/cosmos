@@ -32,6 +32,10 @@
       - [stage_keys,  list<string>]
       # Die Stufen-Leiste (doc/spec/107 §107.9): Zellen und ihr Treiber.
       - [strip_keys,  list<string>]
+      # Fuer welche Stufe der Wiederholen-Knopf beschriftet ist: er NENNT die
+      # Stufe ("build neu"), egal ob sie im Raum, in der Leiste oder
+      # automatisch gewaehlt wurde.
+      - [again_for,   string]
       - [cells,       list<StageCell>]
       - [strip,       StageStrip]
       - [ovw,         Overview]
@@ -421,6 +425,24 @@
                               - call: [<.scene.set_text, "log_box", ""]
                               - call: [<.scene.set_text, "sel_lbl", <.sel_label]
                   - set: [cci, { +: [cci, 1] }]
+
+      - def:
+          name: label_again
+          static_off: ["str_cmp"]
+          args: [[view, ref<ClusterView>]]
+          body:
+            - if: { condition: { eq: [<.sel_stage, <.again_for] }, then: [{ return: [] }] }
+            - set: [<.again_for, <.sel_stage]
+            - decl: [label, string, "Stufe waehlen"]
+            - decl: [prun, PipelineRun, { call: [<.run_of, view, <.sel_run] }]
+            - decl: [six, i32, 0]
+            - while:
+                condition: { lt: [six, prun.stages.len] }
+                body:
+                  - decl: [stg, PipelineStage, { at: [prun.stages, six] }]
+                  - set: [six, { +: [six, 1] }]
+                  - if: { condition: { '&&': [{ gt: [<.sel_stage.len, 0] }, { eq: [stg.stage_id, <.sel_stage] }] }, then: [{ set: [label, "${{ call: [<.strip.bare_name, stg.name] }} neu"] }] }
+            - call: [<.scene.set_text, "again_btn", label]
 
       # „#12 · fehlgeschlagen in build · gestartet 09.10. 08:53 UTC · 13:14 · Zweig main"
       - def:
@@ -1069,7 +1091,6 @@
             - if:
                 condition: { eq: [<.sel_stage.len, 0] }
                 then:
-                  - call: [<.scene.set_text, "again_btn", "Stufe waehlen"]
                   - return: []
             - decl: [win, RunWindow, { call: [pipes.log_window, <.sel_stage, <.log_off, 16384, 0] }]
             # stderr IMMER mitholen (doc/spec/107 F107-53): ein Schritt kann
@@ -1143,6 +1164,7 @@
             - call: [<.fill_runs, view]
             - call: [<.fill_strip]
             - call: [<.fill_graph, view]
+            - call: [<.label_again, view]
 
       # ── render: je Rahmen, aber nur das Noetige ────────────────────────
       - def:

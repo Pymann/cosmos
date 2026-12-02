@@ -73,7 +73,7 @@
             # Seite ist kein eigener Ort, sondern ein Job aus dieser Liste.
             # F107-10: Jobliste (4), Lauf-Ansicht (0) und Quelltext (5) sind
             # alle „Jobs" — der Reiter „Laeufe" ist gestrichen.
-            - if: { condition: { '||': [{ eq: [which, 0] }, { '||': [{ eq: [which, 4] }, { eq: [which, 5] }] }] }, then: [{ call: [<.mark_tab, "pipes_btn"] }] }
+            - if: { condition: { '||': [{ eq: [which, 0] }, { '||': [{ eq: [which, 4] }, { '||': [{ eq: [which, 5] }, { eq: [which, 9] }] }] }] }, then: [{ call: [<.mark_tab, "pipes_btn"] }] }
             - if: { condition: { eq: [which, 2] }, then: [{ call: [<.mark_tab, "clust_btn"] }] }
             - if: { condition: { eq: [which, 3] }, then: [{ call: [<.mark_tab, "agent_btn"] }] }
             - if: { condition: { eq: [which, 6] }, then: [{ call: [<.mark_tab, "cons_btn"] }] }
