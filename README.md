@@ -56,7 +56,7 @@ keine venv aktiv ist; von Hand:
 aiml venv ../../aimlvenv        # einmal, mit dem gebauten Compiler
 . ../../aimlvenv/env
 # die aiml-Pakete, die cosmos importiert (@ufo/lib/kit, …) — Pins in .github/ci/aiml-packages
-aiml venv ../../aimlvenv install kontor --git https://github.com/Pymann/kontor --ref <commit>   # Lizenzprüfung (@kontor/lib/license)
+aiml venv ../../aimlvenv install kontor --git https://github.com/Pymann/kontor --ref <commit>   # license check (@kontor/lib/license)
 aiml venv ../../aimlvenv install ufo --git https://github.com/Pymann/ufo --ref <commit>
 ```
 
