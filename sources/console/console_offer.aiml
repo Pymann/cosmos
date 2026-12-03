@@ -22,7 +22,7 @@
     body:
       - decl: [cenv, map<string:string>, { call: [sys.env] }]
       - if:
-          condition: { eq: [{ call: [cenv.contains, "COSMOS_CONSOLE_ACTOR"] }, 0] }
+          condition: { eq: [{ call: [cenv.has, "COSMOS_CONSOLE_ACTOR"] }, 0] }
           then: [{ return: "" }]
       # spec/23 §sys.env: ein Wert aus `.get` lebt NUR so lange wie die Map — die in
       # spec/61 zugesagte incref findet nicht statt.  Ihn direkt zurueckzugeben waere ein
@@ -41,7 +41,7 @@
     body:
       - decl: [senv, map<string:string>, { call: [sys.env] }]
       - if:
-          condition: { eq: [{ call: [senv.contains, "COSMOS_CONSOLE_SNAPSHOT"] }, 0] }
+          condition: { eq: [{ call: [senv.has, "COSMOS_CONSOLE_SNAPSHOT"] }, 0] }
           then: [{ return: "" }]
       # Dieselbe Regel wie oben: erst kopieren, dann benutzen.  Hier entkommt der Borrow
       # dem Rumpf nicht, aber der Pfad soll nicht an der Lebensdauer der Map haengen.

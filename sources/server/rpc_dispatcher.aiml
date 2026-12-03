@@ -23,13 +23,13 @@
       - def:
           name: register
           args: [[name, string], [hnd, ref<mirror.RpcHandler>]]
-          body: [{ call: [<.handlers.put, name, hnd] }]
+          body: [{ call: [<.handlers.set, name, hnd] }]
       - def:
           name: dispatch
           args: [[rpc, rpc_event], [session, mirror_session]]
           body:
             - if:
-                condition: { eq: [{ call: [<.handlers.contains, rpc.method] }, 0] }
+                condition: { eq: [{ call: [<.handlers.has, rpc.method] }, 0] }
                 then:
                   - call: [log.warn, "dispatcher: unknown rpc method='${rpc.method}' from peer_id=${rpc.peer_id}"]
                   - return: []

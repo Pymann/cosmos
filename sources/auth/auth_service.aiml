@@ -404,7 +404,7 @@
           access: public
           args: [[request_id, string]]
           body:
-            - call: [<.saml_pending.put, request_id, { +: [{ call: [time.now] }, 600000] }]
+            - call: [<.saml_pending.set, request_id, { +: [{ call: [time.now] }, 600000] }]
 
       - def:
           name: saml_consume
@@ -413,9 +413,9 @@
           return: i32
           body:
             - if: { condition: { eq: [request_id.len, 0] }, then: [{ return: 0 }] }
-            - if: { condition: { eq: [{ call: [<.saml_pending.contains, request_id] }, 0] }, then: [{ return: 0 }] }
+            - if: { condition: { eq: [{ call: [<.saml_pending.has, request_id] }, 0] }, then: [{ return: 0 }] }
             - decl: [until, i64, { call: [<.saml_pending.get, request_id] }]
-            - call: [<.saml_pending.remove, request_id]
+            - call: [<.saml_pending.delete, request_id]
             - if: { condition: { lt: [until, { call: [time.now] }] }, then: [{ return: 0 }] }
             - return: 1
 

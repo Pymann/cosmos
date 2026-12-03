@@ -75,7 +75,7 @@
           args: [[status, i32], [payload, string]]
           body:
             - decl: [out, http_response_handle, <.resp]
-            - call: [out.headers.put, "content-type", "application/json"]
+            - call: [out.headers.set, "content-type", "application/json"]
             - set: [out.status, status]
             - set: [out.body, "${payload}\n"]
             - call: [out.send]
@@ -86,8 +86,8 @@
           args: [[target, string]]
           body:
             - decl: [out, http_response_handle, <.resp]
-            - call: [out.headers.put, "location", target]
-            - call: [out.headers.put, "cache-control", "no-store"]
+            - call: [out.headers.set, "location", target]
+            - call: [out.headers.set, "cache-control", "no-store"]
             - set: [out.status, 302]
             - set: [out.body, ""]
             - call: [out.send]

@@ -62,7 +62,7 @@
       - decl: [fails, i32, 0]
       - decl: [envm, map<string:string>, { call: [sys.env] }]
       - decl: [cur_user, string, "nobody"]
-      - if: { condition: { gt: [{ call: [envm.contains, "USER"] }, 0] }, then: [{ set: [cur_user, { call: [envm.get, "USER"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "USER"] }, 0] }, then: [{ set: [cur_user, { call: [envm.get, "USER"] }] }] }
 
       - decl: [work, string, "/tmp/cosmos_prov_test"]
       - decl: [work_path, path, work]

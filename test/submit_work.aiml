@@ -47,7 +47,7 @@
     body:
       - decl: [envm, map<string:string>, { call: [sys.env] }]
       - decl: [url, string, "ws://127.0.0.1:8765"]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_E2E_URL"] }, 0] }, then: [{ set: [url, { call: [envm.get, "COSMOS_E2E_URL"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_E2E_URL"] }, 0] }, then: [{ set: [url, { call: [envm.get, "COSMOS_E2E_URL"] }] }] }
 
       - decl: [cli, ptr<RpcSurface>, { new: RpcSurface }]
       - if:
@@ -62,10 +62,10 @@
       - decl: [pass, string, "pw-submit-1"]
       - decl: [tok_len, i32, 0]
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_SUBMIT_MAIL"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_SUBMIT_MAIL"] }, 0] }
           then:
             - set: [mail, { call: [envm.get, "COSMOS_SUBMIT_MAIL"] }]
-            - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_SUBMIT_PW"] }, 0] }, then: [{ set: [pass, { call: [envm.get, "COSMOS_SUBMIT_PW"] }] }] }
+            - if: { condition: { gt: [{ call: [envm.has, "COSMOS_SUBMIT_PW"] }, 0] }, then: [{ set: [pass, { call: [envm.get, "COSMOS_SUBMIT_PW"] }] }] }
             # register_and_login vertraegt ein VORHANDENES Konto (es meldet sich
             # dann einfach an).  Damit braucht es keinen zweiten Weg — und ein
             # genannter Zugang funktioniert beim ERSTEN Mal genauso wie beim
@@ -81,7 +81,7 @@
       # dafuer ein zweites Werkzeug zu bauen.
       - decl: [src, string, ""]
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_SUBMIT_FILE"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_SUBMIT_FILE"] }, 0] }
           then:
             - decl: [src_at, string, { call: [envm.get, "COSMOS_SUBMIT_FILE"] }]
             - set: [src, { call: [io.read_file, src_at] }]
@@ -97,10 +97,10 @@
       - decl: [ctl_run, string, ""]
       - decl: [ctl_steps, i32, 1]
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_PAUSE"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_PAUSE"] }, 0] }
           then: [{ set: [ctl_verb, "pause_run"] }, { set: [ctl_run, { call: [envm.get, "COSMOS_PAUSE"] }] }]
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_RESUME"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_RESUME"] }, 0] }
           then: [{ set: [ctl_verb, "resume_run"] }, { set: [ctl_run, { call: [envm.get, "COSMOS_RESUME"] }] }]
       # Flaggen und „ab hier nochmal" (doc/spec/107 §107.1d, §101.8).  Form:
       #   COSMOS_BREAK=<lauf>:<stufe>     Flagge setzen
@@ -109,13 +109,13 @@
       # <stufe> darf der NAME sein ("zwei") oder die Kennung.
       - decl: [aim_txt, string, ""]
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_BREAK"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_BREAK"] }, 0] }
           then: [{ set: [ctl_verb, "set_break"] }, { set: [aim_txt, { call: [envm.get, "COSMOS_BREAK"] }] }]
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_UNBREAK"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_UNBREAK"] }, 0] }
           then: [{ set: [ctl_verb, "clear_break"] }, { set: [aim_txt, { call: [envm.get, "COSMOS_UNBREAK"] }] }]
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_REWIND"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_REWIND"] }, 0] }
           then: [{ set: [ctl_verb, "rewind_run"] }, { set: [aim_txt, { call: [envm.get, "COSMOS_REWIND"] }] }]
       - if:
           condition: { gt: [aim_txt.len, 0] }
@@ -130,12 +130,12 @@
             - call: [cli.aim_at, { call: [aim_txt.substr, { +: [sep, 1] }, { -: [aim_txt.len, { +: [sep, 1] }] }] }]
 
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_STEP"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_STEP"] }, 0] }
           then:
             - set: [ctl_verb, "step_run"]
             - set: [ctl_run, { call: [envm.get, "COSMOS_STEP"] }]
             - if:
-                condition: { gt: [{ call: [envm.contains, "COSMOS_STEPS"] }, 0] }
+                condition: { gt: [{ call: [envm.has, "COSMOS_STEPS"] }, 0] }
                 then:
                   - decl: [steps_txt, string, { call: [envm.get, "COSMOS_STEPS"] }]
                   - set: [ctl_steps, { call: [steps_txt.parse_i32] }]
@@ -150,7 +150,7 @@
       # COSMOS_LOG=<stufen-kennung>: die Ausgabe dieser Stufe lesen wie die
       # Oberflaeche es tut — beide Stroeme, fensterweise.
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_LOG"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_LOG"] }, 0] }
           then:
             - decl: [log_ref, string, { call: [envm.get, "COSMOS_LOG"] }]
             - decl: [n_out, i64, { call: [cli.log_read, log_ref, 0] }]
@@ -164,7 +164,7 @@
       # §107.1c) der Controller gerade fuehrt — die billigste Gegenprobe
       # dafuer, dass die Messung des Agenten auch ankommt.
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_LOOK"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_LOOK"] }, 0] }
           then:
             - call: [cli.cluster_read, "get_cluster", { call: [cli.tok] }, 1]
             - call: [cli.close]
@@ -174,7 +174,7 @@
       # dann steht die Pipeline in der Oberflaeche und laesst sich dort starten
       # (doc/spec/106 G4: gestartet wird ein Job, nicht eine Quelle).
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_SAVE_JOB"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_SAVE_JOB"] }, 0] }
           then:
             - decl: [job_name, string, { call: [envm.get, "COSMOS_SAVE_JOB"] }]
             - decl: [made, string, { call: [cli.save_job, { call: [cli.tok] }, "", job_name, src] }]

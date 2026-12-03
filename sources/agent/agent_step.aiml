@@ -161,14 +161,14 @@
             - call: [out.push, "/tmp"]
             - decl: [src, map<string:string>, { call: [sys.env] }]
             - if:
-                condition: { gt: [{ call: [src.contains, "LANG"] }, 0] }
+                condition: { gt: [{ call: [src.has, "LANG"] }, 0] }
                 then: [{ call: [out.push, "LANG"] }, { call: [out.push, { call: [src.get, "LANG"] }] }]
             - if:
-                condition: { gt: [{ call: [src.contains, "TZ"] }, 0] }
+                condition: { gt: [{ call: [src.has, "TZ"] }, 0] }
                 then: [{ call: [out.push, "TZ"] }, { call: [out.push, { call: [src.get, "TZ"] }] }]
             # Nur AUSSEN: bwrap laedt seine Bibliotheken, der Schritt nicht.
             - if:
-                condition: { '&&': [{ eq: [outer, 1] }, { gt: [{ call: [src.contains, "LD_LIBRARY_PATH"] }, 0] }] }
+                condition: { '&&': [{ eq: [outer, 1] }, { gt: [{ call: [src.has, "LD_LIBRARY_PATH"] }, 0] }] }
                 then: [{ call: [out.push, "LD_LIBRARY_PATH"] }, { call: [out.push, { call: [src.get, "LD_LIBRARY_PATH"] }] }]
             # Die Lane-Bindungen ("arch=x86_64,mode=debug") — §103.3 Punkt 2.
             # Die Zeile stand seit je in der Spec; `run: "echo $arch"` lief
@@ -202,7 +202,7 @@
             - while:
                 condition: { lt: [{ +: [fix, 1] }, flat.len] }
                 body:
-                  - call: [out.put, { at: [flat, fix] }, { at: [flat, { +: [fix, 1] }] }]
+                  - call: [out.set, { at: [flat, fix] }, { at: [flat, { +: [fix, 1] }] }]
                   - set: [fix, { +: [fix, 2] }]
             - return: out
 
@@ -835,7 +835,7 @@
             # Der Befehl als VARIABLE: so muss das Schichten-Skript ihn nicht
             # in Anfuehrungszeichen fassen — und ein Befehl, der selbst welche
             # enthaelt (fast jeder), bleibt heil.
-            - call: [oenv.put, "COSMOS_STEP_CMD", step_cmd]
+            - call: [oenv.set, "COSMOS_STEP_CMD", step_cmd]
             # F103-17: die Ausfuehrungsgrenze.  Der ABGEKOPPELTE Beobachter
             # erzwingt sie selbst (spec/23 §5.3) — auch wenn der Agent
             # zwischendurch stirbt.  Der Rueckgabewert ist dann 124, wie bei

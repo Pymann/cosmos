@@ -94,13 +94,13 @@
 
                 - decl: [envm, map<string:string>, { call: [sys.env] }]
                 - decl: [bin_path, string, "./agent"]
-                - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_AGENT_BINARY"] }, 0] }, then: [{ set: [bin_path, { call: [envm.get, "COSMOS_AGENT_BINARY"] }] }] }
+                - if: { condition: { gt: [{ call: [envm.has, "COSMOS_AGENT_BINARY"] }, 0] }, then: [{ set: [bin_path, { call: [envm.get, "COSMOS_AGENT_BINARY"] }] }] }
                 - decl: [exec_url, string, "ws://127.0.0.1:8765"]
-                - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_PROV_EXEC_URL"] }, 0] }, then: [{ set: [exec_url, { call: [envm.get, "COSMOS_PROV_EXEC_URL"] }] }] }
+                - if: { condition: { gt: [{ call: [envm.has, "COSMOS_PROV_EXEC_URL"] }, 0] }, then: [{ set: [exec_url, { call: [envm.get, "COSMOS_PROV_EXEC_URL"] }] }] }
 
                 # Die Laufzeit neben dem Binary; COSMOS_AGENT_RUNTIME ueberschreibt.
                 - decl: [rt_path, string, "./deploy/runtime.tar.gz"]
-                - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_AGENT_RUNTIME"] }, 0] }, then: [{ set: [rt_path, { call: [envm.get, "COSMOS_AGENT_RUNTIME"] }] }] }
+                - if: { condition: { gt: [{ call: [envm.has, "COSMOS_AGENT_RUNTIME"] }, 0] }, then: [{ set: [rt_path, { call: [envm.get, "COSMOS_AGENT_RUNTIME"] }] }] }
 
                 - decl: [bin_p, path, bin_path]
                 - decl: [rt_p, path, rt_path]

@@ -149,7 +149,7 @@
                     then:
                       - decl: [envm, map<string:string>, { call: [sys.env] }]
                       - set: [base, "."]
-                      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_CASC_ROOT"] }, 0] }, then: [{ set: [base, { call: [envm.get, "COSMOS_CASC_ROOT"] }] }] }
+                      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_CASC_ROOT"] }, 0] }, then: [{ set: [base, { call: [envm.get, "COSMOS_CASC_ROOT"] }] }] }
                 - call: [reader.set_root, base]
                 - return: { call: [reader.read_text, req.text] }
 

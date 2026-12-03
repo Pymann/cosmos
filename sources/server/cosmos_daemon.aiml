@@ -154,7 +154,7 @@
             # halb gelesenen Rechtevergabe laeuft, waere schlimmer als keiner.
             - decl: [boot_env, map<string:string>, { call: [sys.env] }]
             - if:
-                condition: { gt: [{ call: [boot_env.contains, "COSMOS_CASC"] }, 0] }
+                condition: { gt: [{ call: [boot_env.has, "COSMOS_CASC"] }, 0] }
                 then:
                   - decl: [boot_req, CascReq]
                   - set: [boot_req.path, { call: [boot_env.get, "COSMOS_CASC"] }]
@@ -167,7 +167,7 @@
                         - while:
                             condition: { lt: [eix, boot_plan.errors.len] }
                             body:
-                              - decl: [boot_err, string, { call: [boot_plan.errors.get, eix] }]
+                              - decl: [boot_err, string, { at: [boot_plan.errors, eix] }]
                               - call: [log.error, "[casc] ${boot_req.path}: ${boot_err}"]
                               - set: [eix, { +: [eix, 1] }]
                         - call: [log.error, "[casc] declaration ${boot_req.path} is faulty - cosmosd does not start"]
@@ -203,17 +203,17 @@
             # waere eine Ueberraschung.
             - decl: [scale_env, map<string:string>, { call: [sys.env] }]
             - if:
-                condition: { gt: [{ call: [scale_env.contains, "COSMOS_RT_AUTOSCALE"] }, 0] }
+                condition: { gt: [{ call: [scale_env.has, "COSMOS_RT_AUTOSCALE"] }, 0] }
                 then:
                   - decl: [on_txt, string, { call: [scale_env.get, "COSMOS_RT_AUTOSCALE"] }]
                   - set: [<.autoscale, { call: [on_txt.parse_i32] }]
             - if:
-                condition: { gt: [{ call: [scale_env.contains, "COSMOS_RT_MAX"] }, 0] }
+                condition: { gt: [{ call: [scale_env.has, "COSMOS_RT_MAX"] }, 0] }
                 then:
                   - decl: [max_txt, string, { call: [scale_env.get, "COSMOS_RT_MAX"] }]
                   - set: [<.max_containers, { call: [max_txt.parse_i32] }]
             - if:
-                condition: { gt: [{ call: [scale_env.contains, "COSMOS_RT_LIMIT_MB"] }, 0] }
+                condition: { gt: [{ call: [scale_env.has, "COSMOS_RT_LIMIT_MB"] }, 0] }
                 then:
                   - decl: [lim_txt, string, { call: [scale_env.get, "COSMOS_RT_LIMIT_MB"] }]
                   - set: [<.limit_mb, { call: [lim_txt.parse_i32] }]
@@ -221,9 +221,9 @@
                 condition: { eq: [<.autoscale, 1] }
                 then:
                   - decl: [tmpl, string, "deploy/rt_template"]
-                  - if: { condition: { gt: [{ call: [scale_env.contains, "COSMOS_RT_TEMPLATE"] }, 0] }, then: [{ set: [tmpl, { call: [scale_env.get, "COSMOS_RT_TEMPLATE"] }] }] }
+                  - if: { condition: { gt: [{ call: [scale_env.has, "COSMOS_RT_TEMPLATE"] }, 0] }, then: [{ set: [tmpl, { call: [scale_env.get, "COSMOS_RT_TEMPLATE"] }] }] }
                   - decl: [rtbin, string, "./cosmos-rt"]
-                  - if: { condition: { gt: [{ call: [scale_env.contains, "COSMOS_RT_BINARY"] }, 0] }, then: [{ set: [rtbin, { call: [scale_env.get, "COSMOS_RT_BINARY"] }] }] }
+                  - if: { condition: { gt: [{ call: [scale_env.has, "COSMOS_RT_BINARY"] }, 0] }, then: [{ set: [rtbin, { call: [scale_env.get, "COSMOS_RT_BINARY"] }] }] }
                   # Die Lausch-Adresse ist KEINE Verbindungsadresse: `0.0.0.0`
                   # heisst „auf allen Schnittstellen lauschen", nicht „dorthin
                   # verbinden".  Dass es trotzdem ging, war Glueck (Linux leitet
@@ -232,7 +232,7 @@
                   - set: [<.spawner, { new: RtLauncher }]
                   - call: [<.spawner.init, tmpl, rtbin, "logs/rt_runs", dial_url]
                   - if:
-                      condition: { gt: [{ call: [scale_env.contains, "COSMOS_RT_LABELS"] }, 0] }
+                      condition: { gt: [{ call: [scale_env.has, "COSMOS_RT_LABELS"] }, 0] }
                       then: [{ call: [<.spawner.set_labels, { call: [scale_env.get, "COSMOS_RT_LABELS"] }] }]
                   - if:
                       condition: { eq: [{ call: [<.spawner.ready] }, 0] }

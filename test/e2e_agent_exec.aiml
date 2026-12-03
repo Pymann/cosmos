@@ -26,7 +26,7 @@
       - decl: [fails, i32, 0]
       - decl: [url, string, "ws://127.0.0.1:8765"]
       - decl: [envm, map<string:string>, { call: [sys.env] }]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_E2E_URL"] }, 0] }, then: [{ set: [url, { call: [envm.get, "COSMOS_E2E_URL"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_E2E_URL"] }, 0] }, then: [{ set: [url, { call: [envm.get, "COSMOS_E2E_URL"] }] }] }
       - decl: [wait_ms, i64, 20000]
       - decl: [run_ms, i64, 30000]
       - decl: [off_zero, i64, 0]
@@ -68,7 +68,7 @@
       # (10) Grosse Ausgabe: der Client hält nichts, gelesen wird nur ein Fenster
       - set: [runner.keep_text, 0]
       - decl: [big_cmd, string, "seq 1 20000"]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_E2E_BIG"] }, 0] }, then: [{ set: [big_cmd, { call: [envm.get, "COSMOS_E2E_BIG"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_E2E_BIG"] }, 0] }, then: [{ set: [big_cmd, { call: [envm.get, "COSMOS_E2E_BIG"] }] }] }
       # Endmarker: fehlt er am Dateiende, wurde die Ausgabe abgeschnitten.
       - set: [big_cmd, "${big_cmd}; echo CMD-END-MARK"]
       - decl: [big, i32, { call: [runner.start, "agent-e2e", big_cmd, ""] }]

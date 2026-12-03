@@ -45,7 +45,7 @@
     body:
       - decl: [url, string, "ws://127.0.0.1:8799"]
       - decl: [envm, map<string:string>, { call: [sys.env] }]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_E2E_URL"] }, 0] }, then: [{ set: [url, { call: [envm.get, "COSMOS_E2E_URL"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_E2E_URL"] }, 0] }, then: [{ set: [url, { call: [envm.get, "COSMOS_E2E_URL"] }] }] }
       - decl: [cli, ptr<RpcSurface>, { new: RpcSurface }]
       - if:
           condition: { neq: [{ call: [cli.connect, url] }, 1] }
@@ -62,7 +62,7 @@
       # Zur Zeit des Hauptlaufs laeuft noch keiner — run_e2e.sh startet ihn spaeter —
       # und eine Pruefung, die zu frueh schaut, misst nur die eigene Ungeduld.
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_E2E_AGENTLOAD"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_E2E_AGENTLOAD"] }, 0] }
           then:
             - decl: [al_mail, string, "agentload@example.test"]
             - decl: [al_tok, i32, { call: [cli.register_and_login, al_mail, "pw-agentload"] }]

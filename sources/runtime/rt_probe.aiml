@@ -190,10 +190,10 @@
       - call: [say, "GPU render node    ", { call: [yes_no, { call: [path_there, "/dev/dri/renderD128"] }] }]
       - call: [say, "X11-Socket X0      ", { call: [yes_no, { call: [path_there, "/tmp/.X11-unix/X0"] }] }]
       - decl: [disp, string, "-"]
-      - if: { condition: { gt: [{ call: [envm.contains, "DISPLAY"] }, 0] }, then: [{ set: [disp, { call: [envm.get, "DISPLAY"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "DISPLAY"] }, 0] }, then: [{ set: [disp, { call: [envm.get, "DISPLAY"] }] }] }
       - call: [say, "DISPLAY            ", disp]
       - decl: [wayl, string, "-"]
-      - if: { condition: { gt: [{ call: [envm.contains, "WAYLAND_DISPLAY"] }, 0] }, then: [{ set: [wayl, { call: [envm.get, "WAYLAND_DISPLAY"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "WAYLAND_DISPLAY"] }, 0] }, then: [{ set: [wayl, { call: [envm.get, "WAYLAND_DISPLAY"] }] }] }
       - call: [say, "WAYLAND_DISPLAY    ", wayl]
 
       - call: [log.info, "-- D-Bus ---------------------------------------------"]

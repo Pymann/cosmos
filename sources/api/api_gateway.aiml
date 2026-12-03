@@ -356,7 +356,7 @@
                 then:
                   - set: [code, 422]
                   - decl: [first, string, ""]
-                  - if: { condition: { gt: [plan.errors.len, 0] }, then: [{ set: [first, { call: [plan.errors.get, 0] }] }] }
+                  - if: { condition: { gt: [plan.errors.len, 0] }, then: [{ set: [first, { at: [plan.errors, 0] }] }] }
                   - if: { condition: { eq: [{ call: [xch.status_for, 0, first] }, 403] }, then: [{ set: [code, 403] }] }
             - call: [xch.json, code, { call: [sys.serialize, plan, <.style] }]
 

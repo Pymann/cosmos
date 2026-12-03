@@ -144,7 +144,7 @@
       - decl: [fails, i32, 0]
       - decl: [envm, map<string:string>, { call: [sys.env] }]
       - decl: [url, string, "ws://127.0.0.1:8799"]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_E2E_URL"] }, 0] }, then: [{ set: [url, { call: [envm.get, "COSMOS_E2E_URL"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_E2E_URL"] }, 0] }, then: [{ set: [url, { call: [envm.get, "COSMOS_E2E_URL"] }] }] }
       - decl: [run, ptr<E2eRunner>, { new: E2eRunner }]
       - if: { condition: { neq: [{ call: [run.connect, url] }, 1] }, then: [{ print: ["FAIL keine Verbindung"] }, { return: 1 }] }
       - if: { condition: { neq: [{ call: [run.login, "pipe@e2e.test", "pipe-pass-123"] }, 1] }, then: [{ print: ["FAIL Anmeldung"] }, { return: 1 }] }
@@ -161,19 +161,19 @@
       - set: [sreq.job_id, ""]
       - set: [sreq.name, jid]
       - decl: [hold_s, string, "0"]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_STEP_SLEEP"] }, 0] }, then: [{ set: [hold_s, { call: [envm.get, "COSMOS_STEP_SLEEP"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_STEP_SLEEP"] }, 0] }, then: [{ set: [hold_s, { call: [envm.get, "COSMOS_STEP_SLEEP"] }] }] }
       # COSMOS_TIMEOUT_PROBE=1: dieselbe Abnahme, andere Pipeline — eine, die
       # ihre Zeitgrenze reisst (F103-17).  Erwartet wird dann ein FEHLSCHLAG
       # mit Rueckgabewert 124, kein Durchlauf.
       - decl: [tmo_probe, i32, 0]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_TIMEOUT_PROBE"] }, 0] }, then: [{ set: [tmo_probe, 1] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_TIMEOUT_PROBE"] }, 0] }, then: [{ set: [tmo_probe, 1] }] }
       # COSMOS_CACHE_PROBE=1: the step-cache pipeline; done means 3 stages.
       - decl: [cache_probe, i32, 0]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_CACHE_PROBE"] }, 0] }, then: [{ set: [cache_probe, 1] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_CACHE_PROBE"] }, 0] }, then: [{ set: [cache_probe, 1] }] }
       # COSMOS_SECRET_PROBE=1: done means stage 1 done and the run failed at
       # stage 2 (A115-5).
       - decl: [secret_probe, i32, 0]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_SECRET_PROBE"] }, 0] }, then: [{ set: [secret_probe, 1] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_SECRET_PROBE"] }, 0] }, then: [{ set: [secret_probe, 1] }] }
       - decl: [want_stages, i32, 4]
       - if:
           condition: { eq: [tmo_probe, 1] }

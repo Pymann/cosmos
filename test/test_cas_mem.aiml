@@ -27,11 +27,11 @@
     body:
       - decl: [envm, map<string:string>, { call: [sys.env] }]
       - decl: [src_dir, string, "/tmp/cosmos_cas_mem/src"]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_CAS_DIR"] }, 0] }, then: [{ set: [src_dir, { call: [envm.get, "COSMOS_CAS_DIR"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_CAS_DIR"] }, 0] }, then: [{ set: [src_dir, { call: [envm.get, "COSMOS_CAS_DIR"] }] }] }
       - decl: [root, string, "/tmp/cosmos_cas_mem/cas"]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_CAS_ROOT"] }, 0] }, then: [{ set: [root, { call: [envm.get, "COSMOS_CAS_ROOT"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_CAS_ROOT"] }, 0] }, then: [{ set: [root, { call: [envm.get, "COSMOS_CAS_ROOT"] }] }] }
       - decl: [out_dir, string, "/tmp/cosmos_cas_mem/out"]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_CAS_OUT"] }, 0] }, then: [{ set: [out_dir, { call: [envm.get, "COSMOS_CAS_OUT"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_CAS_OUT"] }, 0] }, then: [{ set: [out_dir, { call: [envm.get, "COSMOS_CAS_OUT"] }] }] }
 
       - decl: [src_path, path, src_dir]
       - if:

@@ -108,7 +108,7 @@
             - while:
                 condition: { '&&': [{ ge: [idx, 0] }, { lt: [out.campaigns.len, limit] }] }
                 body:
-                  - call: [out.campaigns.push, { call: [<.camps.get_copy, { call: [keys.get, idx] }] }]
+                  - call: [out.campaigns.push, { call: [<.camps.get_copy, { at: [keys, idx] }] }]
                   - set: [idx, { -: [idx, 1] }]
             - set: [out.success, 1]
             - set: [out.message, "${out.campaigns.len} Kampagne(n)"]
@@ -138,13 +138,13 @@
             - set: [out.has_impact, 1]
             - decl: [waves, ref<yaml_node>, { call: [yaml.get, impact, "rebuild_waves"] }]
             - decl: [needs, ref<yaml_node>, { call: [yaml.get, impact, "needs"] }]
-            - decl: [wcount, i32, { call: [yaml.size, waves] }]
+            - decl: [wcount, i32, { call: [yaml.len, waves] }]
             - decl: [wix, i32, 0]
             - while:
                 condition: { lt: [wix, wcount] }
                 body:
                   - decl: [wave, ref<yaml_node>, { call: [yaml.item, waves, wix] }]
-                  - decl: [pcount, i32, { call: [yaml.size, wave] }]
+                  - decl: [pcount, i32, { call: [yaml.len, wave] }]
                   - decl: [pix, i32, 0]
                   - while:
                       condition: { lt: [pix, pcount] }
@@ -154,7 +154,7 @@
                         - set: [item.wave, { +: [wix, 1] }]
                         - set: [item.state, "waiting"]
                         - decl: [deps, ref<yaml_node>, { call: [yaml.get, needs, item.project] }]
-                        - decl: [dcount, i32, { call: [yaml.size, deps] }]
+                        - decl: [dcount, i32, { call: [yaml.len, deps] }]
                         - decl: [dix, i32, 0]
                         - while:
                             condition: { lt: [dix, dcount] }

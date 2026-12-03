@@ -21,7 +21,7 @@
       - decl: [fails, i32, 0]
       - decl: [cenv, map<string:string>, { call: [sys.env] }]
       - decl: [root, string, "."]
-      - if: { condition: { gt: [{ call: [cenv.contains, "COSMOS_ROOT"] }, 0] }, then: [{ set: [root, { call: [cenv.get, "COSMOS_ROOT"] }] }] }
+      - if: { condition: { gt: [{ call: [cenv.has, "COSMOS_ROOT"] }, 0] }, then: [{ set: [root, { call: [cenv.get, "COSMOS_ROOT"] }] }] }
       - decl: [fix, string, "${root}/test/fixtures/casc"]
 
       - decl: [reader, ptr<CascReader>, { new: CascReader }]

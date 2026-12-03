@@ -46,9 +46,9 @@
     body:
       - decl: [envs, map<string:string>, { call: [sys.env] }]
       - decl: [channel, string, "post"]
-      - if: { condition: { gt: [{ call: [envs.contains, "UI_TEST_CHANNEL"] }, 0] }, then: [{ set: [channel, { call: [envs.get, "UI_TEST_CHANNEL"] }] }] }
+      - if: { condition: { gt: [{ call: [envs.has, "UI_TEST_CHANNEL"] }, 0] }, then: [{ set: [channel, { call: [envs.get, "UI_TEST_CHANNEL"] }] }] }
       - decl: [shots, string, "logs/ui"]
-      - if: { condition: { gt: [{ call: [envs.contains, "UI_SHOTS"] }, 0] }, then: [{ set: [shots, { call: [envs.get, "UI_SHOTS"] }] }] }
+      - if: { condition: { gt: [{ call: [envs.has, "UI_SHOTS"] }, 0] }, then: [{ set: [shots, { call: [envs.get, "UI_SHOTS"] }] }] }
       - call: [io.mkdir_all, shots]
 
       - decl: [win, window_handle, { call: [engine.create_window, 1280, 720, "cosmos login scenario"] }]

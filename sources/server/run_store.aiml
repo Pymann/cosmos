@@ -237,9 +237,9 @@
           body:
             - if: { condition: { eq: [run_ref, <.cur_ref] }, then: [{ call: [<.close_cur] }] }
             - if:
-                condition: { gt: [{ call: [<.masks.contains, run_ref] }, 0] }
+                condition: { gt: [{ call: [<.masks.has, run_ref] }, 0] }
                 then:
-                  - call: [<.masks.remove, run_ref]
+                  - call: [<.masks.delete, run_ref]
                   - set: [<.mask_ref, ""]
                   - call: [<.mask.clear]
             - if: { condition: { eq: [{ call: [<.infos.has, run_ref] }, 0] }, then: [{ return: [] }] }
@@ -257,7 +257,7 @@
           args: [[run_ref, string], [text, string]]
           body:
             - if: { condition: { eq: [text.len, 0] }, then: [{ return: null }] }
-            - call: [<.masks.put, run_ref, text]
+            - call: [<.masks.set, run_ref, text]
             - set: [<.mask_ref, ""]
 
       - def:
@@ -267,7 +267,7 @@
           args: [[run_ref, string], [chunk, string]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { eq: [{ call: [<.masks.contains, run_ref] }, 0] }, then: [{ return: chunk }] }
+            - if: { condition: { eq: [{ call: [<.masks.has, run_ref] }, 0] }, then: [{ return: chunk }] }
             - if:
                 condition: { neq: [run_ref, <.mask_ref] }
                 then:

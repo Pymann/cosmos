@@ -472,7 +472,7 @@
             - decl: [jshl, ptr<ShellScreen>, { new: ShellScreen }]
             - call: [shell_for, jshl, want]
             - decl: [envm2, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { gt: [{ call: [envm2.contains, "SHOT_WIDE"] }, 0] }, then: [{ call: [jscr.toggle_wide] }] }
+            - if: { condition: { gt: [{ call: [envm2.has, "SHOT_WIDE"] }, 0] }, then: [{ call: [jscr.toggle_wide] }] }
             - call: [jscr.paint, jview, "schuss"]
             - decl: [fb_chk, ivec2, { call: [engine.framebuffer_size, win] }]
             - print: ["SHOT fenster: ${fb_chk.x}x${fb_chk.y}"]
@@ -633,7 +633,7 @@
             # ein neues Konto sieht, und der frueher gar keinen Reiter hatte.
             - decl: [shot_env, map<string:string>, { call: [sys.env] }]
             - if:
-                condition: { gt: [{ call: [shot_env.contains, "COSMOS_SHOT_NOADMIN"] }, 0] }
+                condition: { gt: [{ call: [shot_env.has, "COSMOS_SHOT_NOADMIN"] }, 0] }
                 then:
                   - call: [scene.set_text, "clear_lbl", "Freigabe: 255 · Skripte brauchen Freigabe 1.  Am Server:  ./cosmosd --grant-email <konto> --grant-level 1"]
                   - call: [scene.set_text, "status_lbl", "bereit"]

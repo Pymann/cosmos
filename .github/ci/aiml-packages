@@ -1,5 +1,5 @@
 # aiml packages cosmos imports (`- import: "@<name>/…"`, aiml spec/21 §3.1),
 # installed into the venv by setup-aiml.sh: <name> <git url> <commit>.
 # The commit is the pin; raise it on purpose, like .github/ci/aiml-release.
-kontor https://github.com/Pymann/kontor 5d5461807ce0be89b084843b0b693d98dc3d610b
-ufo https://github.com/Pymann/ufo 5bad865836ef2f850e59b36b55fd04db7450e482
+kontor https://github.com/Pymann/kontor f627d458881e751eb5d5dcc5a1f85af4c4f11be1
+ufo https://github.com/Pymann/ufo 4576334c0c32aaf790d0677d231196fb27764525

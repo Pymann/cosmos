@@ -1166,7 +1166,7 @@
             # Schon ein Auftrag unterwegs?  Einer je Wirt — mehr waere ein
             # Rennen gegen die eigene Antwort.
             - if:
-                condition: { gt: [{ call: [<.spawn_out.contains, agent_id] }, 0] }
+                condition: { gt: [{ call: [<.spawn_out.has, agent_id] }, 0] }
                 then:
                   - decl: [since, i64, { call: [<.spawn_out.get, agent_id] }]
                   - if: { condition: { lt: [{ -: [now_ms, since] }, 120000] }, then: [{ return: out }] }
@@ -1182,7 +1182,7 @@
             - set: [out.mem_mb, want.mem_mb]
             - set: [out.pids_max, want.pids_max]
             - set: [out.shares, "${want.shares}"]
-            - call: [<.spawn_out.put, agent_id, now_ms]
+            - call: [<.spawn_out.set, agent_id, now_ms]
             - return: out
 
       # note_spawn: was aus dem Auftrag geworden ist.  Ein gescheiterter Start
@@ -1199,7 +1199,7 @@
                 then: [{ call: [log.info, "[spawn] ${host_id} started a container"] }]
                 else:
                   - call: [log.error, "[spawn] ${host_id}: container not started - ${reason}"]
-                  - if: { condition: { gt: [{ call: [<.spawn_out.contains, host_id] }, 0] }, then: [{ call: [<.spawn_out.remove, host_id] }] }
+                  - if: { condition: { gt: [{ call: [<.spawn_out.has, host_id] }, 0] }, then: [{ call: [<.spawn_out.delete, host_id] }] }
 
       # ── push: das Ergebnis einer Stufe ablegen (aiml spec/62 §18) ───────
       #
@@ -1734,7 +1734,7 @@
             - decl: [envm, map<string:string>, { call: [sys.env] }]
             - decl: [want_demo, i32, 0]
             - if:
-                condition: { gt: [{ call: [envm.contains, "COSMOS_SEED_DEMO"] }, 0] }
+                condition: { gt: [{ call: [envm.has, "COSMOS_SEED_DEMO"] }, 0] }
                 then:
                   - decl: [demo_txt, string, { call: [envm.get, "COSMOS_SEED_DEMO"] }]
                   - set: [want_demo, { call: [demo_txt.parse_i32] }]
@@ -1776,7 +1776,7 @@
             - decl: [bind_env, map<string:string>, { call: [sys.env] }]
             - set: [view.srv_bind, "ws://0.0.0.0:8765"]
             - if:
-                condition: { gt: [{ call: [bind_env.contains, "COSMOS_BIND"] }, 0] }
+                condition: { gt: [{ call: [bind_env.has, "COSMOS_BIND"] }, 0] }
                 then: [{ set: [view.srv_bind, { call: [bind_env.get, "COSMOS_BIND"] }] }]
             # Die Speicher stehen schon in `live` (live_snapshot, aus der LAUFZEIT).
             # Sie hier ein zweites Mal zu fuellen hiesse, denselben Umstand zweimal

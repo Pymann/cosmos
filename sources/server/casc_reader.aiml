@@ -83,7 +83,7 @@
           body:
             - decl: [out, list<string>]
             - decl: [seq, ref<yaml_node>, { call: [yaml.get, node, key] }]
-            - decl: [cnt, i32, { call: [yaml.size, seq] }]
+            - decl: [cnt, i32, { call: [yaml.len, seq] }]
             - decl: [idx, i32, 0]
             - while:
                 condition: { lt: [idx, cnt] }
@@ -103,7 +103,7 @@
           body:
             - decl: [out, list<string>]
             - decl: [known, list<string>, { call: [allowed.split, ","] }]
-            - decl: [cnt, i32, { call: [yaml.size, node] }]
+            - decl: [cnt, i32, { call: [yaml.len, node] }]
             - if: { condition: { neq: [{ call: [yaml.kind, node] }, yaml.mapping] }, then: [{ return: out }] }
             - decl: [idx, i32, 0]
             - while:
@@ -166,7 +166,7 @@
                   - call: [out.errors.push, "the declaration is a list: '- config: ...' / '- catalog: ...'"]
                   - call: [yaml.free, doc]
                   - return: out
-            - decl: [cnt, i32, { call: [yaml.size, root] }]
+            - decl: [cnt, i32, { call: [yaml.len, root] }]
             - decl: [idx, i32, 0]
             - while:
                 condition: { lt: [idx, cnt] }
@@ -208,7 +208,7 @@
             - if: { condition: { neq: [{ call: [yaml.kind, roles] }, yaml.null] }, then: [{ set: [out.config.roles_on, 1] }] }
             - decl: [rix, i32, 0]
             - while:
-                condition: { lt: [rix, { call: [yaml.size, roles] }] }
+                condition: { lt: [rix, { call: [yaml.len, roles] }] }
                 body:
                   - decl: [rnode, ref<yaml_node>, { call: [<.unwrap, { call: [yaml.item, roles, rix] }, "role"] }]
                   - set: [rix, { +: [rix, 1] }]
@@ -223,7 +223,7 @@
             - decl: [grants, ref<yaml_node>, { call: [yaml.get, node, "grants"] }]
             - decl: [gix, i32, 0]
             - while:
-                condition: { lt: [gix, { call: [yaml.size, grants] }] }
+                condition: { lt: [gix, { call: [yaml.len, grants] }] }
                 body:
                   - decl: [gnode, ref<yaml_node>, { call: [<.unwrap, { call: [yaml.item, grants, gix] }, "grant"] }]
                   - set: [gix, { +: [gix, 1] }]
@@ -247,7 +247,7 @@
             - decl: [secrets, ref<yaml_node>, { call: [yaml.get, node, "secrets"] }]
             - decl: [six, i32, 0]
             - while:
-                condition: { lt: [six, { call: [yaml.size, secrets] }] }
+                condition: { lt: [six, { call: [yaml.len, secrets] }] }
                 body:
                   - decl: [snode, ref<yaml_node>, { call: [<.unwrap, { call: [yaml.item, secrets, six] }, "secret"] }]
                   - set: [six, { +: [six, 1] }]
@@ -347,7 +347,7 @@
             - decl: [jobs, ref<yaml_node>, { call: [yaml.get, node, "jobs"] }]
             - decl: [jix, i32, 0]
             - while:
-                condition: { lt: [jix, { call: [yaml.size, jobs] }] }
+                condition: { lt: [jix, { call: [yaml.len, jobs] }] }
                 body:
                   - decl: [jnode, ref<yaml_node>, { call: [<.unwrap, { call: [yaml.item, jobs, jix] }, "job"] }]
                   - set: [jix, { +: [jix, 1] }]
@@ -364,7 +364,7 @@
             - decl: [dirs, ref<yaml_node>, { call: [yaml.get, node, "from_dir"] }]
             - decl: [dix, i32, 0]
             - while:
-                condition: { lt: [dix, { call: [yaml.size, dirs] }] }
+                condition: { lt: [dix, { call: [yaml.len, dirs] }] }
                 body:
                   - decl: [dnode, ref<yaml_node>, { call: [yaml.item, dirs, dix] }]
                   - set: [dix, { +: [dix, 1] }]
@@ -378,7 +378,7 @@
             - decl: [repos, ref<yaml_node>, { call: [yaml.get, node, "from_repo"] }]
             - decl: [rpx, i32, 0]
             - while:
-                condition: { lt: [rpx, { call: [yaml.size, repos] }] }
+                condition: { lt: [rpx, { call: [yaml.len, repos] }] }
                 body:
                   - decl: [rpnode, ref<yaml_node>, { call: [yaml.item, repos, rpx] }]
                   - set: [rpx, { +: [rpx, 1] }]
@@ -657,7 +657,7 @@
                               - decl: [raw, string, { call: [io.read_file, sec.ref] }]
                               - return: { call: [raw.trim] }
                         - decl: [envm, map<string:string>, { call: [sys.env] }]
-                        - if: { condition: { gt: [{ call: [envm.contains, sec.ref] }, 0] }, then: [{ return: { call: [envm.get, sec.ref] } }] }
+                        - if: { condition: { gt: [{ call: [envm.has, sec.ref] }, 0] }, then: [{ return: { call: [envm.get, sec.ref] } }] }
                         - return: ""
             - return: ""
 

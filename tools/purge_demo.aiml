@@ -33,7 +33,7 @@
       # Betriebsspeicher liefen.
       - decl: [env0, map<string:string>, { call: [sys.env] }]
       - if:
-          condition: { gt: [{ call: [env0.contains, "COSMOS_PURGE_PREFIX"] }, 0] }
+          condition: { gt: [{ call: [env0.has, "COSMOS_PURGE_PREFIX"] }, 0] }
           then:
             - decl: [pre, string, { call: [env0.get, "COSMOS_PURGE_PREFIX"] }]
             - decl: [pgone, i32, { call: [purge.drop_prefix, pre] }]
@@ -42,7 +42,7 @@
       # die heutige Form (doc/spec/106 §106.3a).  Eigene Pipelines bleiben
       # unberuehrt und werden nur benannt.
       - if:
-          condition: { gt: [{ call: [env0.contains, "COSMOS_REFRESH_SOURCES"] }, 0] }
+          condition: { gt: [{ call: [env0.has, "COSMOS_REFRESH_SOURCES"] }, 0] }
           then:
             - decl: [demo, ptr<DemoPipeline>, { new: DemoPipeline }]
             - decl: [fixed_n, i32, { call: [purge.refresh_sources, { call: [demo.source] }] }]
@@ -50,7 +50,7 @@
       # COSMOS_DROP_UNREADABLE=1 entfernt Laeufe, die sich nach einer
       # Modellaenderung nicht mehr entschluesseln lassen (doc/spec/102 F102-8).
       - if:
-          condition: { gt: [{ call: [env0.contains, "COSMOS_DROP_UNREADABLE"] }, 0] }
+          condition: { gt: [{ call: [env0.has, "COSMOS_DROP_UNREADABLE"] }, 0] }
           then:
             - decl: [ugone, i32, { call: [purge.drop_unreadable] }]
             - call: [log.info, "Unlesbare Laeufe entfernt: ${ugone}"]
@@ -59,7 +59,7 @@
       # Registrierung eine Stunde, und der Zaehler sinkt nie) — im Betrieb ist
       # sie ein Schutz, darum ein ausdruecklicher Schalter und kein Automatismus.
       - if:
-          condition: { gt: [{ call: [env0.contains, "COSMOS_CLEAR_REG_THROTTLE"] }, 0] }
+          condition: { gt: [{ call: [env0.has, "COSMOS_CLEAR_REG_THROTTLE"] }, 0] }
           then:
             - decl: [tgone, i32, { call: [purge.clear_reg_throttle] }]
             - call: [log.info, "Register-Bremse zurueckgesetzt: ${tgone} Eintrag/Eintraege"]
@@ -69,7 +69,7 @@
       - decl: [envm, map<string:string>, { call: [sys.env] }]
       - decl: [want_wipe, i32, 0]
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_WIPE_RUNS"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_WIPE_RUNS"] }, 0] }
           then:
             - decl: [wipe_txt, string, { call: [envm.get, "COSMOS_WIPE_RUNS"] }]
             - set: [want_wipe, { call: [wipe_txt.parse_i32] }]

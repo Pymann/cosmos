@@ -504,9 +504,9 @@
                       condition: { eq: [{ call: [<.ident_ok, row.name] }, 0] }
                       then: [{ return: "`${row.name}` is not an identifier - letters, digits and `_`, not starting with a digit, at least three characters (it becomes a symbol, doc/spec/106 F106-18)" }]
                   - if:
-                      condition: { gt: [{ call: [seen.contains, row.name] }, 0] }
+                      condition: { gt: [{ call: [seen.has, row.name] }, 0] }
                       then: [{ return: "`${row.name}` occurs twice - then it cannot be decided which value `prm.${row.name}` means" }]
-                  - call: [seen.put, row.name, 1]
+                  - call: [seen.set, row.name, 1]
                   - if:
                       condition: { eq: [{ call: [<.kind_ok, row.kind] }, 0] }
                       then: [{ return: "`${row.name}`: unknown type `${row.kind}` - text, langtext, zahl, bool or datei" }]
@@ -813,7 +813,7 @@
             - decl: [kontor_at, string, { call: [kontor_ref_of, name] }]
             - if: { condition: { gt: [kontor_at.len, 0] }, then: [{ return: 1 }] }
             - decl: [env_all, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { eq: [{ call: [env_all.contains, "COSMOS_RT_IMAGES"] }, 0] }, then: [{ return: 0 }] }
+            - if: { condition: { eq: [{ call: [env_all.has, "COSMOS_RT_IMAGES"] }, 0] }, then: [{ return: 0 }] }
             - decl: [raw, string, { call: [env_all.get, "COSMOS_RT_IMAGES"] }]
             - decl: [parts, list<string>, { call: [raw.split, ","] }]
             - decl: [kix, i32, 0]
@@ -838,5 +838,5 @@
           return: { type: string, lifetime: producer }
           body:
             - decl: [env_all, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { eq: [{ call: [env_all.contains, "COSMOS_RT_IMAGES"] }, 0] }, then: [{ return: "(none - COSMOS_RT_IMAGES is not set)" }] }
+            - if: { condition: { eq: [{ call: [env_all.has, "COSMOS_RT_IMAGES"] }, 0] }, then: [{ return: "(none - COSMOS_RT_IMAGES is not set)" }] }
             - return: { call: [env_all.get, "COSMOS_RT_IMAGES"] }

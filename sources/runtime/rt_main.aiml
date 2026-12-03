@@ -86,7 +86,7 @@
       # (doc/spec/110 §110.23).
       - decl: [envm, map<string:string>, { call: [sys.env] }]
       - decl: [who, string, ""]
-      - if: { condition: { gt: [{ call: [envm.contains, "USER"] }, 0] }, then: [{ set: [who, { call: [envm.get, "USER"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "USER"] }, 0] }, then: [{ set: [who, { call: [envm.get, "USER"] }] }] }
       - if:
           condition: { gt: [who.len, 0] }
           then:

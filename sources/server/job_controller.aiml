@@ -59,7 +59,7 @@
           body:
             - decl: [lost_job, string, { call: [<.peer_jobs.get, peer_id] }]
             - if: { condition: { eq: [lost_job, null] }, then: [{ return: 0 }] }
-            - call: [<.peer_jobs.remove, peer_id]
+            - call: [<.peer_jobs.delete, peer_id]
             - decl: [rec, ref<JobRecord>, { call: [<.jobs.get, lost_job] }]
             - if:
                 condition: { eq: [rec.state, JobState.running] }
@@ -78,7 +78,7 @@
           body:
             - decl: [hello, AgentHello]
             - if: { condition: { neq: [{ call: [sess.decode_rpc, rpc, hello] }, 0] }, then: [{ return: 0 }] }
-            - call: [<.peer_agents.put, rpc.peer_id, hello.agent_id]
+            - call: [<.peer_agents.set, rpc.peer_id, hello.agent_id]
             - decl: [welcome, AgentWelcome]
             - decl: [rec, ref<JobRecord>, { call: [<.jobs.get, <.cfg.job_id] }]
             - decl: [owned, i32, 0]
@@ -95,7 +95,7 @@
                   - if: { condition: { neq: [rec.state, JobState.finished] }, then: [{ set: [rec.state, JobState.running] }] }
                   - set: [rec.updated_ms, { call: [time.now] }]
                   - call: [<.jobs.set, rec.job_id, rec]
-                  - call: [<.peer_jobs.put, rpc.peer_id, rec.job_id]
+                  - call: [<.peer_jobs.set, rpc.peer_id, rec.job_id]
                   - set: [welcome.job_id, rec.job_id]
                   - set: [welcome.command, rec.command]
                   - set: [welcome.log_len, rec.log.len]

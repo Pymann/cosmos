@@ -39,7 +39,7 @@
             - return: { call: [raw.trim] }
       - decl: [envm, map<string:string>, { call: [sys.env] }]
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_AGENT_TOKEN"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_AGENT_TOKEN"] }, 0] }
           then:
             - return: { call: [envm.get, "COSMOS_AGENT_TOKEN"] }
       - return: ""

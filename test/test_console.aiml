@@ -28,7 +28,7 @@
       - decl: [cenv, map<string:string>, { call: [sys.env] }]
       - decl: [root, string, "."]
       - if:
-          condition: { gt: [{ call: [cenv.contains, "COSMOS_ROOT"] }, 0] }
+          condition: { gt: [{ call: [cenv.has, "COSMOS_ROOT"] }, 0] }
           then:
             - decl: [raw, string, { call: [cenv.get, "COSMOS_ROOT"] }]
             - set: [root, "${raw}"]
@@ -39,12 +39,12 @@
       # aiml-Checkout; in CI lief jedes Kind-Skript ins Leere.
       - decl: [aiml_bin, string, "aiml"]
       - if:
-          condition: { gt: [{ call: [cenv.contains, "AIML_VENV"] }, 0] }
+          condition: { gt: [{ call: [cenv.has, "AIML_VENV"] }, 0] }
           then:
             - decl: [venv_raw, string, { call: [cenv.get, "AIML_VENV"] }]
             - set: [aiml_bin, "${venv_raw}/bin/aiml"]
       - if:
-          condition: { gt: [{ call: [cenv.contains, "AIML"] }, 0] }
+          condition: { gt: [{ call: [cenv.has, "AIML"] }, 0] }
           then:
             - decl: [aiml_raw, string, { call: [cenv.get, "AIML"] }]
             - set: [aiml_bin, "${aiml_raw}"]

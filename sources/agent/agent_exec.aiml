@@ -81,8 +81,8 @@
             # Was dieser Stand kann (doc/spec/103): Schritte holen und melden.
             - set: [req.caps, "steps"]
             - decl: [envm, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { gt: [{ call: [envm.contains, "HOSTNAME"] }, 0] }, then: [{ set: [req.host, { call: [envm.get, "HOSTNAME"] }] }] }
-            - if: { condition: { gt: [{ call: [envm.contains, "OSTYPE"] }, 0] }, then: [{ set: [req.os_name, { call: [envm.get, "OSTYPE"] }] }] }
+            - if: { condition: { gt: [{ call: [envm.has, "HOSTNAME"] }, 0] }, then: [{ set: [req.host, { call: [envm.get, "HOSTNAME"] }] }] }
+            - if: { condition: { gt: [{ call: [envm.has, "OSTYPE"] }, 0] }, then: [{ set: [req.os_name, { call: [envm.get, "OSTYPE"] }] }] }
             - decl: [ack, ptr<AgentAck>, { new: AgentAck }]
             - decl: [got, i32, { call: [sess.send_and_await, 0, "agent_register", req, ack, 3000] }]
             - if: { condition: { neq: [got, 1] }, then: [{ call: [log.warn, "[agent_exec] no answer to agent_register"] }, { return: 0 }] }

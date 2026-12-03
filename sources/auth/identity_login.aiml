@@ -47,7 +47,7 @@
                 - while:
                     condition: { lt: [gix, raw.len] }
                     body:
-                      - decl: [one, string, { call: [raw.get, gix] }]
+                      - decl: [one, string, { at: [raw, gix] }]
                       - call: [out.push, one]
                       - decl: [eqp, i32, { call: [one.index_of, "="] }]
                       - decl: [comma, i32, { call: [one.index_of, ","] }]
@@ -104,7 +104,7 @@
                       - if:
                           condition: { neq: [dns.len, 1] }
                           then: [{ set: [out.message, "unknown user"] }, { call: [conn.close] }, { return: out }]
-                      - set: [user_dn, { call: [dns.get, 0] }]
+                      - set: [user_dn, { at: [dns, 0] }]
                     else:
                       - set: [user_dn, { call: [cfg.ldap.user_dn.replace, "{user}", { call: [ldap.escape_dn, login] }] }]
                 # Ein leeres Passwort weist der Baustein selbst ab (spec/67 §3.2:
@@ -128,7 +128,7 @@
                 - if: { condition: { eq: [mail_attr.len, 0] }, then: [{ set: [mail_attr, "mail"] }] }
                 - decl: [mails, list<string>, { call: [conn.attr_values, user_dn, mail_attr] }]
                 - decl: [eml, string, ""]
-                - if: { condition: { gt: [mails.len, 0] }, then: [{ set: [eml, { call: [mails.get, 0] }] }] }
+                - if: { condition: { gt: [mails.len, 0] }, then: [{ set: [eml, { at: [mails, 0] }] }] }
                 - if: { condition: { '&&': [{ eq: [eml.len, 0] }, { ge: [{ call: [login.index_of, "@"] }, 0] }] }, then: [{ set: [eml, login] }] }
                 - decl: [grp_attr, string, cfg.ldap.group_attr]
                 - if: { condition: { eq: [grp_attr.len, 0] }, then: [{ set: [grp_attr, "memberOf"] }] }
@@ -208,18 +208,18 @@
                     then:
                       - decl: [mail_key, string, "attr.${cfg.saml.email_attr}"]
                       - if:
-                          condition: { gt: [{ call: [res.contains, mail_key] }, 0] }
+                          condition: { gt: [{ call: [res.has, mail_key] }, 0] }
                           then:
                             - decl: [mail_all, string, { call: [res.get, mail_key] }]
                             - decl: [mail_parts, list<string>, { call: [mail_all.split, "\n"] }]
-                            - set: [eml, { call: [mail_parts.get, 0] }]
+                            - set: [eml, { at: [mail_parts, 0] }]
                 - decl: [groups, list<string>]
                 - if:
                     condition: { gt: [cfg.saml.group_attr.len, 0] }
                     then:
                       - decl: [grp_key, string, "attr.${cfg.saml.group_attr}"]
                       - if:
-                          condition: { gt: [{ call: [res.contains, grp_key] }, 0] }
+                          condition: { gt: [{ call: [res.has, grp_key] }, 0] }
                           then:
                             - decl: [grp_all, string, { call: [res.get, grp_key] }]
                             - set: [groups, { call: [grp_all.split, "\n"] }]

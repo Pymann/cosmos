@@ -524,7 +524,7 @@
           return: { type: string, lifetime: producer }
           body:
             - decl: [envm, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { eq: [{ call: [envm.contains, key] }, 0] }, then: [{ return: "${dflt}" }] }
+            - if: { condition: { eq: [{ call: [envm.has, key] }, 0] }, then: [{ return: "${dflt}" }] }
             - decl: [raw, string, { call: [envm.get, key] }]
             - return: "${raw}"
 

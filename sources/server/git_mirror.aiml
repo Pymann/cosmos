@@ -23,7 +23,7 @@
           body:
             - if: { condition: { gt: [root_dir.len, 0] }, then: [{ set: [<.root, root_dir] }] }
             - decl: [envm, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_UFO"] }, 0] }, then: [{ set: [<.ufo, { call: [envm.get, "COSMOS_UFO"] }] }] }
+            - if: { condition: { gt: [{ call: [envm.has, "COSMOS_UFO"] }, 0] }, then: [{ set: [<.ufo, { call: [envm.get, "COSMOS_UFO"] }] }] }
 
       # dir_for: <root>/<host>/<owner>/<name>.git — "" for a key that is no key.
       - def:
@@ -44,7 +44,7 @@
           return: { type: "map<string:string>", lifetime: producer }
           body:
             - decl: [envm, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { gt: [token.len, 0] }, then: [{ call: [envm.put, "UFO_HTTP_TOKEN", token] }] }
+            - if: { condition: { gt: [token.len, 0] }, then: [{ call: [envm.set, "UFO_HTTP_TOKEN", token] }] }
             - return: envm
 
       # run: one ufo call, waited for, output captured.  `rc` < 0: did not start.

@@ -304,14 +304,14 @@
       - decl: [envm, map<string:string>, { call: [sys.env] }]
       - decl: [port, i32, 8090]
       - if:
-          condition: { gt: [{ call: [envm.contains, "COSMOS_API_PORT"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "COSMOS_API_PORT"] }, 0] }
           then:
             - decl: [port_txt, string, { call: [envm.get, "COSMOS_API_PORT"] }]
             - set: [port, { call: [port_txt.to_int] }]
       - decl: [host, string, "0.0.0.0"]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_API_HOST"] }, 0] }, then: [{ set: [host, { call: [envm.get, "COSMOS_API_HOST"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_API_HOST"] }, 0] }, then: [{ set: [host, { call: [envm.get, "COSMOS_API_HOST"] }] }] }
       - decl: [upstream, string, "ws://127.0.0.1:9100"]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_API_UPSTREAM"] }, 0] }, then: [{ set: [upstream, { call: [envm.get, "COSMOS_API_UPSTREAM"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_API_UPSTREAM"] }, 0] }, then: [{ set: [upstream, { call: [envm.get, "COSMOS_API_UPSTREAM"] }] }] }
       - set: [g_api, { new: ApiGateway }]
       - call: [g_api.init, upstream]
       - decl: [srv, http_server_handle]

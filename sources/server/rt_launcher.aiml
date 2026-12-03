@@ -150,14 +150,14 @@
             - decl: [cred_env, map<string:string>, { call: [sys.env] }]
             - decl: [cred_at, string, ""]
             - if:
-                condition: { gt: [{ call: [cred_env.contains, "COSMOS_RT_GIT_CRED"] }, 0] }
+                condition: { gt: [{ call: [cred_env.has, "COSMOS_RT_GIT_CRED"] }, 0] }
                 then: [{ set: [cred_at, { call: [cred_env.get, "COSMOS_RT_GIT_CRED"] }] }]
             # Optional: ein Verzeichnis mit lokalen Spiegeln (COSMOS_RT_SRC).
             # Damit laeuft dieselbe Pipeline ohne Zugangsdaten — sie klont dann
             # `file:///src/<repo>` statt `https://github.com/...`.
             - decl: [src_at, string, ""]
             - if:
-                condition: { gt: [{ call: [cred_env.contains, "COSMOS_RT_SRC"] }, 0] }
+                condition: { gt: [{ call: [cred_env.has, "COSMOS_RT_SRC"] }, 0] }
                 then: [{ set: [src_at, { call: [cred_env.get, "COSMOS_RT_SRC"] }] }]
             # Abbild-Betrieb (COSMOS_RT_IMAGE): der Container bringt sein EIGENES
             # Betriebssystem mit, und seine Wurzel gehoert dem Lauf — nur so kann
@@ -169,7 +169,7 @@
             # traegt NIE einen Wirtspfad (aiml F62-17).
             - decl: [image_at, string, ""]
             - if:
-                condition: { gt: [{ call: [cred_env.contains, "COSMOS_RT_IMAGE"] }, 0] }
+                condition: { gt: [{ call: [cred_env.has, "COSMOS_RT_IMAGE"] }, 0] }
                 then: [{ set: [image_at, { call: [cred_env.get, "COSMOS_RT_IMAGE"] }] }]
             # Ein Abbild, das eine Pipeline selbst hergestellt hat, heisst
             # `oci:<pfad>` (aiml F62-122/F62-129).  Dann wird es MATERIALISIERT,
@@ -607,7 +607,7 @@
           return: { type: string, lifetime: producer }
           body:
             - decl: [env_all, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { eq: [{ call: [env_all.contains, "COSMOS_RT_IMAGES"] }, 0] }, then: [{ return: "" }] }
+            - if: { condition: { eq: [{ call: [env_all.has, "COSMOS_RT_IMAGES"] }, 0] }, then: [{ return: "" }] }
             - decl: [raw, string, { call: [env_all.get, "COSMOS_RT_IMAGES"] }]
             - decl: [parts, list<string>, { call: [raw.split, ","] }]
             - decl: [pix, i32, 0]
@@ -635,7 +635,7 @@
           return: { type: string, lifetime: producer }
           body:
             - decl: [env_all, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { eq: [{ call: [env_all.contains, "COSMOS_RT_IMAGES"] }, 0] }, then: [{ return: "(none)" }] }
+            - if: { condition: { eq: [{ call: [env_all.has, "COSMOS_RT_IMAGES"] }, 0] }, then: [{ return: "(none)" }] }
             - return: { call: [env_all.get, "COSMOS_RT_IMAGES"] }
 
       # ── Freigaben (doc/spec/110 §110.35, aiml spec/62 §18.1b) ──────────
@@ -652,7 +652,7 @@
           return: { type: string, lifetime: producer }
           body:
             - decl: [env_all, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { eq: [{ call: [env_all.contains, "COSMOS_RT_SHARES"] }, 0] }, then: [{ return: "" }] }
+            - if: { condition: { eq: [{ call: [env_all.has, "COSMOS_RT_SHARES"] }, 0] }, then: [{ return: "" }] }
             - decl: [raw, string, { call: [env_all.get, "COSMOS_RT_SHARES"] }]
             - decl: [parts, list<string>, { call: [raw.split, ","] }]
             - decl: [pix, i32, 0]
@@ -679,7 +679,7 @@
           return: { type: string, lifetime: producer }
           body:
             - decl: [env_all, map<string:string>, { call: [sys.env] }]
-            - if: { condition: { eq: [{ call: [env_all.contains, "COSMOS_RT_SHARES"] }, 0] }, then: [{ return: "(none)" }] }
+            - if: { condition: { eq: [{ call: [env_all.has, "COSMOS_RT_SHARES"] }, 0] }, then: [{ return: "(none)" }] }
             - return: { call: [env_all.get, "COSMOS_RT_SHARES"] }
 
       # share_mounts: die kompakte Form "name:/ziel:modus,…" in Mount-Zeilen

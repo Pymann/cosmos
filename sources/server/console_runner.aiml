@@ -105,7 +105,7 @@
           args: [[cenv, map<string:string>], [key, string], [dflt, string]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { eq: [{ call: [cenv.contains, key] }, 0] }, then: [{ return: "${dflt}" }] }
+            - if: { condition: { eq: [{ call: [cenv.has, key] }, 0] }, then: [{ return: "${dflt}" }] }
             - decl: [raw, string, { call: [cenv.get, key] }]
             - if: { condition: { eq: [raw.len, 0] }, then: [{ return: "${dflt}" }] }
             - return: "${raw}"
@@ -334,12 +334,12 @@
             # fehlend heisst 0 heisst niemand, und ein Konsolen-Skript hat im Wirt
             # nichts anzulegen und nichts zu ersetzen.
             - decl: [cenv, map<string:string>, { call: [sys.env] }]
-            - call: [cenv.put, "AIML_CLEARANCE", "${clr}"]
-            - call: [cenv.put, "AIML_EXPORTS", <.exports]
-            - call: [cenv.put, "AIML_STATIC_CLEARANCE", "1"]
-            - call: [cenv.put, "LD_PRELOAD", <.offer_lib]
-            - call: [cenv.put, "COSMOS_CONSOLE_ACTOR", actor]
-            - call: [cenv.put, "COSMOS_CONSOLE_SNAPSHOT", <.snapshot]
+            - call: [cenv.set, "AIML_CLEARANCE", "${clr}"]
+            - call: [cenv.set, "AIML_EXPORTS", <.exports]
+            - call: [cenv.set, "AIML_STATIC_CLEARANCE", "1"]
+            - call: [cenv.set, "LD_PRELOAD", <.offer_lib]
+            - call: [cenv.set, "COSMOS_CONSOLE_ACTOR", actor]
+            - call: [cenv.set, "COSMOS_CONSOLE_SNAPSHOT", <.snapshot]
 
             - decl: [proc, process, { call: [sys.exe, argv, {capture: true, timeout: <.timeout_ms, env: cenv}] }]
             - if:

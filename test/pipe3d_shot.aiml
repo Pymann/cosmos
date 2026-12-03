@@ -115,7 +115,7 @@
       - decl: [envm, map<string:string>, { call: [sys.env] }]
       - decl: [hold, i32, 1200]
       - if:
-          condition: { gt: [{ call: [envm.contains, "P3D_HOLD"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "P3D_HOLD"] }, 0] }
           then:
             - decl: [hold_txt, string, { call: [envm.get, "P3D_HOLD"] }]
             - set: [hold, { call: [hold_txt.parse_i32] }]
@@ -170,7 +170,7 @@
       - call: [scene.add_ground, items]
       # P3D_SCENE=cluster: dasselbe Fenster, andere Rechnung (doc/spec/107 §107.5a).
       - if:
-          condition: { gt: [{ call: [envm.contains, "P3D_SCENE"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "P3D_SCENE"] }, 0] }
           then:
             - decl: [which_txt, string, { call: [envm.get, "P3D_SCENE"] }]
             # P3D_SCENE=flagge: NUR eine Flagge.  Fuer den Nachweis, dass das
@@ -220,7 +220,7 @@
       # Phase unterscheiden sich DANN UND NUR DANN, wenn `uTime` wirklich im
       # Shader ankommt (doc/spec/107 F107-14).
       - if:
-          condition: { gt: [{ call: [envm.contains, "P3D_PHASE"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "P3D_PHASE"] }, 0] }
           then:
             - decl: [phase_txt, string, { call: [envm.get, "P3D_PHASE"] }]
             - decl: [phase_ms, i32, { call: [phase_txt.parse_i32] }]
@@ -245,7 +245,7 @@
       - while:
           condition: { lt: [pix, shot_px.len] }
           body:
-            - decl: [byte_val, i32, { cast: [{ call: [shot_px.get, pix] }, i32] }]
+            - decl: [byte_val, i32, { cast: [{ at: [shot_px, pix] }, i32] }]
             - set: [sum_px, { +: [sum_px, byte_val] }]
             - set: [pix, { +: [pix, 997] }]
       - call: [log.info, "[probe] Pixelsumme: ${sum_px}"]

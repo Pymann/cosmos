@@ -85,7 +85,7 @@
                                   - while:
                                       condition: { lt: [nix, item.needs.len] }
                                       body:
-                                        - decl: [dep, string, { call: [item.needs.get, nix] }]
+                                        - decl: [dep, string, { at: [item.needs, nix] }]
                                         - decl: [dst, string, { call: [<.state_of, work, dep] }]
                                         - if:
                                             condition: { '||': [{ eq: [dst, "failed"] }, { eq: [dst, "blocked"] }] }
@@ -166,7 +166,7 @@
                 - while:
                     condition: { lt: [cix, ids.len] }
                     body:
-                      - decl: [camp, Campaign, { call: [<.get, { call: [ids.get, cix] }] }]
+                      - decl: [camp, Campaign, { call: [<.get, { at: [ids, cix] }] }]
                       - decl: [hit, i32, 0]
                       - decl: [iix, i32, 0]
                       - while:
@@ -224,7 +224,7 @@
                 - while:
                     condition: { lt: [cix, ids.len] }
                     body:
-                      - decl: [camp, Campaign, { call: [<.get, { call: [ids.get, cix] }] }]
+                      - decl: [camp, Campaign, { call: [<.get, { at: [ids, cix] }] }]
                       - decl: [hit, i32, 0]
                       - decl: [iix, i32, 0]
                       - while:

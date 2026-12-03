@@ -107,11 +107,11 @@
           body:
             - decl: [envm, map<string:string>, { call: [sys.env] }]
             - decl: [tmpl, string, "deploy/rt_template"]
-            - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_RT_TEMPLATE"] }, 0] }, then: [{ set: [tmpl, { call: [envm.get, "COSMOS_RT_TEMPLATE"] }] }] }
+            - if: { condition: { gt: [{ call: [envm.has, "COSMOS_RT_TEMPLATE"] }, 0] }, then: [{ set: [tmpl, { call: [envm.get, "COSMOS_RT_TEMPLATE"] }] }] }
             - decl: [binary, string, "./cosmos-rt"]
-            - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_RT_BINARY"] }, 0] }, then: [{ set: [binary, { call: [envm.get, "COSMOS_RT_BINARY"] }] }] }
+            - if: { condition: { gt: [{ call: [envm.has, "COSMOS_RT_BINARY"] }, 0] }, then: [{ set: [binary, { call: [envm.get, "COSMOS_RT_BINARY"] }] }] }
             - decl: [url, string, "ws://127.0.0.1:8765"]
-            - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_RT_URL"] }, 0] }, then: [{ set: [url, { call: [envm.get, "COSMOS_RT_URL"] }] }] }
+            - if: { condition: { gt: [{ call: [envm.has, "COSMOS_RT_URL"] }, 0] }, then: [{ set: [url, { call: [envm.get, "COSMOS_RT_URL"] }] }] }
             - decl: [store, ptr<AgentTokenStore>, { new: AgentTokenStore }]
             - call: [store.init, <.db_dir]
             - decl: [launcher, ptr<RtLauncher>, { new: RtLauncher }]
@@ -152,13 +152,13 @@
           condition: { gt: [dcfg.spawn_agent.len, 0] }
           then: [{ return: { call: [ops.run_spawn, dcfg.spawn_agent, dcfg.spawn_limit_mb] } }]
       - decl: [envm, map<string:string>, { call: [sys.env] }]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_LOG_FILE"] }, 0] }, then: [{ call: [log.set_file, { call: [envm.get, "COSMOS_LOG_FILE"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_LOG_FILE"] }, 0] }, then: [{ call: [log.set_file, { call: [envm.get, "COSMOS_LOG_FILE"] }] }] }
       - decl: [bind, string, "ws://0.0.0.0:8765"]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_BIND"] }, 0] }, then: [{ set: [bind, { call: [envm.get, "COSMOS_BIND"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_BIND"] }, 0] }, then: [{ set: [bind, { call: [envm.get, "COSMOS_BIND"] }] }] }
       - decl: [cert, string, ""]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_TLS_CERT"] }, 0] }, then: [{ set: [cert, { call: [envm.get, "COSMOS_TLS_CERT"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_TLS_CERT"] }, 0] }, then: [{ set: [cert, { call: [envm.get, "COSMOS_TLS_CERT"] }] }] }
       - decl: [key, string, ""]
-      - if: { condition: { gt: [{ call: [envm.contains, "COSMOS_TLS_KEY"] }, 0] }, then: [{ set: [key, { call: [envm.get, "COSMOS_TLS_KEY"] }] }] }
+      - if: { condition: { gt: [{ call: [envm.has, "COSMOS_TLS_KEY"] }, 0] }, then: [{ set: [key, { call: [envm.get, "COSMOS_TLS_KEY"] }] }] }
       - decl: [srv, ptr<CosmosDaemon>, { new: CosmosDaemon }]
       - call: [srv.init, db_dir, bind]
       - if:

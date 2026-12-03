@@ -18,7 +18,7 @@
           args: [[run_ref, string], [peer_id, i32]]
           body:
             - if: { condition: { eq: [run_ref.len, 0] }, then: [{ return: [] }] }
-            - call: [<.owners.put, run_ref, peer_id]
+            - call: [<.owners.set, run_ref, peer_id]
 
       # owner_of: peer_id des Anfragers, 0 = unbekannt (dann NICHT senden).
       - def:
@@ -28,7 +28,7 @@
           return: i32
           body:
             - if: { condition: { eq: [run_ref.len, 0] }, then: [{ return: 0 }] }
-            - if: { condition: { eq: [{ call: [<.owners.contains, run_ref] }, 0] }, then: [{ return: 0 }] }
+            - if: { condition: { eq: [{ call: [<.owners.has, run_ref] }, 0] }, then: [{ return: 0 }] }
             - return: { call: [<.owners.get, run_ref] }
 
       # release: Zuordnung aufgeben (Lauf beendet).  map.remove wirft bei
@@ -39,4 +39,4 @@
           args: [[run_ref, string]]
           body:
             - if: { condition: { eq: [run_ref.len, 0] }, then: [{ return: [] }] }
-            - if: { condition: { gt: [{ call: [<.owners.contains, run_ref] }, 0] }, then: [{ call: [<.owners.remove, run_ref] }] }
+            - if: { condition: { gt: [{ call: [<.owners.has, run_ref] }, 0] }, then: [{ call: [<.owners.delete, run_ref] }] }

@@ -131,7 +131,7 @@
       - decl: [envm, map<string:string>, { call: [sys.env] }]
       - decl: [base, string, "runtime/testdata"]
       - if:
-          condition: { gt: [{ call: [envm.contains, "RT_TESTDATA"] }, 0] }
+          condition: { gt: [{ call: [envm.has, "RT_TESTDATA"] }, 0] }
           then: [{ set: [base, { call: [envm.get, "RT_TESTDATA"] }] }]
 
       # ── 1. Ein echtes OCI-Bundle lesen ──────────────────────────────────

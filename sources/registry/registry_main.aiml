@@ -50,12 +50,12 @@
             - decl: [envm, map<string:string>, { call: [sys.env] }]
             - decl: [env_name, string, "COSMOS_KONTOR_TOKEN"]
             - if: { condition: { gt: [args.token_env.len, 0] }, then: [{ set: [env_name, args.token_env] }] }
-            - if: { condition: { gt: [{ call: [envm.contains, env_name] }, 0] }, then: [{ set: [token, { call: [envm.get, env_name] }] }] }
+            - if: { condition: { gt: [{ call: [envm.has, env_name] }, 0] }, then: [{ set: [token, { call: [envm.get, env_name] }] }] }
       # <repo>@sha256:<hex> or <repo>:<tag>; a bare <repo> means :latest.  The tag
       # is after the LAST ':' behind the last '/', so "host:5000/a" has none.
       - decl: [reference, string, args.ref]
       - decl: [segs, list<string>, { call: [args.ref.split, "/"] }]
-      - decl: [tail, string, { call: [segs.get, { -: [segs.len, 1] }] }]
+      - decl: [tail, string, { at: [segs, { -: [segs.len, 1] }] }]
       - if:
           condition: { '&&': [{ lt: [{ call: [args.ref.index_of, "@"] }, 0] }, { lt: [{ call: [tail.index_of, ":"] }, 0] }] }
           then: [{ set: [reference, "${args.ref}:latest"] }]
