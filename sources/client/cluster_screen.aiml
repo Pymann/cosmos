@@ -106,10 +106,12 @@
                       condition: { neq: [krow, null] }
                       then:
                         - decl: [kv_row, KvStoreInfo, { at: [view.live.stores, kix] }]
-                        - call: [krow.set_text, "kv_name", kv_row.name]
+                        - decl: [kv_name, string, { call: [<.space.store_label, kv_row.name] }]
+                        - if: { condition: { eq: [kv_name.len, 0] }, then: [{ set: [kv_name, { call: [tr_word, "(in memory)"] }] }] }
+                        - call: [krow.set_text, "kv_name", kv_name]
                         - decl: [wal_mb, i64, { /: [kv_row.wal_used, 1048576] }]
                         - call: [krow.set_text, "kv_meta",
-                                 { call: [tr_fmt3, "{1} entries · {2} MB WAL · {3} writes", "${kv_row.entries}", "${wal_mb}", "${kv_row.writes}"] }]
+                                 { call: [tr_fmt3, "Entries: {1} · WAL: {2} MB · Writes: {3}", "${kv_row.entries}", "${wal_mb}", "${kv_row.writes}"] }]
                   - set: [kix, { +: [kix, 1] }]
             - if:
                 condition: { eq: [view.live.stores.len, 0] }

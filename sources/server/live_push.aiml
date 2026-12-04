@@ -18,6 +18,11 @@
     members:
       - [cluster_sig, string, ""]
       - [agent_sig,   string, ""]
+      # Zeit des letzten Cluster-Pushes.  Ohne Aenderung ging bisher nie wieder
+      # etwas raus, und die Fusszeile meldete nach 10 s „STALE", obwohl die
+      # Verbindung stand (UI-Pruefung 2026-12-04).  Jetzt geht spaetestens nach
+      # `keepalive_ms` derselbe Stand mit frischem Zeitstempel raus.
+      - [cluster_sent_ms, i64, 0]
     methods:
       # cluster_signature: woran erkennt der Server, dass sich etwas GEAENDERT
       # hat?  Eigene Methode, weil sie der einzige Grund ist, einen Schnappschuss
@@ -157,14 +162,20 @@
 
           - def:
               name: push_cluster
+              static_off: ["str_cmp"]
               args: [[sess, mirror_session]]
               body:
                 - decl: [sub_num, i32, { call: [<.cluster_subs.count] }]
                 - if: { condition: { eq: [sub_num, 0] }, then: [{ return: [] }] }
                 - decl: [view, ClusterView, { call: [<.cluster.snapshot_live] }]
                 - decl: [sig, string, { call: [<.cluster_signature, view] }]
-                - if: { condition: { eq: [sig, <.cluster_sig] }, then: [{ return: [] }] }
+                - decl: [now_ms, i64, { call: [time.now] }]
+                - decl: [quiet_ms, i64, { -: [now_ms, <.cluster_sent_ms] }]
+                - if: { condition: { '&&': [{ eq: [sig, <.cluster_sig] }, { lt: [quiet_ms, 4000] }] }, then: [{ return: [] }] }
+                - decl: [changed, i32, 0]
+                - if: { condition: { neq: [sig, <.cluster_sig] }, then: [{ set: [changed, 1] }] }
                 - set: [<.cluster_sig, sig]
+                - set: [<.cluster_sent_ms, now_ms]
                 - decl: [pix, i32, 0]
                 - while:
                     condition: { lt: [pix, sub_num] }
@@ -172,4 +183,4 @@
                       - decl: [sub_peer, i32, { call: [<.cluster_subs.at, pix] }]
                       - call: [sess.send_rpc, sub_peer, "cluster_update", 0, view]
                       - set: [pix, { +: [pix, 1] }]
-                - call: [log.info, "[live_push] pushed cluster_update to ${sub_num} subscriber(s)"]
+                - if: { condition: { eq: [changed, 1] }, then: [{ call: [log.info, "[live_push] pushed cluster_update to ${sub_num} subscriber(s)"] }] }

@@ -447,6 +447,27 @@
             - if: { condition: { lt: [bytes, 1073741824] },  then: [{ return: 0.62 }] }
             - return: 0.86
 
+      # store_label: der kurze Name eines Speichers.  `KvStoreInfo.name` ist
+      # der volle Pfad — als Schild war er so lang, dass die Schrift auf
+      # Unlesbarkeit schrumpfte.  Gezeigt wird das letzte Pfadstueck; ein
+      # Speicher ohne Pfad bekommt KEIN Schild — im Raum waeren das Dutzende
+      # gleiche Woerter uebereinander; die Liste daneben sagt „(in memory)".
+      - def:
+          name: store_label
+          access: public
+          args: [[full, string]]
+          return: { type: string, lifetime: producer }
+          body:
+            - decl: [parts, list<string>, { call: [full.split, "/"] }]
+            - decl: [pix, i32, { -: [parts.len, 1] }]
+            - while:
+                condition: { ge: [pix, 0] }
+                body:
+                  - decl: [part, string, { at: [parts, pix] }]
+                  - if: { condition: { gt: [part.len, 0] }, then: [{ return: part }] }
+                  - set: [pix, { -: [pix, 1] }]
+            - return: ""
+
       # byte_label: die Groesze als Wort ueber der Platte.  Im Raum liest man
       # keine Zahlenkolonne — eine Groeszenordnung schon.
       - def:
@@ -456,7 +477,10 @@
           args: [[bytes, i64]]
           return: { type: string, lifetime: producer }
           body:
-            - if: { condition: { lt: [bytes, 1] }, then: [{ return: { call: [tr_word, "empty"] } }] }
+            # Leer: KEIN Wort.  Die flache, gedimmte Platte sagt es schon, und
+            # bei mehreren Lanes lagen die „empty"-Schilder uebereinander
+            # (UI-Pruefung 2026-12-04).
+            - if: { condition: { lt: [bytes, 1] }, then: [{ return: "" }] }
             - if: { condition: { lt: [bytes, 1048576] }, then: [{ return: "${{ /: [bytes, 1024] }} KB" }] }
             - if: { condition: { lt: [bytes, 1073741824] }, then: [{ return: "${{ /: [bytes, 1048576] }} MB" }] }
             - return: "${{ /: [bytes, 1073741824] }} GB"
@@ -620,7 +644,7 @@
                   - set: [drum.radius, 0.45]
                   - set: [drum.color, 0xAA88CCFF]
                   - if: { condition: { le: [info.entries, 0] }, then: [{ set: [drum.color, 0x5A4A6AFF] }] }
-                  - set: [drum.label, info.name]
+                  - set: [drum.label, { call: [<.store_label, info.name] }]
                   - call: [out.push, drum]
                   - set: [nix, { +: [nix, 1] }]
 
@@ -719,7 +743,7 @@
                   - set: [drum.radius, 0.42]
                   - set: [drum.color, 0xAA88CCFF]
                   - if: { condition: { le: [info.entries, 0] }, then: [{ set: [drum.color, 0x5A4A6AFF] }] }
-                  - set: [drum.label, info.name]
+                  - set: [drum.label, { call: [<.store_label, info.name] }]
                   - set: [drum.tag, info.name]
                   - call: [out.push, drum]
                   # Das Rohr traegt die Zugehoerigkeit: Mitte = Mittelpunkt der

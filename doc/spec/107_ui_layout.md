@@ -758,3 +758,19 @@ with aiml's vocab feature.
 - **F107-76: Server, agent and runtime speak English.**  Their messages and logs are English
   and are not translated: a server message shown in the GUI (e.g. "Not started: {1}") keeps
   its English reason inside the German frame.  Specs and code comments follow gradually.
+- **F107-77: Texts with values avoid plural forms.**  "Entries: {1}" instead of "{1} entries",
+  so "1" never reads as "1 Einträge".  Labels that are cached until a selection changes
+  (the "Rerun {1}" button) are reset on a language switch.
+
+### 107.11 UI review 2026-12-04
+
+- **F107-78: A quiet cluster is not a stale one.**  The controller pushes `cluster_update`
+  when the signature changes and otherwise at the latest every 4 s, so the footer's
+  "As of ..." stays below the 10 s stale mark while the connection holds.
+- **F107-79: Stores are named by their last path segment.**  The full path shrank the label
+  to illegibility.  A store without a path reads "(in memory)" in the list and gets no
+  label in the 3D view, where dozens of equal words would pile up.
+- **F107-80: Empty artifact plates carry no word.**  The flat, dimmed plate already says
+  "empty"; with several lanes the words overlapped.
+- **F107-81: The login page shows the word mark**, as in the sidebar, instead of a square
+  image stretched to 200x112.
