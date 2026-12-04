@@ -105,7 +105,7 @@ GitHub (Pymann/aiml), CI ── „Put the bundle into kontor" ──PUT──�
 |---|---|---|---|
 | `cosmosd.service` | cosmos | `cosmosd`, `COSMOS_CASC=/etc/cosmos/cosmos.yaml` | `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`, schreibt nur `/var/lib/cosmos` |
 | `cosmos-api.service` | cosmos | `cosmos-api`, `COSMOS_API_HOST=127.0.0.1` | wie oben |
-| `cosmos-agent.service` | cosmos-agent | `agent --exec-url … --agent-token-file … --bwrap-path /opt/cosmos/bin/bwrap` | wie oben, schreibt nur `/var/lib/cosmos-agent`; **`Nice=10`, `CPUWeight=20`, `IOWeight=20`, `MemoryMax=2G`** |
+| `cosmos-agent.service` | cosmos-agent | `agent --exec-url $COSMOS_AGENT_URL --agent-id $COSMOS_AGENT_ID --labels $COSMOS_AGENT_LABELS --agent-token-file … --bwrap-path /opt/cosmos/bin/bwrap --svc-proxy /opt/cosmos/bin/cosmos-svcproxy --work-root /var/lib/cosmos-agent/steps` | wie oben, schreibt nur `/var/lib/cosmos-agent`; **`Nice=10`, `CPUWeight=20`, `IOWeight=20`, `MemoryMax=2G`** |
 
 - **F112-8: Der Agent weicht.**  `CPUWeight`/`IOWeight` 20 (Vorgabe 100) heißt: solange kontor
   oder 9rooms rechnen, bekommen sie den Vorrang; ist der Rechner leer, nimmt der Agent alles.  Eine
@@ -128,7 +128,7 @@ sie aus dem Checkout und die Bibliotheken aus der aiml-venv.
 1. Pakete: `bubblewrap uidmap apparmor curl ca-certificates jq unzip git`.
 2. Nutzer `cosmos`, `cosmos-agent` (System, ohne Shell).  Kein `subuid`-Bereich: ein Knoten-Schritt bildet mit bwrap genau eine Kennung ab.
 3. Binaries und Ladekette nach `/opt/cosmos` (root-eigen; der Agent kann sein Programm nicht
-   überschreiben).  `ldd` prüft vorher, dass nichts fehlt.
+   überschreiben).  `cosmos-svcproxy` (116 §116.12) nur, wenn er im Checkout liegt.  `ldd` prüft vorher, dass nichts fehlt.
 4. AppArmor-Profil laden.
 5. Werkzeuge nach `/usr/local/libexec/cosmos/`, `cosmosctl` nach `/usr/local/sbin/`.
 6. `/etc/cosmos/*` und `/etc/cosmos-agent/*` anlegen — **vorhandene Dateien bleiben stehen**
@@ -142,6 +142,10 @@ sie aus dem Checkout und die Bibliotheken aus der aiml-venv.
 9. Beim ersten Lauf: anmelden, ein API-Token anlegen (`POST /api/v1/tokens`) →
    `/etc/cosmos/api.token`.
 10. Agent starten (mit dem Nachweis davor, F112-9) und warten, bis er in `/api/v1/cluster` steht.
+
+Optionen: `--from`, `--venv`, `--kontor-url`, `--kontor-ca`, `--kontor-token-file`,
+`--admin-email`, `--no-start` — Vorgaben in 117 §117.7, ebenso die Schlüssel von
+`/etc/cosmos/cosmos.env` und die Befehle von `cosmosctl`.
 
 `deploy/server/uninstall.sh` nimmt alles zurück; Daten (`/var/lib/cosmos*`) und Zugänge
 (`/etc/cosmos*`) nur mit `--purge`.

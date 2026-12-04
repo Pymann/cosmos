@@ -152,6 +152,8 @@ Verzeichnis.  **Lokale Konten gehen vor** (Notfall-Admin ohne Verzeichnis).
 - DN-Vorlage (`user_dn: "uid={user},ou=people,dc=…"`, Eingabe durch `ldap.escape_dn`) oder
   suchen-dann-binden (`search_base` + `search_filter`, Vorgabe `(uid={user})`, Eingabe durch
   `ldap.escape_filter`, gesucht mit `bind_dn`/`bind_secret`; genau EIN Treffer).
+- `start_tls: true` (auch `yes`, `1`) schaltet auf einer `ldap://`-Verbindung vor dem ersten Binden auf
+  TLS um; scheitert das, scheitert die Anmeldung (kein Rückfall auf Klartext).
 - E-Mail aus `mail_attr` (Vorgabe `mail`), Gruppen aus `group_attr` (Vorgabe `memberOf`).
   Zu jedem DN-Wert wird auch sein erstes RDN gemerkt: `cn=devs,ou=groups,…` erfüllt
   `grant: { group: devs }`.
@@ -244,6 +246,8 @@ Token per `Authorization: Bearer <token>` (Sitzung oder API-Token).
 | PUT | `/api/v1/jobs/:id` | `save_job` |
 | POST | `/api/v1/jobs/:id/run` | `run_job` |
 | POST | `/api/v1/pipelines/run` (Körper = Quelltext) | `run_pipeline` |
+| GET | `/api/v1/services` | `list_services` (116 F116-20) |
+| PUT/DELETE | `/api/v1/services/:name` (Körper wie `ServiceDef` ohne `name`) | `apply_service`, `delete_service` |
 | POST | `/api/v1/runs/:id/pause`, `/resume`, `/step`, `/rewind` | `pause_run` … |
 | POST | `/api/v1/console?wait=<s>` (Körper = Skript) | `console_exec` + Nachfragen |
 | GET/POST | `/api/v1/config`, `/config/plan`, `/config/apply` (`?path=` oder Körper) | `config_*` |

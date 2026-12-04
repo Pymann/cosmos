@@ -40,9 +40,22 @@ service:
   (`label_ok` aus `101`, je Eintrag).  Ein Dienst „nur auf diesem Rechner" nennt die Kennung
   des Agenten (F103-3, wie bei Stufen).
 - **F116-4** Ein Dienst wird **als Ganzes** gesetzt (`apply_service`).  Ändert sich, *was*
-  läuft (`command`, `image`, `labels`), steigt seine **Generation**; jede Kopie einer älteren
-  Generation wird gestoppt und neu vergeben (§116.6).  Eine reine Änderung von `replicas` oder
-  `restart` lässt laufende Kopien in Ruhe.
+  läuft (`command`, `image`, `labels`) oder was mit der Zuteilung reist (`health`, `port`,
+  §116.10, §116.12), steigt seine **Generation**; ebenso, wenn ein gelöschter Dienst unter
+  demselben Namen neu gesetzt wird.  Jede Kopie einer älteren Generation wird ersetzt
+  (§116.11).  Eine reine Änderung von `replicas`, `restart`, `spread`, `health_every_s`,
+  `health_fails`, `health_grace_s` oder `max_unavailable` lässt laufende Kopien in Ruhe.
+- **F116-4a** Grenzen, geprüft beim Setzen (sonst Ablehnung mit Grund, REST 400): `name` 1–40
+  Zeichen aus `a-z0-9-`; `replicas` 0–100; `command` nicht leer, sobald `replicas > 0`;
+  `restart` ∈ `always`, `on-failure`, `never` (leer = `always`); `spread` ∈ `agent`, `none`
+  (leer = `agent`); `port` 0–65535; `health_every_s` 1–3600; `health_fails` 1–100;
+  `health_grace_s` 0–3600; `max_unavailable` ≥ 1.  Leere Zahlenfelder bekommen die Vorgaben aus
+  §116.10/§116.11 und werden **ausdrücklich gespeichert**.
+- **F116-4b** Jede Kopie (und ihre Gesundheitsprüfung) bekommt in ihrer Umgebung
+  `COSMOS_SERVICE` (Dienstname), `COSMOS_REPLICA` (Schlüssel `<dienst>/<n>`), `COSMOS_AGENT`
+  (Agent-Kennung) und, bei `port > 0`, `COSMOS_PORT` (F116-28).  Sie läuft im Sandkasten des
+  Agenten wie ein Schritt (oder direkt mit `--in-container 1`), Arbeitsverzeichnis und Ausgabe
+  unter `<work-root>/services/<key>/`.
 
 ## 116.3 Zuteilung — gezogen, wie Schritte
 
@@ -145,8 +158,10 @@ stopping: bestellt beendet (F116-14) — wird entfernt oder (neue Generation) wi
   `degraded`, `pending`, `stopped`).  Seit §116.10 zählt als bereit nur, wer läuft **und** bereit
   gemeldet ist.  Die Cluster-Seite zeigt Workloads bereits.  Die erfundenen
   Demo-Workloads verschwinden damit nicht — sie entstehen nur mit `COSMOS_SEED_DEMO=1`.
-- **F116-20** REST (`111` §111.8): `GET /services`, `PUT /services/:name` (Körper wie
-  `ServiceApplyReq`), `DELETE /services/:name`; `cosmosctl services`.
+- **F116-20** Bedienung über RPC: `apply_service` (`{token, service}`), `delete_service`,
+  `list_services` (→ `{services: [ServiceDef], replicas: [ServiceReplica]}`).  REST (`111`
+  §111.8): `GET /services`, `PUT /services/:name` (Körper wie `ServiceDef` ohne `name`; der Name
+  kommt aus dem Pfad), `DELETE /services/:name`; `cosmosctl services`.
 
 ## 116.9 Erste Ausbaustufe — Stand
 
@@ -195,7 +210,7 @@ service:
   mit dem Takt als Zeitgrenze.  Ein HTTP-Prober wäre eine zweite Sprache neben `curl`.
 - **F116-22** Eine Kopie ist **bereit** (`ready`), wenn ihre letzte Prüfung gelang — ohne
   Prüfung, sobald sie läuft.  Nur bereite Kopien zählen als verfügbar (`ready_replicas`,
-  §116.12) und bekommen Verkehr (§116.13).  Das meldet der Agent mit jedem Lebenszeichen.
+  §116.8) und bekommen Verkehr (§116.12).  Das meldet der Agent mit jedem Lebenszeichen.
 - **F116-23** `health_fails` Fehlschläge **in Folge** heißen krank: der Agent beendet die Kopie
   (SIGTERM, dann SIGKILL, F116-9) und meldet das Ende mit dem Grund `health check failed`.  Der
   Server behandelt es wie einen Absturz: Neustart-Regel und Wartefrist (§116.5).  Damit endet
@@ -231,14 +246,18 @@ Wie ein Kubernetes-`Service` mit `kube-proxy`: der Dienst hat **einen** Port, un
 Agenten, der Dienste fährt, nimmt ein Weiterleiter dort Verbindungen an und reicht sie an eine
 bereite Kopie weiter — gleich, auf welchem Rechner sie läuft.
 
-- **F116-28** Jede Kopie bekommt vom Agenten einen **eigenen Port** (`COSMOS_PORT`, frei gewählt
-  ab 20000) und lauscht dort.  Den festen Port belegt nie eine Kopie, sondern nur der
+- **F116-28** Jede Kopie bekommt vom Agenten einen **eigenen Port** (`COSMOS_PORT`, der erste freie
+  im Bereich 20000–29999) und lauscht dort.  Den festen Port belegt nie eine Kopie, sondern nur der
   Weiterleiter — sonst könnten zwei Kopien auf einem Rechner nicht nebeneinander laufen.
 - **F116-29** Der Agent meldet Port und Erreichbarkeit (`--advertise`, Vorgabe: `HOSTNAME`) mit
   der Zuteilung und dem Lebenszeichen.  Der Server führt daraus die **Endpunkt-Tabelle**: je
   Dienst mit `port` die bereiten Kopien als `host:port` (`service_endpoints`).
-- **F116-30** Der Weiterleiter ist ein eigener Prozess (`cosmos-svcproxy`), abgekoppelt wie eine
-  Kopie, einer je festem Port und Agent.  Der Agent holt die Tabelle alle 10 s, schreibt sie in
+- **F116-30** Der Weiterleiter ist ein eigener Prozess (`cosmos-svcproxy --listen <port>
+  --targets <datei>`, Programmpfad aus `--svc-proxy` des Agenten, Vorgabe
+  `/opt/cosmos/cosmos-svcproxy`), abgekoppelt wie eine Kopie, einer je festem Port und Agent.
+  Die Zieldatei ist `<work-root>/services/proxy/<port>.targets`, eine Zeile `host:port` je
+  bereiter Kopie.  Nennt die Tabelle einen Port nicht mehr, beendet der Agent seinen
+  Weiterleiter.  Der Agent holt die Tabelle alle 10 s, schreibt sie in
   eine Datei, die der Weiterleiter bei **jeder neuen Verbindung** liest (Rundlauf, bei
   Verbindungsfehler die nächste).  Eigene Kopien erreicht er über `127.0.0.1`.  Fällt eine Kopie
   aus, verschwindet sie mit dem nächsten Lebenszeichen aus der Tabelle.

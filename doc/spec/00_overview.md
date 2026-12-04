@@ -45,9 +45,11 @@ Control-Plane plus ein schlanker Browser-Client zur Beobachtung und Steuerung.
    stärkere Isolation (gVisor/Kata).  Die **isolierende Sandbox ist zugleich die Trace-Sandbox**
    des Versionierungssystems (Kapitel 16) — ein Mechanismus, zwei Zwecke.  Details: Kapitel 06/13/20.
 
-**Nicht-Ziele (vorerst).**  Echte Container-Laufzeit/Image-Pull, verteiltes Multi-Node-Clustering
-über Netz, RBAC/Mandantenfähigkeit, Secrets-Management, Autoscaling, Rollout-Strategien
-(Canary/Blue-Green).  Diese sind mögliche spätere Kapitel, aber nicht Teil dieser Fassung.
+**Nicht-Ziele (vorerst).**  Verteiltes Multi-Node-Clustering der Control-Plane über Netz,
+Mandantenfähigkeit, Canary/Blue-Green.  *(Stand 2026-12-04: aus der ursprünglichen Liste sind
+inzwischen gebaut — eine eigene Container-Runtime (110), Rollen (111 §111.3), Secrets für
+Schritte (115), Autoscaling von Container-Agenten (110 §110.19) und rollende Updates für
+Dienste (116 §116.11).)*
 
 ## Zielbild (Vision)
 
@@ -103,10 +105,7 @@ aber nur als Rahmen genannt — damit die Entitäten von Anfang an einen Eigent�
 | Kapitel | Inhalt |
 |---|---|
 | [01_domain_model.md](01_domain_model.md) | Entitäten, Felder, Identität, Beziehungen |
-| [02_lifecycles.md](02_lifecycles.md) | Zustandsautomaten: Workload, PipelineRun/Stage, Job |
-| [03_scheduling_and_reconcile.md](03_scheduling_and_reconcile.md) | Platzierung (Label + Kapazität), Reconcile-Semantik |
-| [04_pipelines_and_jobs.md](04_pipelines_and_jobs.md) | Pipeline→Job-Orchestrierung, Promotion |
-| [05_runner_protocol.md](05_runner_protocol.md) | Controller/Agent-Protokoll für durable Jobs |
+| 02–05 | **nie geschrieben.**  Lebenszyklen, Zuteilung und Protokoll stehen heute in 101 (Schritte), 103 (Ausführungskette), 106 (Jobs/Läufe), 116 (Dienste) und 90 (Agent-Protokoll) |
 
 **Arbeitspakete** — Kapitel, die am laufenden Bau mitgeschrieben werden (90er-Block):
 
@@ -121,6 +120,25 @@ aber nur als Rahmen genannt — damit die Entitäten von Anfang an einen Eigent�
 | [96_layer_cache.md](96_layer_cache.md) | Layer-Cache: Pipelines wiederholbar machen — Lanes, Status, anhalten/fortsetzen, Knotenwahl; **deckt das geplante 12_caching.md ab** |
 | [97_pipeline_scene.md](97_pipeline_scene.md) | Zielbild: die Matrix als 3D-Szene (Parameterraum = Szenenraum); **deckt das geplante 15_visualization.md ab** |
 | [98_webapp_ui.md](98_webapp_ui.md) | UI der Webapp: Pipeline-Editor (Gutter, Hervorhebung), Befundliste, Prüfung über RPC |
+| [99_live_view.md](99_live_view.md) | Die lebende Sicht: Agenten, Läufe, Speicher, Verbindungen |
+| [100_declarative_core.md](100_declarative_core.md) | Ein erklärender Kern: Infrastruktur, Konfiguration, Katalog |
+| [101_step_scheduling.md](101_step_scheduling.md) | Wie ein Schritt zum Agenten kommt (Ziehen, Lehen, Berichte) |
+| [102_scale_and_ha.md](102_scale_and_ha.md) | Maßstab und Ausfallsicherheit |
+| [103_execution_path.md](103_execution_path.md) | Die Ausführungskette eines Schritts |
+| [104_ui_architecture.md](104_ui_architecture.md) | Aufbau der Oberfläche: eine Quelle |
+| [105_client_runtime.md](105_client_runtime.md) | Der Client als Gruppe |
+| [106_jobs_dashboard.md](106_jobs_dashboard.md) | Jobs, Läufe und die Übersicht |
+| [107_ui_layout.md](107_ui_layout.md) | Der Aufbau der Oberfläche (Haltepunkte §107.1d) |
+| [108_script_console.md](108_script_console.md) | Skript-Konsole und Level-System ([108_STATUS.md](108_STATUS.md): Stand 17.10.) |
+| [109_resource_monitoring.md](109_resource_monitoring.md) | Last-Überwachung für Server und Agenten |
+| [110_runtime.md](110_runtime.md) | cosmos-rt: eigene Container-Runtime, Abbilder, Container-Agenten |
+| [111_ecosystem.md](111_ecosystem.md) | Config as Code, Rollen, Katalog, LDAP/SAML, REST, kontor |
+| [112_server_operations.md](112_server_operations.md) | Betrieb auf dem kontor-Server (Einheiten, Einrichtung, `cosmosctl`) |
+| [113_version_signal.md](113_version_signal.md) | Versionsunverträglichkeit: der magenta Schritt |
+| [114_git.md](114_git.md) | Git: Pipelines aus einem Repository, Läufe aus seinen Ereignissen |
+| [115_step_secrets.md](115_step_secrets.md) | Secrets für Schritte |
+| [116_services.md](116_services.md) | Dienste: was dauerhaft läuft (Gesundheit, rollendes Update, feste Ports) |
+| [117_reference.md](117_reference.md) | **Referenz**: jedes Programm, jeder Schalter, jede Variable, jede RPC an einer Stelle |
 
 **Geplante Kapitel (Zielbild, noch nicht geschrieben):**
 
@@ -130,8 +148,8 @@ aber nur als Rahmen genannt — damit die Entitäten von Anfang an einen Eigent�
 | 10_observability.md | Metriken/Status/Logs als Entitäten; **automatische** Default-Dashboards (kein Grafana-JSON) |
 | 11_logging.md | Durchgängiges Build- **und** DB-/Service-Logging mit Visualisierung (Live-Tail, Zeitreihen, Suche) |
 | ~~12_caching.md~~ | **geschrieben als [96_layer_cache.md](96_layer_cache.md)** (mit aiml `spec/62` als Sprachseite) |
-| 13_container.md | Container-Laufzeit-Anbindung (Image-Pull, Start/Stop, Limits) — Vorklärung liegt in [96_layer_cache.md](96_layer_cache.md) §96.12, Zielbild `image:`/`push:` in aiml `spec/62` §16 |
-| 14_git.md | Git-/Repo-Anbindung (checkout, Historie, Trigger) |
+| ~~13_container.md~~ | **geschrieben als [110_runtime.md](110_runtime.md)**.  Ursprünglich: Container-Laufzeit-Anbindung (Image-Pull, Start/Stop, Limits) — Vorklärung liegt in [96_layer_cache.md](96_layer_cache.md) §96.12, Zielbild `image:`/`push:` in aiml `spec/62` §16 |
+| ~~14_git.md~~ | **geschrieben als [114_git.md](114_git.md)** |
 | ~~15_visualization.md~~ | **geschrieben als [97_pipeline_scene.md](97_pipeline_scene.md)** — und über Blue Ocean hinaus: ein Stage-Graph ist zweidimensional, eine Matrix nicht |
 | 20_tenancy.md | Mandantenfähigkeit: Account=Tenant, Isolation, Quotas/Billing, Regionen |
 | 21_scaling.md | Skalierung + Load-Balancing: least-loaded-Scheduling, mehrfache Control-Plane, Verfügbarkeit (Jenkins-Abgrenzung) |

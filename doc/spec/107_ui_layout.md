@@ -334,6 +334,13 @@ zurück — eine Stufe mit Flagge war damit zustandslos, der Lauf hieß „warte
 und drei Prüfungen fielen um, bis das Wort an **einer** Stelle vollständig war (genau die Regel,
 für die `pipe_status.aiml` angelegt wurde).
 
+- **F107-38a: Setzen und Lösen sind zwei RPCs.**  `set_break { token, run_id, stage_id }` setzt
+  die Flagge vor der Stufe `stage_id` — nur an einer **wartenden** Stufe; was läuft, läuft zu
+  Ende (aiml F62-55), und die Antwort sagt dann „not possible: only a WAITING stage can carry a
+  flag" (`accepted = 0`).  `clear_break` mit denselben Feldern nimmt sie weg; der Lauf darf
+  weiter.  Beide verlangen ein angemeldetes Konto und unterliegen dem Rollen-Tor (111 §111.3).
+  REST gibt es dafür (noch) nicht.
+
 ## 107.1e Was im Bild NICHT hilft (22.10.2026)
 
 Drei Beschwerden des Nutzers am ersten vollständigen Rendering im Browser, und alle drei
