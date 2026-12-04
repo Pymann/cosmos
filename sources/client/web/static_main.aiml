@@ -75,7 +75,7 @@
                         - decl: [tail_txt, string, { at: [bind_parts, { -: [bind_parts.len, 1] }] }]
                         - if: { condition: { gt: [{ call: [tail_txt.parse_i32] }, 0] }, then: [{ set: [ws_port, tail_txt] }] }
             - decl: [srv_local, ServerEntry]
-            - set: [srv_local.name, "Dieser Server (${host_name})"]
+            - set: [srv_local.name, "This server (${host_name})"]
             - set: [srv_local.url,  "${scheme}://${host_name}:${ws_port}"]
             - set: [srv_local.media_url, ""]
             - set: [srv_local.status, ServerStatus.up]

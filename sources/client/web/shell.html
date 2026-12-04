@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
@@ -60,7 +60,7 @@
   <div id="status"></div>
   <div id="progress"></div>
   <div id="ldg">
-    <div class="t">Cosmos wird geladen…</div>
+    <div class="t">Loading Cosmos...</div>
     <div class="bar"><div class="fill" id="ldgfill"></div></div>
     <div class="pct" id="ldgpct">0&nbsp;%</div>
   </div>
@@ -224,6 +224,9 @@
       canvas: (function() { return document.getElementById('canvas'); })(),
       print: function(t) { console.log(t); },
       printErr: function(t) { console.warn(t); },
+      // emsdk 6 keeps calledRun inside the module; the shell's gates below read
+      // Module.calledRun, so it is set here once the runtime is up.
+      onRuntimeInitialized: function() { Module.calledRun = true; },
     };
 
     // Pre-fetch client.data BEFORE loading the wasm-runtime script.
@@ -397,7 +400,7 @@
             console.warn('[shell] chunk ' + start + '-' + end + ' failed (' + e +
                          '), retry ' + (attempt + 1) + '/' + MAX_RETRY +
                          ' in ' + wait + 'ms');
-            setLoadingNote('Netzwerk wackelt – erneuter Versuch…');
+            setLoadingNote('Network unstable - retrying...');
             return new Promise(function (res) { setTimeout(res, wait); })
               .then(function () { return fetchChunk(start, end, attempt + 1); });
           });
@@ -425,7 +428,7 @@
               console.log('[shell] ' + URL + ' ' + pctNow + '% (' + pos + '/' +
                           total + ')');
               updateLoading(URL, pctNow);
-              setLoadingNote('Cosmos wird geladen…');
+              setLoadingNote('Loading Cosmos...');
               return next();
             });
           }

@@ -27,17 +27,13 @@
       - { name: keep_chk, type: checkbox, x: 460, y: 538, width: 220, height: 20,
           font_size: 12, color: 0xCCCCCCFF, label: "Keep logged in" }
       - { name: login_btn, type: button, x: 460, y: 570, width: 170, height: 40,
-          bg_texture: "stone_tileable_button_texture", tile_size: 64,
-          frame_border_texture: "mini_border_button2", frame_border_size: 6,
-          hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 15, label: "Login",
-          outline_color: 0x66AAFFFF, outline_px: 1.0 }
+          bg_color: 0x1E2C44FF, border_color: 0x3A5478FF, border_width: 1.0, corner_radius: 5.0,
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF,
+          color: 0xDDE6F0FF, font_size: 15, label: "Login" }
       - { name: register_btn, type: button, x: 650, y: 570, width: 170, height: 40,
-          bg_texture: "stone_tileable_button_texture", tile_size: 64,
-          frame_border_texture: "mini_border_button2", frame_border_size: 6,
-          hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 15, label: "Register",
-          outline_color: 0x66AAFFFF, outline_px: 1.0 }
+          bg_color: 0x1E2C44FF, border_color: 0x3A5478FF, border_width: 1.0, corner_radius: 5.0,
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF,
+          color: 0xDDE6F0FF, font_size: 15, label: "Register" }
       - { name: status_lbl, type: textbox, x: 450, y: 616, width: 380, height: 40,
           font_size: 12, color: 0xFFAA88FF }
       # Build-Stempel (unten links) — zeigt, welchen Client-Build dieses Gerät
@@ -87,17 +83,13 @@
           corner_radius: 4.0, hover_color: 0x2A3A55FF, active_color: 0xAADDFFFF,
           color: 0xAADDFFFF, font_size: 12, label: "» show" }
       - { name: reg_submit_btn, type: button, x: 430, y: 462, width: 195, height: 40,
-          bg_texture: "stone_tileable_button_texture", tile_size: 64,
-          frame_border_texture: "mini_border_button2", frame_border_size: 6,
-          hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 15, label: "Register",
-          outline_color: 0x66AAFFFF, outline_px: 1.0 }
+          bg_color: 0x1E2C44FF, border_color: 0x3A5478FF, border_width: 1.0, corner_radius: 5.0,
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF,
+          color: 0xDDE6F0FF, font_size: 15, label: "Register" }
       - { name: reg_cancel_btn, type: button, x: 655, y: 462, width: 195, height: 40,
-          bg_texture: "stone_tileable_button_texture", tile_size: 64,
-          frame_border_texture: "mini_border_button2", frame_border_size: 6,
-          hover_color: 0xAAAAAAFF, active_color: 0x888888FF,
-          color: 0xFFFFFFFF, font_size: 15, label: "Cancel",
-          outline_color: 0x66AAFFFF, outline_px: 1.0 }
+          bg_color: 0x161C28FF, border_color: 0x3A4458FF, border_width: 1.0, corner_radius: 5.0,
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF,
+          color: 0xB8C4D4FF, font_size: 15, label: "Cancel" }
       - { name: reg_status, type: label, x: 640, y: 560, anchor: center,
           font_size: 12, color: 0xFFAA88FF, label: "" }
 
@@ -120,15 +112,13 @@
           hover_color: 0xDDDDDDFF, active_color: 0xAAAAAAFF,
           border_color: 0x88BBEEFF, border_width: 1.0, corner_radius: 6.0 }
       - { name: terms_tab, type: button, x: 264, y: 108, width: 240, height: 34,
-          bg_texture: "stone_tileable_button_texture", tile_size: 64,
-          frame_border_texture: "mini_border_button2", frame_border_size: 6,
-          hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 14, label: "Terms of use" }
+          bg_color: 0x1E2C44FF, border_color: 0x3A5478FF, border_width: 1.0, corner_radius: 5.0,
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF,
+          color: 0xDDE6F0FF, font_size: 14, label: "Terms of use" }
       - { name: privacy_tab, type: button, x: 520, y: 108, width: 240, height: 34,
-          bg_texture: "stone_tileable_button_texture", tile_size: 64,
-          frame_border_texture: "mini_border_button2", frame_border_size: 6,
-          hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 14, label: "Privacy" }
+          bg_color: 0x1E2C44FF, border_color: 0x3A5478FF, border_width: 1.0, corner_radius: 5.0,
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF,
+          color: 0xDDE6F0FF, font_size: 14, label: "Privacy" }
       - { name: terms_body, type: textbox, x: 264, y: 154, width: 752, height: 500,
           scrollable: true, tail: false, font_size: 13, color: 0xDDDDDDFF, label: "" }
 
@@ -166,11 +156,9 @@
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 14 }
       - { name: us_email_btn, type: button, x: 519, y: 282, width: 142, height: 30,
-          bg_texture: "stone_tileable_button_texture", tile_size: 64,
-          frame_border_texture: "mini_border_button2", frame_border_size: 6,
-          hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 13, label: "Change email",
-          outline_color: 0x66AAFFFF, outline_px: 1.0 }
+          bg_color: 0x1E2C44FF, border_color: 0x3A5478FF, border_width: 1.0, corner_radius: 5.0,
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF,
+          color: 0xDDE6F0FF, font_size: 13, label: "Change email" }
 
       # ── Passwort ändern ──
       - { name: sec_pw_lbl, type: label, x: 196, y: 340, width: 466, height: 22,
@@ -191,11 +179,9 @@
           bg_color: 0x1A2030FF, border_color: 0x6688AAFF, border_width: 1.5,
           corner_radius: 4.0, color: 0xFFFFFFFF, font_size: 14 }
       - { name: us_pw_btn, type: button, x: 519, y: 496, width: 142, height: 32,
-          bg_texture: "stone_tileable_button_texture", tile_size: 64,
-          frame_border_texture: "mini_border_button2", frame_border_size: 6,
-          hover_color: 0xFFCC88FF, active_color: 0xFF9944FF,
-          color: 0xFFFFFFFF, font_size: 13, label: "Change password",
-          outline_color: 0x66AAFFFF, outline_px: 1.0 }
+          bg_color: 0x1E2C44FF, border_color: 0x3A5478FF, border_width: 1.0, corner_radius: 5.0,
+          hover_color: 0x2A3A55FF, active_color: 0xFFCC88FF,
+          color: 0xDDE6F0FF, font_size: 13, label: "Change password" }
 
       - { name: us_status, type: label, x: 196, y: 552, width: 695, height: 22,
           anchor: left, valign: center, font_size: 13, color: 0xFFAA88FF, label: "" }
