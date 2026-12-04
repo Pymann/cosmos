@@ -251,6 +251,7 @@
                         - if: { condition: { eq: [<.lang, 1] }, then: [{ call: [storage.set, "cosmos.lang", "de"] }], else: [{ call: [storage.set, "cosmos.lang", "en"] }] }
                         - call: [<.shell.show_lang, <.lang]
                         - call: [<.state.console.set_level, <.state.console.my_level]
+                        - call: [<.jobview.relabel]
                         # Texts built with values in them are re-made on the next
                         # refresh; re-entering the area makes that immediate.
                         - call: [<.show_area, <.area]

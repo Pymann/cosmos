@@ -8,7 +8,10 @@
     height: 720
     children:
       - { name: bg_layer, type: rect, x: 0, y: 0, width: 1280, height: 720, color: 0x00000000, bg_color: 0x0A0F1AFF }
-      - { name: logo_img, type: sprite, x: 40, y: 18, width: 200, height: 112 }
+      # Wortmarke wie oben in der Seitenleiste.  Vorher ein quadratisches
+      # Bild, auf 200x112 gestreckt — es sah aus wie ein gelber Ring.
+      - { name: brand_lbl, type: label, x: 440, y: 262, width: 400, height: 48, anchor: center,
+          valign: center, font_size: 40, color: 0xE8C060FF, label: "cosmos" }
       - { name: card_bg, type: rect, x: 440, y: 360, width: 400, height: 300,
           color: 0x00000000, bg_color: 0x0A0F1AEE,
           border_color: 0x6688AAFF, border_width: 2.0, corner_radius: 10.0 }
@@ -488,7 +491,7 @@
           border_width: 1.0, corner_radius: 4.0 }
       - { name: kv_stub, type: rect, x: 281, y: 21, width: 12, height: 2,
           color: 0x00000000, bg_color: 0x2D3642FF }
-      - { name: kv_name, type: label, x: 10, y: 2, width: 174, height: 22, anchor: left,
+      - { name: kv_name, type: label, x: 10, y: 2, width: 261, height: 22, anchor: left,
           font_size: 13, color: 0xDDE6F0FF, label: "" }
       - { name: kv_meta, type: label, x: 10, y: 22, width: 261, height: 18, anchor: left,
           font_size: 11, color: 0x6A7889FF, label: "" }

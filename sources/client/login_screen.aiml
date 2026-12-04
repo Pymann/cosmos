@@ -73,7 +73,6 @@
             - set: [<.scene, { call: [engine.instantiate, "LoginScene"] }]
             - call: [<.scene.set_pos, 0.0, 0.0]
             - call: [<.scene.set_z, 0]
-            - call: [<.scene.set_texture, "logo_img", { call: [gl.tex, "cosmos_logo"] }]
             # Register-Overlay startet versteckt.
             - call: [<.set_reg_visible, 0]
             - set: [<.reg_open, 0]
