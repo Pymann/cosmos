@@ -57,7 +57,7 @@ claim_service:  { agent_id, labels, image, free_slots }  ->  { found, key, servi
   wenn der fragende Agent **keine andere lebende Kopie desselben Dienstes** hält.  So verteilt
   sich ein Dienst mit zwei Kopien auf zwei Agenten, sobald es zwei passende gibt, und
   **wartet** sonst, statt beide auf denselben Rechner zu legen.
-- **F116-6** Die Reihenfolge ist fest: Dienstname, dann Kopie-Nummer.  Wer zuerst fragt,
+- **F116-6** Die Reihenfolge ist fest: der Schlüssel `<dienst>/<n>`, als Text sortiert.  Wer zuerst fragt,
   bekommt die erste passende — das ist bei Diensten harmlos, weil `spread` die Verteilung
   erzwingt und nicht die Fragereihenfolge.
 - **F116-7** `free_slots == 0` heißt: nichts geben.  Der Agent weiß, wie viele Dienste er
@@ -150,14 +150,29 @@ stopping: bestellt beendet (F116-14) — wird entfernt oder (neue Generation) wi
 
 ## 116.9 Erste Ausbaustufe — Stand
 
-Umgesetzt und geprüft (`test/test_service_control.aiml`):
-- Dienst-Datensätze und Kopien im KV, `apply`/`delete` mit Skalieren und Generationen (§116.6).
-- Zuteilung mit Etiketten, Umgebung, `spread` und freien Plätzen (§116.3).
-- Lehen, Ablauf mit sofortiger Neuvergabe, Stopp über `renew_service` (§116.4).
-- Neustart-Regeln mit wachsender Wartefrist und Rücksetzen (§116.5).
-- Agent: `ServiceWorker` neben dem `StepWorker`, abgekoppelte Prozesse im Sandkasten wie
-  Schritte, Ablage und Wiederaufnahme nach Agent-Neustart (F116-11).
-- RPCs, Daemon-Takt, Workload im Schnappschuss, REST.
+Umgesetzt (`sources/server/service_control.aiml`, `service_handlers.aiml`,
+`sources/agent/agent_service.aiml`) und geprüft:
+
+- `test/test_service_control.aiml` (Logik, 45 Prüfungen, in `run_tests.sh`): Verteilung,
+  Etiketten, Ablauf des Lehens mit Neuvergabe, Stopp für den zurückkehrenden Agenten, späte
+  Berichte, Absturzschleife mit Wartefrist und Rücksetzen, `always`/`on-failure`/`never`,
+  Verkleinern, Vergrößern, neue Generation, Löschen.
+- `run_e2e_services.sh` (echte Prozesse: ein Server, drei Agenten): zwei Kopien auf zwei
+  Agenten, Absturzschleife, `kill -9` eines Agenten → Kopie läuft auf dem dritten weiter, der
+  Agent kommt zurück und stoppt seine verwaiste Kopie, Verkleinern, Löschen.
+- `run_e2e_api.sh`: `GET/PUT/DELETE /services`, Rollen-Tor (403), Namensprüfung (400).
+
+Bedienung:
+
+```
+cosmosctl service-set web 2 python3 -m http.server 8080
+cosmosctl services
+cosmosctl service-rm web
+```
+
+Ein Agent fährt Dienste ab diesem Stand von selbst (`--service-slots 4`); `--service-slots 0`
+schaltet sie für einen Agenten ab.  Ein älterer Server kennt `claim_service` nicht — der Agent
+merkt das nach drei Fragen ohne Antwort und fragt dann nur noch einmal je Minute.
 
 ## 116.10 Offen
 

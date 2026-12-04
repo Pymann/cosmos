@@ -144,6 +144,12 @@
             - call: [disp.register, "report_step",  g_runtime.report_step]
             - call: [disp.register, "renew_lease",  g_runtime.renew_lease]
             - call: [disp.register, "release_step", g_runtime.release_step]
+            - call: [disp.register, "claim_service",  g_runtime.claim_service]
+            - call: [disp.register, "renew_service",  g_runtime.renew_service]
+            - call: [disp.register, "report_service", g_runtime.report_service]
+            - call: [disp.register, "apply_service",  g_runtime.apply_service]
+            - call: [disp.register, "delete_service", g_runtime.delete_service]
+            - call: [disp.register, "list_services",  g_runtime.list_services]
             - call: [disp.register, "deprovision_agent",  g_runtime.deprovision_agent]
       - def:
           name: run
@@ -276,6 +282,8 @@
                         # (gemessen 2026-10-15 — die Rechnung dafuer gab es, nur
                         # rief sie niemand auf).
                         - call: [g_runtime.cluster.expire_leases, nowm]
+                        # doc/spec/116 F116-10: verlorene Dienst-Kopien neu vergeben.
+                        - call: [g_runtime.cluster.svc.expire, nowm]
                         # doc/spec/111 §111.6: laufende Kampagnen-Posten nachsehen.
                         - call: [g_runtime.campaigns.tick]
                         # doc/spec/114: finished fetches start runs, commit statuses go out.

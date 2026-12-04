@@ -1,0 +1,300 @@
+# ServiceWorker — die Agenten-Seite der Dienste (doc/spec/116).
+#
+# Neben dem StepWorker, nicht an seiner Stelle (F116-2): ein Agent mit
+# Diensten nimmt weiter Schritte.  Er haelt bis zu `slots` Kopien zugleich.
+#
+# Jede Kopie laeuft ABGEKOPPELT wie ein Schritt (aiml spec/23 §5.4) — im
+# Sandkasten des StepWorkers, ohne Zeitgrenze.  Die Ablage (`agent_services`,
+# ein Datensatz je Kopie) ueberlebt den Neustart des Agenten; der naechste
+# Takt sieht nach, was aus jeder Kopie wurde (F116-11).
+#
+# Der Takt je Kopie:
+#   Status-Datei da          → zu Ende: melden, dann vergessen (F103-16)
+#   alle 10 s                → renew_service; keep = 0 → SIGTERM, nach 10 s
+#                              SIGKILL (F116-9)
+#   Prozess weg, kein Status → Rechner-Neustart: als -1 melden
+#
+# Static-Check (aiml spec/49 §14): 1 model, 1 class.
+- import: "sources/agent/agent_step.aiml"
+- import: "sources/models/agent_cfg.aiml"
+- import: "sources/models/service_dispatch.aiml"
+- import: "sources/models/service_reqs.aiml"
+
+- model:
+    name: ServiceNote
+    fields:
+      - [key,        string]
+      - [attempt,    i32]
+      - [dir,        string]
+      - [pid,        i64]
+      - [started_ms, i64]
+      # 0 = kein Stopp verlangt, sonst wann SIGTERM ging (F116-9).
+      - [stop_ms,    i64]
+      # 1 = zu Ende, die Meldung ist noch nicht durch (F103-16).
+      - [done,       i32]
+      - [exit_code,  i32]
+      - [why,        string]
+
+- class:
+    name: ServiceWorker
+    members:
+      - [agent_id,   string]
+      - [labels,     string]
+      - [image,      string]
+      - [slots,      i32]
+      - [root,       string]
+      - [boxed,      i32]
+      # Nur geliehen fuer Sandkasten und Umgebung — derselbe Weg wie ein
+      # Schritt, kein zweiter (doc/spec/103 §103.4b).  Ohne `init`: er oeffnet
+      # keine Ablage und nimmt keine Schritte.
+      - [box,        StepWorker]
+      - [notes,      Kv<string:ServiceNote>]
+      - [last_claim, i64]
+      - [last_renew, i64]
+      # Wie oft claim_service ohne Antwort blieb: ein aelterer Server kennt
+      # den RPC nicht, und jede Frage kostete 4 s Warten im Takt des Agenten.
+      - [dumb_runs,  i32]
+    methods:
+      - def:
+          name: init
+          access: public
+          args: [[cfg, AgentCfg], [step_root, string]]
+          body:
+            - set: [<.agent_id, cfg.agent_id]
+            - set: [<.labels, cfg.labels]
+            - set: [<.image, cfg.image]
+            - set: [<.slots, cfg.service_slots]
+            - set: [<.boxed, cfg.in_container]
+            - set: [<.box.agent_id, cfg.agent_id]
+            - set: [<.box.bwrap_path, cfg.bwrap_path]
+            - set: [<.box.boxed, cfg.in_container]
+            - set: [<.root, "${step_root}/services"]
+            - decl: [root_path, path, <.root]
+            - call: [io.mkdir_all, root_path]
+            - set: [<.notes, { call: [db.open_kv, "agent_services", {persist: true}] }]
+            - decl: [held, i32, { call: [<.count] }]
+            - if: { condition: { gt: [held, 0] }, then: [{ call: [log.info, "[service] ${held} replica(s) in the store from before - checked at the next tick"] }] }
+
+      - def:
+          name: count
+          access: public
+          return: i32
+          body:
+            - decl: [num, i32, 0]
+            - decl: [nit, iterator<string>, { call: [<.notes.iter] }]
+            - while:
+                condition: { gt: [{ call: [nit.has_next] }, 0] }
+                body:
+                  - call: [nit.next]
+                  - set: [num, { +: [num, 1] }]
+            - return: num
+
+      - def:
+          name: keys
+          access: public
+          return: { type: list<string>, lifetime: producer }
+          body:
+            - decl: [out, list<string>]
+            - decl: [nit, iterator<string>, { call: [<.notes.iter] }]
+            - while:
+                condition: { gt: [{ call: [nit.has_next] }, 0] }
+                body: [{ call: [out.push, { call: [nit.next] }] }]
+            - return: out
+
+      # ── tick: jede Kopie nachsehen, dann vielleicht eine neue holen ─────
+      - def:
+          name: tick
+          access: public
+          args: [[sess, mirror_session], [now_ms, i64]]
+          body:
+            - decl: [renew_now, i32, 0]
+            - if:
+                condition: { gt: [now_ms, { +: [<.last_renew, 10000] }] }
+                then:
+                  - set: [renew_now, 1]
+                  - set: [<.last_renew, now_ms]
+            - decl: [keys, list<string>, { call: [<.keys] }]
+            - decl: [kix, i32, 0]
+            - while:
+                condition: { lt: [kix, keys.len] }
+                body:
+                  - call: [<.watch, sess, { at: [keys, kix] }, now_ms, renew_now]
+                  - set: [kix, { +: [kix, 1] }]
+            - call: [<.claim, sess, now_ms]
+
+      # Eine Kopie: zu Ende?  Lebenszeichen?  Stopp?
+      - def:
+          name: watch
+          access: public
+          static_off: ["str_cmp"]
+          args: [[sess, mirror_session], [key, string], [now_ms, i64], [renew_now, i32]]
+          body:
+            - decl: [note, ServiceNote, { call: [<.notes.get_copy, key] }]
+            - if:
+                condition: { eq: [note.done, 0] }
+                then:
+                  - decl: [stat_path, path, "${note.dir}/status"]
+                  - if:
+                      condition: { eq: [{ call: [io.is_file, stat_path] }, true] }
+                      then:
+                        - decl: [raw, string, { call: [io.read_file, "${note.dir}/status"] }]
+                        - decl: [clean, string, { call: [raw.trim] }]
+                        - set: [note.exit_code, { call: [clean.parse_i32] }]
+                        - set: [note.done, 1]
+                        - if: { condition: { gt: [note.stop_ms, 0] }, then: [{ set: [note.why, "stopped on request"] }] }
+                        - call: [<.notes.set, key, note]
+            # Vorgemerkt, nie gestartet, oder der Rechner hat ihn mitgenommen.
+            - if:
+                condition: { '&&': [{ eq: [note.done, 0] }, { eq: [renew_now, 1] }] }
+                then:
+                  - decl: [gone, i32, 0]
+                  - if: { condition: { le: [note.pid, 0] }, then: [{ set: [gone, 1] }] }
+                  - if:
+                      condition: { gt: [note.pid, 0] }
+                      then:
+                        - decl: [back, process, { call: [sys.process_attach, note.pid, "${note.dir}/status"] }]
+                        - if: { condition: { '&&': [{ eq: [{ call: [back.running] }, false] }, { lt: [back.returncode, 0] }] }, then: [{ set: [gone, 1] }] }
+                  - if:
+                      condition: { eq: [gone, 1] }
+                      then:
+                        - call: [log.warn, "[service] ${key}: process ${note.pid} gone without status (machine restart?)"]
+                        - set: [note.done, 1]
+                        - set: [note.exit_code, -1]
+                        - set: [note.why, "process vanished (agent or machine restart)"]
+                        - call: [<.notes.set, key, note]
+            - if:
+                condition: { eq: [note.done, 1] }
+                then:
+                  - call: [<.report, sess, note]
+                  - return: []
+            - if: { condition: { eq: [renew_now, 0] }, then: [{ return: [] }] }
+            - decl: [req, ServiceReportReq]
+            - set: [req.agent_id, <.agent_id]
+            - set: [req.key, key]
+            - set: [req.attempt, note.attempt]
+            - decl: [ack, ServiceAck]
+            - decl: [sent, i32, { call: [sess.send_and_await, 0, "renew_service", req, ack, 4000] }]
+            # Keine Antwort: weiterlaufen.  Das Lehen auf dem Server entscheidet.
+            - if: { condition: { neq: [sent, 1] }, then: [{ return: [] }] }
+            - if: { condition: { eq: [ack.keep, 1] }, then: [{ return: [] }] }
+            - decl: [live, process, { call: [sys.process_attach, note.pid, "${note.dir}/status"] }]
+            - if:
+                condition: { eq: [note.stop_ms, 0] }
+                then:
+                  - call: [log.info, "[service] ${key}: server says stop (${ack.reason}) - SIGTERM"]
+                  - call: [live.signal, 15]
+                  - set: [note.stop_ms, now_ms]
+                  - call: [<.notes.set, key, note]
+                  - return: []
+            - if:
+                condition: { gt: [now_ms, { +: [note.stop_ms, 10000] }] }
+                then:
+                  - call: [log.warn, "[service] ${key}: still alive 10 s after SIGTERM - SIGKILL"]
+                  - call: [live.kill]
+
+      # Ende melden; erst nach Antwort vergessen (F103-16).  Abgelehnt heisst:
+      # die Kopie gehoert schon einem anderen — ebenfalls vergessen.
+      - def:
+          name: report
+          access: public
+          args: [[sess, mirror_session], [note, ServiceNote]]
+          body:
+            - decl: [req, ServiceReportReq]
+            - set: [req.agent_id, <.agent_id]
+            - set: [req.key, note.key]
+            - set: [req.attempt, note.attempt]
+            - set: [req.exit_code, note.exit_code]
+            - set: [req.output, note.why]
+            - decl: [ack, ServiceAck]
+            - decl: [sent, i32, { call: [sess.send_and_await, 0, "report_service", req, ack, 4000] }]
+            - if: { condition: { neq: [sent, 1] }, then: [{ return: [] }] }
+            - if:
+                condition: { eq: [ack.accepted, 1] }
+                then: [{ call: [log.info, "[service] ${note.key} ended (${note.exit_code}) - reported"] }]
+                else: [{ call: [log.info, "[service] ${note.key} ended (${note.exit_code}) - server: ${ack.reason}"] }]
+            - call: [<.notes.delete, note.key]
+
+      # ── claim: eine Kopie holen, wenn Platz ist (§116.3) ────────────────
+      - def:
+          name: claim
+          access: public
+          args: [[sess, mirror_session], [now_ms, i64]]
+          body:
+            - if: { condition: { le: [<.slots, 0] }, then: [{ return: [] }] }
+            - if: { condition: { lt: [now_ms, { +: [<.last_claim, 5000] }] }, then: [{ return: [] }] }
+            - set: [<.last_claim, now_ms]
+            - decl: [free, i32, { -: [<.slots, { call: [<.count] }] }]
+            - if: { condition: { le: [free, 0] }, then: [{ return: [] }] }
+            - decl: [req, ServiceClaimReq]
+            - set: [req.agent_id, <.agent_id]
+            - set: [req.labels, <.labels]
+            - set: [req.image, <.image]
+            - set: [req.free_slots, free]
+            - decl: [got, ServiceAssignment]
+            - decl: [okay, i32, { call: [sess.send_and_await, 0, "claim_service", req, got, 4000] }]
+            - if:
+                condition: { neq: [okay, 1] }
+                then:
+                  - set: [<.dumb_runs, { +: [<.dumb_runs, 1] }]
+                  - if: { condition: { eq: [<.dumb_runs, 3] }, then: [{ call: [log.warn, "[service] claim_service gets no answer - the server is probably older (no services, doc/spec/116); asking once a minute"] }] }
+                  - if: { condition: { ge: [<.dumb_runs, 3] }, then: [{ set: [<.last_claim, { +: [now_ms, 55000] }] }] }
+                  - return: []
+            - set: [<.dumb_runs, 0]
+            - if: { condition: { eq: [got.found, 1] }, then: [{ call: [<.start, sess, got, now_ms] }] }
+
+      # ── start: die Kopie abgekoppelt starten ────────────────────────────
+      - def:
+          name: start
+          access: public
+          args: [[sess, mirror_session], [got, ServiceAssignment], [now_ms, i64]]
+          body:
+            - decl: [slug, string, { call: [got.key.replace, "/", "_"] }]
+            - decl: [dir, string, "${<.root}/${slug}"]
+            - decl: [dir_path, path, dir]
+            - call: [io.mkdir_all, dir_path]
+            # Die Spuren des vorigen Versuchs weg (F103-20): sonst laese der
+            # naechste Takt den alten Rueckgabewert.
+            - decl: [old_status, path, "${dir}/status"]
+            - if: { condition: { eq: [{ call: [io.is_file, old_status] }, true] }, then: [{ call: [io.remove, old_status] }] }
+            - decl: [note, ServiceNote]
+            - set: [note.key, got.key]
+            - set: [note.attempt, got.attempt]
+            - set: [note.dir, dir]
+            - set: [note.started_ms, now_ms]
+            - set: [note.exit_code, -1]
+            # F103-15: vormerken, bevor etwas laeuft.
+            - call: [<.notes.set, got.key, note]
+            - if:
+                condition: { eq: [{ call: [io.is_dir, dir_path] }, false] }
+                then:
+                  - set: [note.done, 1]
+                  - set: [note.exit_code, 127]
+                  - set: [note.why, "service directory ${dir} cannot be created"]
+                  - call: [<.notes.set, got.key, note]
+                  - return: []
+            # Wer bin ich: als Bindungen, damit sie auch IM Sandkasten stehen.
+            - decl: [binds, string, "COSMOS_SERVICE=${got.service},COSMOS_REPLICA=${got.key},COSMOS_AGENT=${<.agent_id}"]
+            - decl: [argv, list<string>]
+            - if:
+                condition: { eq: [<.boxed, 1] }
+                then:
+                  - call: [argv.push, "/bin/sh"]
+                  - call: [argv.push, "-lc"]
+                  - call: [argv.push, got.command]
+                else:
+                  - set: [argv, { call: [<.box.sandbox_argv, dir, got.command, binds] }]
+            - decl: [oenv, map<string:string>, { call: [<.box.step_env, dir, binds, { -: [1, <.boxed] }] }]
+            # Keine Zeitgrenze (timeout -1): ein Dienst endet nicht von selbst.
+            - decl: [proc, process, { call: [sys.exe, argv, {detach: true, env: oenv, cwd: dir, timeout: -1, stdout: "${dir}/out", stderr: "${dir}/err", status_file: "${dir}/status"}] }]
+            - if:
+                condition: { le: [proc.pid, 0] }
+                then:
+                  - call: [log.error, "[service] ${got.key}: could not be started"]
+                  - set: [note.done, 1]
+                  - set: [note.exit_code, 126]
+                  - set: [note.why, "sandbox did not start"]
+                  - call: [<.notes.set, got.key, note]
+                  - return: []
+            - set: [note.pid, proc.pid]
+            - call: [<.notes.set, got.key, note]
+            - call: [log.info, "[service] ${got.key} started (pid ${proc.pid}, attempt ${got.attempt})"]

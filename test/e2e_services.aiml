@@ -1,0 +1,76 @@
+# Werkzeug der Dienst-Abnahme (doc/spec/116, run_e2e_services.sh).
+#
+# Macht genau EINEN Aufruf, wie ein Nutzer ueber REST: anmelden, dann
+#   COSMOS_SVC_OP=apply   Dienst setzen (COSMOS_SVC_NAME/_CMD/_REPLICAS/_RESTART/_SPREAD)
+#   COSMOS_SVC_OP=delete  Dienst loeschen (COSMOS_SVC_NAME)
+#   COSMOS_SVC_OP=list    Dienste und Kopien als Zeilen, fuer grep/awk im Skript:
+#                           svc <name> <replicas> <generation> <deleted>
+#                           rep <key> <state> <agent|-> <restarts> <attempt> <last_exit>
+# Das Warten und Pruefen macht das Skript — hier steht nur der Draht.
+#
+# Expected exit code: 0
+
+- import: "test/e2e_runner.aiml"
+- import: "sources/models/service_reqs.aiml"
+
+- def:
+    name: env_or
+    args: [[envm, map<string:string>], [name, string], [fallback, string]]
+    return: { type: string, lifetime: producer }
+    body:
+      - if: { condition: { gt: [{ call: [envm.has, name] }, 0] }, then: [{ return: { call: [envm.get, name] } }] }
+      - return: fallback
+
+- def:
+    name: main
+    static_off: ["str_cmp"]
+    return: i32
+    body:
+      - decl: [envm, map<string:string>, { call: [sys.env] }]
+      - decl: [url, string, { call: [env_or, envm, "COSMOS_E2E_URL", "ws://127.0.0.1:8765"] }]
+      - decl: [oper, string, { call: [env_or, envm, "COSMOS_SVC_OP", "list"] }]
+      - decl: [runner, ptr<E2eRunner>, { new: E2eRunner }]
+      - if: { condition: { neq: [{ call: [runner.connect, url] }, 1] }, then: [{ return: 1 }] }
+      - if: { condition: { neq: [{ call: [runner.login, "e2e@example.com", "hunter2pw"] }, 1] }, then: [{ return: 1 }] }
+      - decl: [req, ServiceApplyReq]
+      - set: [req.token, runner.token]
+      - set: [req.service.name, { call: [env_or, envm, "COSMOS_SVC_NAME", ""] }]
+      - set: [req.service.command, { call: [env_or, envm, "COSMOS_SVC_CMD", ""] }]
+      - decl: [reps_txt, string, { call: [env_or, envm, "COSMOS_SVC_REPLICAS", "1"] }]
+      - set: [req.service.replicas, { call: [reps_txt.parse_i32] }]
+      - set: [req.service.restart, { call: [env_or, envm, "COSMOS_SVC_RESTART", "always"] }]
+      - set: [req.service.spread, { call: [env_or, envm, "COSMOS_SVC_SPREAD", "agent"] }]
+      - set: [req.service.labels, { call: [env_or, envm, "COSMOS_SVC_LABELS", ""] }]
+      - decl: [rc_out, i32, 0]
+      - if:
+          condition: { eq: [oper, "list"] }
+          then:
+            - decl: [lst, ServiceList]
+            - decl: [got, i32, { call: [runner.sess.send_and_await, 0, "list_services", req, lst, 4000] }]
+            - if: { condition: { neq: [got, 1] }, then: [{ print: ["list_services: no answer"] }, { set: [rc_out, 1] }] }
+            - decl: [six, i32, 0]
+            - while:
+                condition: { lt: [six, lst.services.len] }
+                body:
+                  - decl: [one, ServiceDef, { at: [lst.services, six] }]
+                  - call: [io.write, io.stdout, "svc ${one.name} ${one.replicas} ${one.generation} ${one.deleted}\n"]
+                  - set: [six, { +: [six, 1] }]
+            - decl: [rix, i32, 0]
+            - while:
+                condition: { lt: [rix, lst.replicas.len] }
+                body:
+                  - decl: [rep, ServiceReplica, { at: [lst.replicas, rix] }]
+                  - decl: [who, string, rep.agent]
+                  - if: { condition: { eq: [who.len, 0] }, then: [{ set: [who, "-"] }] }
+                  - call: [io.write, io.stdout, "rep ${rep.key} ${rep.state} ${who} ${rep.restarts} ${rep.attempt} ${rep.last_exit}\n"]
+                  - set: [rix, { +: [rix, 1] }]
+          else:
+            - decl: [ack, ServiceAck]
+            - decl: [method, string, "apply_service"]
+            - if: { condition: { eq: [oper, "delete"] }, then: [{ set: [method, "delete_service"] }] }
+            - decl: [got2, i32, { call: [runner.sess.send_and_await, 0, method, req, ack, 4000] }]
+            - if: { condition: { neq: [got2, 1] }, then: [{ print: ["${method}: no answer"] }, { set: [rc_out, 1] }] }
+            - call: [io.write, io.stdout, "${method} accepted=${ack.accepted} ${ack.reason}\n"]
+            - if: { condition: { neq: [ack.accepted, 1] }, then: [{ set: [rc_out, 1] }] }
+      - call: [runner.close]
+      - return: rc_out

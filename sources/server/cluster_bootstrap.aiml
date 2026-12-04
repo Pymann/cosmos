@@ -23,6 +23,7 @@
 - import: "sources/shared/job_record.aiml"
 - import: "sources/shared/job_def.aiml"
 - import: "sources/shared/job_state.aiml"
+- import: "sources/server/service_control.aiml"
 
 - class:
     name: ClusterBootstrap
@@ -57,6 +58,8 @@
       - [keys, StageKeyStore]
       # doc/spec/115 §115.4: which secrets each stage binds (names only).
       - [secrets, StageSecretStore]
+      # doc/spec/116: services — what runs for good, beside the runs.
+      - [svc, ServiceControl]
       # Wem wurde WANN ein Container-Auftrag gegeben (doc/spec/110 §110.36).
       # Im Speicher, nicht auf Platte: ein Auftrag ueberlebt den Controller
       # nicht — der neue fragt ohnehin neu.
@@ -77,6 +80,7 @@
             - call: [<.marks.init]
             - call: [<.keys.init]
             - call: [<.secrets.init]
+            - call: [<.svc.init]
 
       - def:
           name: make_stage
@@ -1815,6 +1819,8 @@
                   - decl: [wkey, string, { call: [wit.next] }]
                   - decl: [wrec, Workload, { call: [<.workloads.get_copy, wkey] }]
                   - call: [view.workloads.push, wrec]
+            - decl: [svc_work, list<Workload>, { call: [<.svc.workloads] }]
+            - call: [view.workloads.extend, svc_work]
             - decl: [pit, iterator<string>, { call: [<.pipelines.iter] }]
             - while:
                 condition: { gt: [{ call: [pit.has_next] }, 0] }

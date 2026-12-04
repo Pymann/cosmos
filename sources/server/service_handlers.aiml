@@ -1,0 +1,183 @@
+# RPCs der Dienste (doc/spec/116).
+#
+# Agent -> Server: claim_service, renew_service, report_service.  Wie bei den
+# Schritten prueft jeder zuerst, ob der Anrufer der Agent ist, der an dieser
+# Verbindung haengt (step_dispatch_handlers.aiml).
+#
+# Nutzer -> Server: apply_service, delete_service, list_services.  Dieselbe
+# Pforte wie run_pipeline (pid_for_token, dahinter das Rollen-Tor je RPC,
+# doc/spec/111 §111.3): wer einen Dienst setzt, laesst einen Befehl auf den
+# Agenten laufen — genau wie eine Pipeline.
+
+- import: "sources/shared/claim_who.aiml"
+- import: "sources/models/service_dispatch.aiml"
+- import: "sources/models/service_reqs.aiml"
+
+- groupmethods:
+    group: CosmosRuntime
+    instances:
+      # ── claim_service: gib mir einen Dienst (§116.3) ─────────────────────
+      - instance: claim_service
+        methods:
+          - def:
+              name: run
+              static_off: ["str_cmp"]
+              args: [[rpc, rpc_event], [session, mirror_session]]
+              body:
+                - decl: [req, ServiceClaimReq]
+                - decl: [out, ServiceAssignment]
+                - set: [out.found, 0]
+                - if:
+                    condition: { neq: [{ call: [session.decode_rpc, rpc, req] }, 0] }
+                    then:
+                      - call: [session.reply_rpc, rpc, "set_result", 0, out]
+                      - return: []
+                - decl: [bound, string, { call: [<.agents.agent_of_peer, rpc.peer_id] }]
+                - if:
+                    condition: { neq: [bound, req.agent_id] }
+                    then:
+                      - call: [log.warn, "[service] claim_service under another name: ${req.agent_id}"]
+                      - call: [session.reply_rpc, rpc, "set_result", 0, out]
+                      - return: []
+                - decl: [who, ClaimWho]
+                - set: [who.agent_id, req.agent_id]
+                - set: [who.labels, req.labels]
+                - set: [who.image, req.image]
+                - set: [out, { call: [<.cluster.svc.claim, who, req.free_slots, { call: [time.now] }] }]
+                - call: [session.reply_rpc, rpc, "set_result", 0, out]
+
+      # ── renew_service: ich lebe, die Antwort sagt, ob ich soll (F116-8) ──
+      - instance: renew_service
+        methods:
+          - def:
+              name: run
+              static_off: ["str_cmp"]
+              args: [[rpc, rpc_event], [session, mirror_session]]
+              body:
+                - decl: [req, ServiceReportReq]
+                - decl: [ack, ServiceAck]
+                # Unlesbar heisst NICHT stoppen: ein Dienst soll nicht an einer
+                # kaputten Nachricht sterben.  Das Lehen entscheidet.
+                - set: [ack.keep, 1]
+                - if:
+                    condition: { neq: [{ call: [session.decode_rpc, rpc, req] }, 0] }
+                    then:
+                      - set: [ack.reason, "decode failed"]
+                      - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+                      - return: []
+                - decl: [bound, string, { call: [<.agents.agent_of_peer, rpc.peer_id] }]
+                - if:
+                    condition: { neq: [bound, req.agent_id] }
+                    then:
+                      - set: [ack.reason, "peer is not this agent"]
+                      - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+                      - return: []
+                - set: [ack, { call: [<.cluster.svc.renew, req, { call: [time.now] }] }]
+                - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+
+      # ── report_service: die Kopie ist zu Ende (§116.5) ───────────────────
+      - instance: report_service
+        methods:
+          - def:
+              name: run
+              static_off: ["str_cmp"]
+              args: [[rpc, rpc_event], [session, mirror_session]]
+              body:
+                - decl: [req, ServiceReportReq]
+                - decl: [ack, ServiceAck]
+                - set: [ack.accepted, 0]
+                - if:
+                    condition: { neq: [{ call: [session.decode_rpc, rpc, req] }, 0] }
+                    then:
+                      - set: [ack.reason, "decode failed"]
+                      - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+                      - return: []
+                - decl: [bound, string, { call: [<.agents.agent_of_peer, rpc.peer_id] }]
+                - if:
+                    condition: { neq: [bound, req.agent_id] }
+                    then:
+                      - set: [ack.reason, "peer is not this agent"]
+                      - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+                      - return: []
+                - set: [ack, { call: [<.cluster.svc.report, req, { call: [time.now] }] }]
+                - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+
+      # ── apply_service: den Dienst als Ganzes setzen (F116-4) ─────────────
+      - instance: apply_service
+        methods:
+          - def:
+              name: run
+              static_off: ["str_cmp"]
+              args: [[rpc, rpc_event], [session, mirror_session]]
+              body:
+                - decl: [req, ServiceApplyReq]
+                - decl: [ack, ServiceAck]
+                - set: [ack.accepted, 0]
+                - if:
+                    condition: { neq: [{ call: [session.decode_rpc, rpc, req] }, 0] }
+                    then:
+                      - set: [ack.reason, "request unreadable"]
+                      - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+                      - return: []
+                - decl: [pid, string, { call: [<.auth.pid_for_token, req.token] }]
+                - if:
+                    condition: { eq: [pid.len, 0] }
+                    then:
+                      - set: [ack.reason, "not signed in"]
+                      - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+                      - return: []
+                - decl: [bad, string, { call: [<.cluster.svc.apply, req.service, { call: [time.now] }] }]
+                - if:
+                    condition: { gt: [bad.len, 0] }
+                    then: [{ set: [ack.reason, bad] }]
+                    else:
+                      - set: [ack.accepted, 1]
+                      - set: [ack.reason, "service ${req.service.name}: ${req.service.replicas} replica(s)"]
+                - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+
+      # ── delete_service (F116-18) ─────────────────────────────────────────
+      - instance: delete_service
+        methods:
+          - def:
+              name: run
+              static_off: ["str_cmp"]
+              args: [[rpc, rpc_event], [session, mirror_session]]
+              body:
+                - decl: [req, ServiceApplyReq]
+                - decl: [ack, ServiceAck]
+                - set: [ack.accepted, 0]
+                - if:
+                    condition: { neq: [{ call: [session.decode_rpc, rpc, req] }, 0] }
+                    then:
+                      - set: [ack.reason, "request unreadable"]
+                      - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+                      - return: []
+                - decl: [pid, string, { call: [<.auth.pid_for_token, req.token] }]
+                - if:
+                    condition: { eq: [pid.len, 0] }
+                    then:
+                      - set: [ack.reason, "not signed in"]
+                      - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+                      - return: []
+                - set: [ack.accepted, { call: [<.cluster.svc.remove, req.service.name, { call: [time.now] }] }]
+                - if: { condition: { eq: [ack.accepted, 0] }, then: [{ set: [ack.reason, "unknown service"] }] }
+                - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+
+      # ── list_services: Dienste und Kopien (F116-20) ──────────────────────
+      - instance: list_services
+        methods:
+          - def:
+              name: run
+              static_off: ["str_cmp"]
+              args: [[rpc, rpc_event], [session, mirror_session]]
+              body:
+                - decl: [req, ServiceApplyReq]
+                - decl: [out, ServiceList]
+                - if:
+                    condition: { neq: [{ call: [session.decode_rpc, rpc, req] }, 0] }
+                    then:
+                      - call: [session.reply_rpc, rpc, "set_result", 0, out]
+                      - return: []
+                - decl: [pid, string, { call: [<.auth.pid_for_token, req.token] }]
+                - if: { condition: { gt: [pid.len, 0] }, then: [{ set: [out, { call: [<.cluster.svc.listing] }] }] }
+                - call: [session.reply_rpc, rpc, "set_result", 0, out]

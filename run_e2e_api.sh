@@ -141,6 +141,14 @@ req GET /jobs "$API_TOK"; expect "jobs per API-Token" 200
 req GET /tokens "$ALICE"; expect "tokens auflisten" 200 "$TOK_ID"
 grep -q 'cosmos_' <<<"$BODY" && { echo "  FAIL Liste zeigt Geheimnis"; FAILS=$((FAILS+1)); } || echo "  ok   Liste ohne Geheimnis"
 
+# doc/spec/116 F116-20: Dienste ueber REST.
+req PUT /services/web "$BOB" '{"command":"sleep 600","replicas":1}'; expect "bob dienst → 403" 403
+req PUT /services/web "$ALICE" '{"command":"sleep 600","replicas":2,"labels":"linux"}'; expect "dienst anlegen" 200 '"accepted":1'
+req PUT /services/Web! "$API_TOK" '{"command":"x","replicas":1}'; expect "falscher Dienstname → 400" 400 'only a-z'
+req GET /services "$API_TOK"; expect "dienste auflisten" 200 '"key":"web/1"'
+req DELETE /services/web "$API_TOK"; expect "dienst loeschen" 200 '"accepted":1'
+req GET /services "$API_TOK"; expect "geloescht (keine Kopie lebte)" 200 '"services":\[\]'
+
 # kontor-Webhooks
 req POST /hooks/kontor "" '{}'; expect "Webhook ohne Signatur → 401" 401
 hook ping d-ping-1 '{"event":"ping","delivery":"d-ping-1","timestamp_ms":1,"kontor":"http://m","data":{}}'
