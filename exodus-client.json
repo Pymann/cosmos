@@ -21,6 +21,7 @@
       "-sSTACK_SIZE=8388608",
       "-sEXPORTED_RUNTIME_METHODS=['UTF8ToString','ccall','cwrap','Asyncify']",
       "-sALLOW_MEMORY_GROWTH=1",
+      "-sINCOMING_MODULE_JS_API=['canvas','print','printErr','wasmBinary','preRun','postRun','locateFile','onRuntimeInitialized','arguments','setStatus','monitorRunDependencies','noInitialRun','onAbort','instantiateWasm','websocket','preinitializedWebGLContext']",
       "-sMAX_WEBGL_VERSION=2",
       "-sMIN_WEBGL_VERSION=2",
       "-sFULL_ES3=1",
