@@ -9,6 +9,9 @@
 #   cosmosctl runs                   alle Laeufe (JSON)
 #   cosmosctl wait <run-id> [s]      warten, bis ein Lauf fertig ist (Vorgabe 1800 s)
 #   cosmosctl log <run-id>           Ausgabe der Stufen eines Laufs
+#   cosmosctl services               Dienste und ihre Kopien (doc/spec/116)
+#   cosmosctl service-set <name> <kopien> <befehl...>   Dienst setzen (restart always)
+#   cosmosctl service-rm <name>      Dienst loeschen
 #   cosmosctl api <METHODE> <pfad> [koerper]   beliebiger Aufruf, z. B. api GET /cluster
 set -euo pipefail
 ENV_FILE="${COSMOS_ENV:-/etc/cosmos/cosmos.env}"
@@ -61,6 +64,13 @@ case "${1:-status}" in
             [ -f "$f" ] || continue
             echo "=== $(basename "$f")"; cat "$f"
         done ;;
+    services)
+        api GET /services | jq -r '(.services[] | "\(.name)  replicas=\(.replicas)  gen=\(.generation)  restart=\(.restart)  \(.command)"),
+            (.replicas[] | "  \(.key)  \(.state)  \(.agent)  restarts=\(.restarts)  last_exit=\(.last_exit)")' ;;
+    service-set)
+        name="${2:?name}"; n="${3:?kopien}"; shift 3
+        api PUT "/services/$name" "$(jq -nc --arg c "$*" --argjson n "$n" '{command: $c, replicas: $n}')"; echo ;;
+    service-rm) api DELETE "/services/${2:?name}"; echo ;;
     api) api "${2:?METHODE}" "${3:?pfad}" "${4:-}"; echo ;;
-    *) sed -n '2,13p' "$0"; exit 2 ;;
+    *) sed -n '2,16p' "$0"; exit 2 ;;
 esac

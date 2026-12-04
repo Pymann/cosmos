@@ -19,6 +19,9 @@
 #   PUT    /api/v1/jobs/:id
 #   POST   /api/v1/jobs/:id/run
 #   GET    /api/v1/runs
+#   GET    /api/v1/services                    (doc/spec/116)
+#   PUT    /api/v1/services/:name
+#   DELETE /api/v1/services/:name
 #   POST   /api/v1/pipelines/run
 #   POST   /api/v1/runs/:id/pause
 #   POST   /api/v1/runs/:id/resume
@@ -133,6 +136,34 @@
       - decl: [xch, ptr<ApiExchange>, { call: [wrap, req, resp] }]
       - call: [g_api.serial.acquire]
       - call: [g_api.run_job, xch]
+      - call: [g_api.serial.release]
+
+# doc/spec/116 F116-20: Dienste.
+- def:
+    name: on_services
+    args: [[req, http_request_handle], [resp, http_response_handle]]
+    body:
+      - decl: [xch, ptr<ApiExchange>, { call: [wrap, req, resp] }]
+      - call: [g_api.serial.acquire]
+      - call: [g_api.service, xch, "list"]
+      - call: [g_api.serial.release]
+
+- def:
+    name: on_service_put
+    args: [[req, http_request_handle], [resp, http_response_handle]]
+    body:
+      - decl: [xch, ptr<ApiExchange>, { call: [wrap, req, resp] }]
+      - call: [g_api.serial.acquire]
+      - call: [g_api.service, xch, "apply"]
+      - call: [g_api.serial.release]
+
+- def:
+    name: on_service_del
+    args: [[req, http_request_handle], [resp, http_response_handle]]
+    body:
+      - decl: [xch, ptr<ApiExchange>, { call: [wrap, req, resp] }]
+      - call: [g_api.serial.acquire]
+      - call: [g_api.service, xch, "delete"]
       - call: [g_api.serial.release]
 
 - def:
@@ -333,6 +364,9 @@
       - call: [srv.route, "PUT", "/api/v1/jobs/:id", on_job_put]
       - call: [srv.route, "POST", "/api/v1/jobs/:id/run", on_job_run]
       - call: [srv.route, "GET", "/api/v1/runs", on_runs]
+      - call: [srv.route, "GET", "/api/v1/services", on_services]
+      - call: [srv.route, "PUT", "/api/v1/services/:name", on_service_put]
+      - call: [srv.route, "DELETE", "/api/v1/services/:name", on_service_del]
       - call: [srv.route, "POST", "/api/v1/pipelines/run", on_pipeline]
       - call: [srv.route, "POST", "/api/v1/runs/:id/pause", on_run_pause]
       - call: [srv.route, "POST", "/api/v1/runs/:id/resume", on_run_resume]

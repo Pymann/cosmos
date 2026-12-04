@@ -31,6 +31,7 @@
 - import: "sources/models/api_views.aiml"
 - import: "sources/models/api_may.aiml"
 - import: "sources/models/sso_reqs.aiml"
+- import: "sources/models/service_reqs.aiml"
 
 - class:
     name: ApiGateway
@@ -288,6 +289,38 @@
             - decl: [code, i32, { call: [xch.status_for, out.accepted, out.message] }]
             - if: { condition: { eq: [code, 200] }, then: [{ set: [code, 201] }] }
             - call: [xch.json, code, { call: [sys.serialize, out, <.style] }]
+
+      # ---------------------------------------------------------------- Dienste
+      # doc/spec/116 F116-20.  `oper`: "list" (GET /services), "apply"
+      # (PUT /services/:name, Koerper wie ServiceDef ohne name), "delete"
+      # (DELETE /services/:name).  Ein Weg fuer alle drei: es ist derselbe
+      # Datensatz und dieselbe Pforte.
+      - def:
+          name: service
+          access: public
+          static_off: ["str_cmp"]
+          args: [[xch, ref<ApiExchange>], [oper, string]]
+          body:
+            - decl: [tok, string, { call: [<.authed, xch] }]
+            - if: { condition: { eq: [tok.len, 0] }, then: [{ return: [] }] }
+            - decl: [req, ServiceApplyReq]
+            - set: [req.token, tok]
+            - if:
+                condition: { eq: [oper, "list"] }
+                then:
+                  - decl: [lst, ptr<ServiceList>, { new: ServiceList }]
+                  - decl: [got_l, i32, { call: [<.link.sess.send_and_await, 0, "list_services", req, lst, <.link.timeout_ms] }]
+                  - if: { condition: { eq: [{ call: [<.no_answer, xch, got_l] }, 1] }, then: [{ return: [] }] }
+                  - call: [xch.json, 200, { call: [sys.serialize, lst, <.style] }]
+                  - return: []
+            - if: { condition: { eq: [oper, "apply"] }, then: [{ set: [req.service, { call: [sys.deserialize, { call: [xch.text] }, "ServiceDef"] }] }] }
+            - set: [req.service.name, { call: [xch.param, "name"] }]
+            - decl: [method, string, "apply_service"]
+            - if: { condition: { eq: [oper, "delete"] }, then: [{ set: [method, "delete_service"] }] }
+            - decl: [out, ptr<ServiceAck>, { new: ServiceAck }]
+            - decl: [got, i32, { call: [<.link.sess.send_and_await, 0, method, req, out, <.link.timeout_ms] }]
+            - if: { condition: { eq: [{ call: [<.no_answer, xch, got] }, 1] }, then: [{ return: [] }] }
+            - call: [xch.json, { call: [xch.status_for, out.accepted, out.reason] }, { call: [sys.serialize, out, <.style] }]
 
       # ---------------------------------------------------------------- Konsole
 

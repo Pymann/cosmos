@@ -50,6 +50,7 @@
 - import: "sources/server/agent_token_handlers.aiml"
 - import: "sources/server/provision_handlers.aiml"
 - import: "sources/server/step_dispatch_handlers.aiml"
+- import: "sources/server/service_handlers.aiml"      # Dienste (doc/spec/116)
 - import: "sources/server/job_handlers.aiml"
 - import: "sources/server/pipeline_submit.aiml"
 - import: "sources/server/pipeline_handlers.aiml"
@@ -319,6 +320,13 @@
       - { class: RpcHandlerBase, instance: report_step,  sees: [cluster, agents, runs], implements: [mirror.RpcHandler] }
       - { class: RpcHandlerBase, instance: renew_lease,  sees: [cluster, agents], implements: [mirror.RpcHandler] }
       - { class: RpcHandlerBase, instance: release_step, sees: [cluster, agents], implements: [mirror.RpcHandler] }
+      # doc/spec/116: Dienste.  Agent-Seite wie die Schritte, Nutzer-Seite wie run_pipeline.
+      - { class: RpcHandlerBase, instance: claim_service,  sees: [cluster, agents], implements: [mirror.RpcHandler] }
+      - { class: RpcHandlerBase, instance: renew_service,  sees: [cluster, agents], implements: [mirror.RpcHandler] }
+      - { class: RpcHandlerBase, instance: report_service, sees: [cluster, agents], implements: [mirror.RpcHandler] }
+      - { class: RpcHandlerBase, instance: apply_service,  sees: [cluster, auth], implements: [mirror.RpcHandler] }
+      - { class: RpcHandlerBase, instance: delete_service, sees: [cluster, auth], implements: [mirror.RpcHandler] }
+      - { class: RpcHandlerBase, instance: list_services,  sees: [cluster, auth], implements: [mirror.RpcHandler] }
       # aiml spec/62 §5.9: anhalten, weiterlaufen, einen Schritt.  Zugriff
       # minimal (F93-4): der Lauf-Zustand und die Anmeldung, sonst nichts.
       - { class: RpcHandlerBase, instance: pause_run,  sees: [cluster, auth], implements: [mirror.RpcHandler] }

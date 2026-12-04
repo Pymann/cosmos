@@ -12,6 +12,7 @@
 - import: "sources/models/agent_exec.aiml"
 - import: "sources/shared/res_usage.aiml"
 - import: "sources/agent/agent_step.aiml"
+- import: "sources/agent/agent_service.aiml"
 - import: "sources/agent/kontor_step_cache.aiml"
 - import: "sources/models/agent_cfg.aiml"
 - import: "sources/shared/out_pump.aiml"
@@ -21,6 +22,8 @@
     members:
       # doc/spec/103: die Schritt-Kette, getrennt von der AP1-Kommandokette.
       - [worker,     StepWorker]
+      # doc/spec/116: Dienste, NEBEN den Schritten (F116-2).
+      - [services,   ServiceWorker]
       # doc/spec/96 §96.6: the step cache.  Built HERE, the composition root,
       # and handed to the worker per call — the worker only knows the
       # interface.  On the host or in kontor, as each claim says (route).
@@ -58,6 +61,7 @@
             # Grenze, und sie gehoeren zum Wirt, nicht zur Kennung des Agenten.
             - call: [<.worker.set_shares, cfg.shares]
             - set: [<.worker.image, cfg.image]
+            - call: [<.services.init, cfg, <.worker.work_root]
             # The pipeline says where a layer is kept (aiml spec/62 §18.7),
             # each claim brings it: the agent's disk or the server's kontor.
             - set: [<.cache, { new: cosmos.cache.AgentStepCache, root: "${<.worker.work_root}/cache", work_dir: "${<.worker.work_root}/cache-kontor" }]
@@ -79,7 +83,7 @@
             # WORIN er laeuft — die Umgebung, nicht der Ort (doc/spec/110 §110.29).
             - set: [req.image, <.worker.image]
             # Was dieser Stand kann (doc/spec/103): Schritte holen und melden.
-            - set: [req.caps, "steps"]
+            - set: [req.caps, "steps,services"]
             - decl: [envm, map<string:string>, { call: [sys.env] }]
             - if: { condition: { gt: [{ call: [envm.has, "HOSTNAME"] }, 0] }, then: [{ set: [req.host, { call: [envm.get, "HOSTNAME"] }] }] }
             - if: { condition: { gt: [{ call: [envm.has, "OSTYPE"] }, 0] }, then: [{ set: [req.os_name, { call: [envm.get, "OSTYPE"] }] }] }
@@ -298,6 +302,7 @@
                               # detached, `tick` sieht nur nach.
                               - call: [<.worker.tick, sess, nowm, <.cache]
                               - call: [<.worker.claim, sess, nowm, <.cache]
+                              - call: [<.services.tick, sess, nowm]
                               - if:
                                   condition: { gt: [nowm, { +: [last_beat, 3000] }] }
                                   then:

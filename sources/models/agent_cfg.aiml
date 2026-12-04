@@ -51,3 +51,6 @@
       # Schalter innerhalb seiner Wurzel auf.  Eine zweite Fassung der Pruefung
       # als Shell-Schleife waere die Kopie, die auseinanderlaeuft.
       - [require_check,   string, ""]
+      # --service-slots N: wie viele Dienst-Kopien dieser Agent zugleich faehrt
+      # (doc/spec/116 F116-2, F116-7).  0 = keine Dienste, nur Schritte.
+      - [service_slots,   i32, 4]
