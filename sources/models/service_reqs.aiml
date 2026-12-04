@@ -1,0 +1,29 @@
+# Antworten und Verwaltung der Dienste (doc/spec/116 §116.4, §116.6, F116-20).
+#
+# Static-Check (aiml spec/49 §14): 3 models.
+- import: "sources/shared/service_def.aiml"
+
+# Antwort auf renew_service, report_service und die Verwaltungs-RPCs.
+#   keep      renew: 1 = weiterlaufen, 0 = stoppen (F116-8)
+#   accepted  report/apply/delete: 1 = angenommen
+- model:
+    name: ServiceAck
+    fields:
+      - [accepted,    i32]
+      - [keep,        i32]
+      - [lease_until, i64]
+      - [reason,      string]
+
+# apply_service (token + der ganze Dienst, F116-4), delete_service und
+# list_services (token + name, name leer bei list).
+- model:
+    name: ServiceApplyReq
+    fields:
+      - [token,   string]
+      - [service, ServiceDef]
+
+- model:
+    name: ServiceList
+    fields:
+      - [services, list<ServiceDef>]
+      - [replicas, list<ServiceReplica>]

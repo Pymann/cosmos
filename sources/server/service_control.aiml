@@ -1,0 +1,581 @@
+# ServiceControl — Dienste: gewuenschter und beobachteter Zustand (doc/spec/116).
+#
+# Wie StepScheduler OHNE Netz und ohne Ausfuehrung: er sagt, welche Kopie wohin
+# darf, und haelt fest, was daraus wurde.  Darum ist das Verhalten, das im
+# Betrieb weh tut — Knoten weg, Absturzschleife, Verkleinern waehrend etwas
+# laeuft — ohne Agenten pruefbar (test/test_service_control.aiml).
+#
+# Zwei KVs: `services` (ServiceDef, der Wunsch) und `service_replicas`
+# (ServiceReplica, das Beobachtete).  Alle Zeiten kommen von aussen (now_ms),
+# damit ein Test die Uhr fuehrt.
+#
+# Static-Check (aiml spec/49 §14): 1 class.
+- import: "sources/shared/service_def.aiml"
+- import: "sources/shared/claim_who.aiml"
+- import: "sources/shared/workload.aiml"
+- import: "sources/shared/step_scheduler.aiml"
+- import: "sources/models/service_dispatch.aiml"
+- import: "sources/models/service_reqs.aiml"
+
+- class:
+    name: ServiceControl
+    members:
+      - [defs,  Kv<string:ServiceDef>]
+      - [reps,  Kv<string:ServiceReplica>]
+      # Nur fuer label_ok/image_ok — dieselbe Regel wie bei Stufen (F116-3).
+      - [rules, StepScheduler]
+    methods:
+      - def:
+          name: init
+          access: public
+          body:
+            - set: [<.defs, { call: [db.open_kv, "services", {persist: true}] }]
+            - set: [<.reps, { call: [db.open_kv, "service_replicas", {persist: true}] }]
+
+      # Lehen (101 §101.2): dieselbe Frist wie bei Schritten.
+      - def:
+          name: lease_ms
+          access: public
+          return: i64
+          body:
+            - return: 30000
+
+      # F116-13: so lange gelaufen = nicht kaputt, nur einmal umgefallen.
+      - def:
+          name: stable_ms
+          access: public
+          return: i64
+          body:
+            - return: 600000
+
+      # F116-12: 1 s, 2 s, 4 s … hoechstens 5 min.
+      - def:
+          name: backoff_ms
+          access: public
+          args: [[failures, i32]]
+          return: i64
+          body:
+            - decl: [wait_ms, i64, 1000]
+            - decl: [step_no, i32, 1]
+            - while:
+                condition: { '&&': [{ lt: [step_no, failures] }, { lt: [wait_ms, 300000] }] }
+                body:
+                  - set: [wait_ms, { '*': [wait_ms, 2] }]
+                  - set: [step_no, { +: [step_no, 1] }]
+            - if: { condition: { gt: [wait_ms, 300000] }, then: [{ set: [wait_ms, 300000] }] }
+            - return: wait_ms
+
+      # ── Pruefen, bevor etwas gespeichert wird ───────────────────────────
+      # "" = in Ordnung, sonst der Grund im Klartext.
+      - def:
+          name: problem_of
+          access: public
+          static_off: ["str_cmp"]
+          args: [[want, ServiceDef]]
+          return: { type: string, lifetime: producer }
+          body:
+            - if: { condition: { '||': [{ eq: [want.name.len, 0] }, { gt: [want.name.len, 40] }] }, then: [{ return: "name: 1 to 40 characters" }] }
+            - decl: [allowed, string, "abcdefghijklmnopqrstuvwxyz0123456789-"]
+            - decl: [cix, i32, 0]
+            - while:
+                condition: { lt: [cix, want.name.len] }
+                body:
+                  - decl: [one, string, { call: [want.name.substr, cix, 1] }]
+                  - if: { condition: { lt: [{ call: [allowed.index_of, one] }, 0] }, then: [{ return: "name: only a-z, 0-9 and -" }] }
+                  - set: [cix, { +: [cix, 1] }]
+            - if: { condition: { '||': [{ lt: [want.replicas, 0] }, { gt: [want.replicas, 100] }] }, then: [{ return: "replicas: 0 to 100" }] }
+            - if: { condition: { '&&': [{ gt: [want.replicas, 0] }, { eq: [{ call: [want.command.trim] }, ""] }] }, then: [{ return: "command is empty" }] }
+            - decl: [rst, string, want.restart]
+            - if: { condition: { '&&': [{ neq: [rst, "always"] }, { '&&': [{ neq: [rst, "on-failure"] }, { neq: [rst, "never"] }] }] }, then: [{ return: "restart: always, on-failure or never" }] }
+            - decl: [spr, string, want.spread]
+            - if: { condition: { '&&': [{ neq: [spr, "agent"] }, { neq: [spr, "none"] }] }, then: [{ return: "spread: agent or none" }] }
+            - return: ""
+
+      # ── apply: den Dienst als Ganzes setzen (F116-4) ────────────────────
+      - def:
+          name: apply
+          access: public
+          static_off: ["str_cmp"]
+          args: [[want, ServiceDef], [now_ms, i64]]
+          return: { type: string, lifetime: producer }
+          body:
+            - decl: [fixed, ServiceDef, want]
+            - if: { condition: { eq: [fixed.restart.len, 0] }, then: [{ set: [fixed.restart, "always"] }] }
+            - if: { condition: { eq: [fixed.spread.len, 0] }, then: [{ set: [fixed.spread, "agent"] }] }
+            - decl: [bad, string, { call: [<.problem_of, fixed] }]
+            - if: { condition: { gt: [bad.len, 0] }, then: [{ return: bad }] }
+            - set: [fixed.generation, 1]
+            - set: [fixed.deleted, 0]
+            - if:
+                condition: { gt: [{ call: [<.defs.has, fixed.name] }, 0] }
+                then:
+                  - decl: [old, ServiceDef, { call: [<.defs.get_copy, fixed.name] }]
+                  - set: [fixed.generation, old.generation]
+                  - decl: [same, i32, 1]
+                  - if: { condition: { neq: [old.command, fixed.command] }, then: [{ set: [same, 0] }] }
+                  - if: { condition: { neq: [old.image, fixed.image] }, then: [{ set: [same, 0] }] }
+                  - if: { condition: { neq: [old.labels, fixed.labels] }, then: [{ set: [same, 0] }] }
+                  # Ein geloeschter und wieder angelegter Dienst startet frisch.
+                  - if: { condition: { eq: [old.deleted, 1] }, then: [{ set: [same, 0] }] }
+                  - if: { condition: { eq: [same, 0] }, then: [{ set: [fixed.generation, { +: [old.generation, 1] }] }] }
+            - set: [fixed.updated_ms, now_ms]
+            - call: [<.defs.set, fixed.name, fixed]
+            - call: [<.reconcile, fixed.name, now_ms]
+            - call: [log.info, "[service] ${fixed.name}: ${fixed.replicas} replica(s), generation ${fixed.generation}, restart ${fixed.restart}"]
+            - return: ""
+
+      # F116-18: verkleinern auf 0, verschwinden, sobald nichts mehr lebt.
+      - def:
+          name: remove
+          access: public
+          args: [[name, string], [now_ms, i64]]
+          return: i32
+          body:
+            - if: { condition: { eq: [{ call: [<.defs.has, name] }, 0] }, then: [{ return: 0 }] }
+            - decl: [gone, ServiceDef, { call: [<.defs.get_copy, name] }]
+            - set: [gone.replicas, 0]
+            - set: [gone.deleted, 1]
+            - set: [gone.updated_ms, now_ms]
+            - call: [<.defs.set, name, gone]
+            - call: [<.reconcile, name, now_ms]
+            - call: [log.info, "[service] ${name}: deleted"]
+            - return: 1
+
+      - def:
+          name: keys_of
+          access: public
+          static_off: ["str_cmp"]
+          args: [[service, string]]
+          return: { type: list<string>, lifetime: producer }
+          body:
+            - decl: [out, list<string>]
+            - decl: [rit, iterator<string>, { call: [<.reps.iter] }]
+            - while:
+                condition: { gt: [{ call: [rit.has_next] }, 0] }
+                body:
+                  - decl: [rkey, string, { call: [rit.next] }]
+                  - if: { condition: { eq: [service.len, 0] }, then: [{ call: [out.push, rkey] }] }
+                  - if: { condition: { '&&': [{ gt: [service.len, 0] }, { eq: [{ call: [rkey.starts_with, "${service}/"] }, 1] }] }, then: [{ call: [out.push, rkey] }] }
+            - call: [out.sort]
+            - return: out
+
+      # ── reconcile: Wunsch und Beobachtung angleichen (§116.6) ───────────
+      - def:
+          name: reconcile
+          access: public
+          static_off: ["str_cmp"]
+          args: [[name, string], [now_ms, i64]]
+          body:
+            - if: { condition: { eq: [{ call: [<.defs.has, name] }, 0] }, then: [{ return: [] }] }
+            - decl: [want, ServiceDef, { call: [<.defs.get_copy, name] }]
+            # Fehlende Kopien anlegen.
+            - decl: [nix, i32, 0]
+            - while:
+                condition: { lt: [nix, want.replicas] }
+                body:
+                  - decl: [nkey, string, "${name}/${nix}"]
+                  - if:
+                      condition: { eq: [{ call: [<.reps.has, nkey] }, 0] }
+                      then:
+                        - decl: [fresh, ServiceReplica]
+                        - set: [fresh.key, nkey]
+                        - set: [fresh.service, name]
+                        - set: [fresh.index, nix]
+                        - set: [fresh.state, "pending"]
+                        - set: [fresh.generation, want.generation]
+                        - set: [fresh.last_exit, -1]
+                        - set: [fresh.updated_ms, now_ms]
+                        - call: [<.reps.set, nkey, fresh]
+                  - set: [nix, { +: [nix, 1] }]
+            # Vorhandene pruefen: ueberzaehlig oder veraltet.
+            - decl: [keys, list<string>, { call: [<.keys_of, name] }]
+            - decl: [live, i32, 0]
+            - decl: [kix, i32, 0]
+            - while:
+                condition: { lt: [kix, keys.len] }
+                body:
+                  - decl: [rkey, string, { at: [keys, kix] }]
+                  - set: [kix, { +: [kix, 1] }]
+                  - decl: [rep, ServiceReplica, { call: [<.reps.get_copy, rkey] }]
+                  - decl: [owned, i32, 0]
+                  - if: { condition: { '||': [{ eq: [rep.state, "running"] }, { eq: [rep.state, "stopping"] }] }, then: [{ set: [owned, 1] }] }
+                  - decl: [extra, i32, 0]
+                  - if: { condition: { '||': [{ ge: [rep.index, want.replicas] }, { eq: [want.deleted, 1] }] }, then: [{ set: [extra, 1] }] }
+                  - decl: [stale, i32, 0]
+                  - if: { condition: { lt: [rep.generation, want.generation] }, then: [{ set: [stale, 1] }] }
+                  - if:
+                      condition: { '&&': [{ eq: [owned, 1] }, { '||': [{ eq: [extra, 1] }, { eq: [stale, 1] }] }] }
+                      then:
+                        # F116-8: der Agent erfaehrt es beim naechsten Lebenszeichen.
+                        - if:
+                            condition: { eq: [rep.state, "running"] }
+                            then:
+                              - set: [rep.state, "stopping"]
+                              - set: [rep.updated_ms, now_ms]
+                              - call: [<.reps.set, rkey, rep]
+                  - if:
+                      condition: { '&&': [{ eq: [owned, 0] }, { eq: [extra, 1] }] }
+                      then:
+                        - call: [<.reps.delete, rkey]
+                        - set: [owned, -1]
+                  # Veraltet und von niemandem gehalten: frisch in der neuen
+                  # Generation (auch done/failed — das Neue soll laufen).
+                  - if:
+                      condition: { '&&': [{ eq: [owned, 0] }, { eq: [stale, 1] }] }
+                      then:
+                        - set: [rep.state, "pending"]
+                        - set: [rep.generation, want.generation]
+                        - set: [rep.failures, 0]
+                        - set: [rep.not_before, 0]
+                        - set: [rep.updated_ms, now_ms]
+                        - call: [<.reps.set, rkey, rep]
+                  # Bestellt beendet (F116-14): wieder bereit, ohne Wartefrist.
+                  - if:
+                      condition: { '&&': [{ eq: [owned, 0] }, { '&&': [{ eq: [stale, 0] }, { eq: [rep.state, "stopped"] }] }] }
+                      then:
+                        - set: [rep.state, "pending"]
+                        - set: [rep.not_before, 0]
+                        - set: [rep.updated_ms, now_ms]
+                        - call: [<.reps.set, rkey, rep]
+                  - if: { condition: { ge: [owned, 0] }, then: [{ set: [live, { +: [live, 1] }] }] }
+            - if:
+                condition: { '&&': [{ eq: [want.deleted, 1] }, { eq: [live, 0] }] }
+                then:
+                  - call: [<.defs.delete, name]
+                  - call: [log.info, "[service] ${name}: no replica left - removed"]
+
+      # ── Wer darf? (F116-3, F116-5) ───────────────────────────────────────
+      - def:
+          name: labels_ok
+          access: public
+          static_off: ["str_cmp"]
+          args: [[required, string], [who, ClaimWho]]
+          return: i32
+          body:
+            - decl: [parts, list<string>, { call: [required.split, ","] }]
+            - decl: [pix, i32, 0]
+            - while:
+                condition: { lt: [pix, parts.len] }
+                body:
+                  - decl: [raw_lab, string, { at: [parts, pix] }]
+                  - decl: [one, string, { call: [raw_lab.trim] }]
+                  - set: [pix, { +: [pix, 1] }]
+                  - if:
+                      condition: { '&&': [{ gt: [one.len, 0] }, { eq: [{ call: [<.rules.label_ok, one, who.labels, who.agent_id] }, 0] }] }
+                      then: [{ return: 0 }]
+            - return: 1
+
+      # Haelt dieser Agent schon eine lebende Kopie des Dienstes (ausser `skip`)?
+      - def:
+          name: holds
+          access: public
+          static_off: ["str_cmp"]
+          args: [[agent_id, string], [service, string], [skip, string]]
+          return: i32
+          body:
+            - decl: [keys, list<string>, { call: [<.keys_of, service] }]
+            - decl: [kix, i32, 0]
+            - while:
+                condition: { lt: [kix, keys.len] }
+                body:
+                  - decl: [rkey, string, { at: [keys, kix] }]
+                  - set: [kix, { +: [kix, 1] }]
+                  - if:
+                      condition: { neq: [rkey, skip] }
+                      then:
+                        - decl: [rep, ServiceReplica, { call: [<.reps.get_copy, rkey] }]
+                        - if:
+                            condition: { '&&': [{ eq: [rep.agent, agent_id] }, { '||': [{ eq: [rep.state, "running"] }, { eq: [rep.state, "stopping"] }] }] }
+                            then: [{ return: 1 }]
+            - return: 0
+
+      # ── claim: die naechste passende Kopie (§116.3) ─────────────────────
+      - def:
+          name: claim
+          access: public
+          static_off: ["str_cmp"]
+          args: [[who, ClaimWho], [free_slots, i32], [now_ms, i64]]
+          return: { type: ServiceAssignment, lifetime: producer }
+          body:
+            - decl: [out, ServiceAssignment]
+            - set: [out.found, 0]
+            - if: { condition: { le: [free_slots, 0] }, then: [{ return: out }] }
+            - decl: [keys, list<string>, { call: [<.keys_of, ""] }]
+            - decl: [kix, i32, 0]
+            - while:
+                condition: { lt: [kix, keys.len] }
+                body:
+                  - decl: [rkey, string, { at: [keys, kix] }]
+                  - set: [kix, { +: [kix, 1] }]
+                  - decl: [rep, ServiceReplica, { call: [<.reps.get_copy, rkey] }]
+                  - decl: [ready, i32, 0]
+                  - if: { condition: { '&&': [{ '||': [{ eq: [rep.state, "pending"] }, { eq: [rep.state, "backoff"] }] }, { le: [rep.not_before, now_ms] }] }, then: [{ set: [ready, 1] }] }
+                  - if:
+                      condition: { '&&': [{ eq: [ready, 1] }, { eq: [{ call: [<.defs.has, rep.service] }, 0] }] }
+                      then: [{ set: [ready, 0] }]
+                  - if:
+                      condition: { eq: [ready, 1] }
+                      then:
+                        - decl: [want, ServiceDef, { call: [<.defs.get_copy, rep.service] }]
+                        - if: { condition: { '||': [{ eq: [want.deleted, 1] }, { ge: [rep.index, want.replicas] }] }, then: [{ set: [ready, 0] }] }
+                        - if: { condition: { eq: [{ call: [<.rules.image_ok, want.image, who.image] }, 0] }, then: [{ set: [ready, 0] }] }
+                        - if: { condition: { eq: [{ call: [<.labels_ok, want.labels, who] }, 0] }, then: [{ set: [ready, 0] }] }
+                        - if:
+                            condition: { '&&': [{ eq: [ready, 1] }, { eq: [want.spread, "agent"] }] }
+                            then:
+                              - if: { condition: { eq: [{ call: [<.holds, who.agent_id, rep.service, rkey] }, 1] }, then: [{ set: [ready, 0] }] }
+                        - if:
+                            condition: { eq: [ready, 1] }
+                            then:
+                              - set: [rep.state, "running"]
+                              - set: [rep.agent, who.agent_id]
+                              - set: [rep.attempt, { +: [rep.attempt, 1] }]
+                              - set: [rep.lease_until, { +: [now_ms, { call: [<.lease_ms] }] }]
+                              - set: [rep.generation, want.generation]
+                              - set: [rep.started_ms, now_ms]
+                              - set: [rep.updated_ms, now_ms]
+                              - call: [<.reps.set, rkey, rep]
+                              - set: [out.found, 1]
+                              - set: [out.key, rkey]
+                              - set: [out.service, rep.service]
+                              - set: [out.command, want.command]
+                              - set: [out.image, want.image]
+                              - set: [out.attempt, rep.attempt]
+                              - set: [out.generation, rep.generation]
+                              - set: [out.lease_until, rep.lease_until]
+                              - call: [log.info, "[service] ${rkey} -> ${who.agent_id} (attempt ${rep.attempt})"]
+                              - return: out
+            - return: out
+
+      # Gehoert die Kopie diesem Agenten in diesem Versuch?  1 = ja.
+      - def:
+          name: owns
+          access: public
+          static_off: ["str_cmp"]
+          args: [[rep, ServiceReplica], [agent_id, string], [attempt, i32]]
+          return: i32
+          body:
+            - if: { condition: { neq: [rep.agent, agent_id] }, then: [{ return: 0 }] }
+            - if: { condition: { neq: [rep.attempt, attempt] }, then: [{ return: 0 }] }
+            - if: { condition: { '||': [{ eq: [rep.state, "running"] }, { eq: [rep.state, "stopping"] }] }, then: [{ return: 1 }] }
+            - return: 0
+
+      # ── renew: Lebenszeichen, Antwort traegt den Stopp (F116-8) ─────────
+      - def:
+          name: renew
+          access: public
+          static_off: ["str_cmp"]
+          args: [[req, ServiceReportReq], [now_ms, i64]]
+          return: { type: ServiceAck, lifetime: producer }
+          body:
+            - decl: [ack, ServiceAck]
+            - set: [ack.keep, 0]
+            - set: [ack.accepted, 0]
+            - if:
+                condition: { eq: [{ call: [<.reps.has, req.key] }, 0] }
+                then:
+                  - set: [ack.reason, "unknown replica"]
+                  - return: ack
+            - decl: [rep, ServiceReplica, { call: [<.reps.get_copy, req.key] }]
+            - if:
+                condition: { eq: [{ call: [<.owns, rep, req.agent_id, req.attempt] }, 0] }
+                then:
+                  - set: [ack.reason, "not yours any more (lease expired or reassigned)"]
+                  - return: ack
+            - set: [rep.lease_until, { +: [now_ms, { call: [<.lease_ms] }] }]
+            - call: [<.reps.set, req.key, rep]
+            - set: [ack.accepted, 1]
+            - set: [ack.lease_until, rep.lease_until]
+            - if: { condition: { eq: [rep.state, "running"] }, then: [{ set: [ack.keep, 1] }] }
+            - if: { condition: { eq: [ack.keep, 0] }, then: [{ set: [ack.reason, "stop requested"] }] }
+            - return: ack
+
+      # ── report: die Kopie ist zu Ende (§116.5) ───────────────────────────
+      - def:
+          name: report
+          access: public
+          static_off: ["str_cmp"]
+          args: [[req, ServiceReportReq], [now_ms, i64]]
+          return: { type: ServiceAck, lifetime: producer }
+          body:
+            - decl: [ack, ServiceAck]
+            - set: [ack.accepted, 0]
+            - if: { condition: { eq: [{ call: [<.reps.has, req.key] }, 0] }, then: [{ set: [ack.reason, "unknown replica"] }, { return: ack }] }
+            - decl: [rep, ServiceReplica, { call: [<.reps.get_copy, req.key] }]
+            # F116-15: ein spaeter Bericht gehoert nicht mehr ihm.
+            - if: { condition: { eq: [{ call: [<.owns, rep, req.agent_id, req.attempt] }, 0] }, then: [{ set: [ack.reason, "not yours any more"] }, { return: ack }] }
+            - set: [ack.accepted, 1]
+            - set: [rep.last_exit, req.exit_code]
+            - set: [rep.last_reason, req.output]
+            - set: [rep.agent, ""]
+            - set: [rep.lease_until, 0]
+            - set: [rep.updated_ms, now_ms]
+            # F116-14: bestellt beendet — kein Ausfall.
+            - if:
+                condition: { eq: [rep.state, "stopping"] }
+                then:
+                  - set: [rep.state, "stopped"]
+                  - call: [<.reps.set, req.key, rep]
+                  - call: [<.reconcile, rep.service, now_ms]
+                  - return: ack
+            - decl: [policy, string, "always"]
+            - if:
+                condition: { gt: [{ call: [<.defs.has, rep.service] }, 0] }
+                then:
+                  - decl: [want, ServiceDef, { call: [<.defs.get_copy, rep.service] }]
+                  - set: [policy, want.restart]
+            - decl: [again, i32, 0]
+            - if: { condition: { eq: [policy, "always"] }, then: [{ set: [again, 1] }] }
+            - if: { condition: { '&&': [{ eq: [policy, "on-failure"] }, { neq: [req.exit_code, 0] }] }, then: [{ set: [again, 1] }] }
+            - if:
+                condition: { eq: [again, 1] }
+                then:
+                  # F116-13: lange gelaufen heisst, die Folge beginnt neu.
+                  - if: { condition: { ge: [{ -: [now_ms, rep.started_ms] }, { call: [<.stable_ms] }] }, then: [{ set: [rep.failures, 0] }] }
+                  - set: [rep.failures, { +: [rep.failures, 1] }]
+                  - set: [rep.restarts, { +: [rep.restarts, 1] }]
+                  - set: [rep.state, "backoff"]
+                  - set: [rep.not_before, { +: [now_ms, { call: [<.backoff_ms, rep.failures] }] }]
+                  - decl: [wait_ms, i64, { -: [rep.not_before, now_ms] }]
+                  - call: [log.warn, "[service] ${req.key} ended (${req.exit_code}) - restart #${rep.restarts} in ${wait_ms} ms"]
+                else:
+                  - set: [rep.state, "done"]
+                  - if: { condition: { neq: [req.exit_code, 0] }, then: [{ set: [rep.state, "failed"] }] }
+                  - call: [log.info, "[service] ${req.key} ended (${req.exit_code}) - ${rep.state}, restart ${policy}"]
+            - call: [<.reps.set, req.key, rep]
+            - return: ack
+
+      # ── expire: Lehen abgelaufen = Agent verloren (F116-10) ─────────────
+      - def:
+          name: expire
+          access: public
+          static_off: ["str_cmp"]
+          args: [[now_ms, i64]]
+          return: i32
+          body:
+            - decl: [freed, i32, 0]
+            - decl: [touched, list<string>]
+            - decl: [keys, list<string>, { call: [<.keys_of, ""] }]
+            - decl: [kix, i32, 0]
+            - while:
+                condition: { lt: [kix, keys.len] }
+                body:
+                  - decl: [rkey, string, { at: [keys, kix] }]
+                  - set: [kix, { +: [kix, 1] }]
+                  - decl: [rep, ServiceReplica, { call: [<.reps.get_copy, rkey] }]
+                  - decl: [owned, i32, 0]
+                  - if: { condition: { '||': [{ eq: [rep.state, "running"] }, { eq: [rep.state, "stopping"] }] }, then: [{ set: [owned, 1] }] }
+                  - if:
+                      condition: { '&&': [{ eq: [owned, 1] }, { lt: [rep.lease_until, now_ms] }] }
+                      then:
+                        - call: [log.warn, "[service] ${rkey}: agent ${rep.agent} did not come back - replica taken back"]
+                        - set: [rep.last_reason, "agent ${rep.agent} lost"]
+                        - set: [rep.agent, ""]
+                        - set: [rep.lease_until, 0]
+                        - set: [rep.updated_ms, now_ms]
+                        - if:
+                            condition: { eq: [rep.state, "running"] }
+                            then:
+                              # Der Knoten war schuld, nicht der Befehl: keine Wartefrist.
+                              - set: [rep.state, "pending"]
+                              - set: [rep.not_before, 0]
+                              - set: [rep.restarts, { +: [rep.restarts, 1] }]
+                            else:
+                              - set: [rep.state, "stopped"]
+                        - call: [<.reps.set, rkey, rep]
+                        - call: [touched.push, rep.service]
+                        - set: [freed, { +: [freed, 1] }]
+            - decl: [tix, i32, 0]
+            - while:
+                condition: { lt: [tix, touched.len] }
+                body:
+                  - call: [<.reconcile, { at: [touched, tix] }, now_ms]
+                  - set: [tix, { +: [tix, 1] }]
+            - return: freed
+
+      # ── Lesen ────────────────────────────────────────────────────────────
+      - def:
+          name: replica
+          access: public
+          args: [[key, string]]
+          return: { type: ServiceReplica, lifetime: producer }
+          body:
+            - decl: [none, ServiceReplica]
+            - if: { condition: { eq: [{ call: [<.reps.has, key] }, 0] }, then: [{ return: none }] }
+            - return: { call: [<.reps.get_copy, key] }
+
+      - def:
+          name: has_service
+          access: public
+          args: [[name, string]]
+          return: i32
+          body:
+            - return: { call: [<.defs.has, name] }
+
+      - def:
+          name: listing
+          access: public
+          return: { type: ServiceList, lifetime: producer }
+          body:
+            - decl: [out, ServiceList]
+            - decl: [names, list<string>]
+            - decl: [dit, iterator<string>, { call: [<.defs.iter] }]
+            - while:
+                condition: { gt: [{ call: [dit.has_next] }, 0] }
+                body: [{ call: [names.push, { call: [dit.next] }] }]
+            - call: [names.sort]
+            - decl: [nix, i32, 0]
+            - while:
+                condition: { lt: [nix, names.len] }
+                body:
+                  - call: [out.services.push, { call: [<.defs.get_copy, { at: [names, nix] }] }]
+                  - set: [nix, { +: [nix, 1] }]
+            - decl: [keys, list<string>, { call: [<.keys_of, ""] }]
+            - decl: [kix, i32, 0]
+            - while:
+                condition: { lt: [kix, keys.len] }
+                body:
+                  - call: [out.replicas.push, { call: [<.reps.get_copy, { at: [keys, kix] }] }]
+                  - set: [kix, { +: [kix, 1] }]
+            - return: out
+
+      # F116-19: jeder Dienst als Workload im Cluster-Schnappschuss.
+      - def:
+          name: workloads
+          access: public
+          static_off: ["str_cmp"]
+          return: { type: list<Workload>, lifetime: producer }
+          body:
+            - decl: [out, list<Workload>]
+            - decl: [all, ServiceList, { call: [<.listing] }]
+            - decl: [six, i32, 0]
+            - while:
+                condition: { lt: [six, all.services.len] }
+                body:
+                  - decl: [want, ServiceDef, { at: [all.services, six] }]
+                  - set: [six, { +: [six, 1] }]
+                  - decl: [work, Workload]
+                  - set: [work.workload_id, "service-${want.name}"]
+                  - set: [work.name, want.name]
+                  - set: [work.namespace, "services"]
+                  - set: [work.kind, "service"]
+                  - set: [work.required_label, want.labels]
+                  - set: [work.desired_replicas, want.replicas]
+                  - set: [work.image_ref, want.image]
+                  - decl: [rix, i32, 0]
+                  - while:
+                      condition: { lt: [rix, all.replicas.len] }
+                      body:
+                        - decl: [rep, ServiceReplica, { at: [all.replicas, rix] }]
+                        - set: [rix, { +: [rix, 1] }]
+                        - if:
+                            condition: { '&&': [{ eq: [rep.service, want.name] }, { eq: [rep.state, "running"] }] }
+                            then:
+                              - set: [work.ready_replicas, { +: [work.ready_replicas, 1] }]
+                              - call: [work.assigned_node_ids.push, rep.agent]
+                  - set: [work.status, "pending"]
+                  - if: { condition: { gt: [work.ready_replicas, 0] }, then: [{ set: [work.status, "degraded"] }] }
+                  - if: { condition: { ge: [work.ready_replicas, want.replicas] }, then: [{ set: [work.status, "running"] }] }
+                  - if: { condition: { eq: [want.replicas, 0] }, then: [{ set: [work.status, "stopped"] }] }
+                  - call: [out.push, work]
+            - return: out
