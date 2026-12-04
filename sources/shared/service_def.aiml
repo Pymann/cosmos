@@ -1,0 +1,52 @@
+# Dienste — was dauerhaft laufen soll (doc/spec/116).
+#
+# Zwei Datensaetze in eigenen KVs (`services`, `service_replicas`), nicht als
+# Feld am Lauf: ein Feld mehr an PipelineStage machte jeden gespeicherten Lauf
+# unlesbar (doc/spec/108 F108-2, doc/spec/116 F116-1).
+#
+# Static-Check (aiml spec/49 §14): 2 models.
+
+# Der gewuenschte Zustand (§116.2).
+- model:
+    name: ServiceDef
+    fields:
+      - [name,       string]
+      - [command,    string]
+      - [image,      string]
+      # Und-Liste, kommagetrennt (F116-3).
+      - [labels,     string]
+      - [replicas,   i32]
+      # always | on-failure | never (§116.5)
+      - [restart,    string]
+      # agent | none (F116-5)
+      - [spread,     string]
+      # Steigt, wenn sich aendert, WAS laeuft (F116-4).
+      - [generation, i32]
+      # delete_service: verschwindet, sobald keine Kopie mehr lebt (F116-18).
+      - [deleted,    i32]
+      - [updated_ms, i64]
+
+# Der beobachtete Zustand einer Kopie (§116.7).
+- model:
+    name: ServiceReplica
+    fields:
+      # "<dienst>/<n>"
+      - [key,         string]
+      - [service,     string]
+      - [index,       i32]
+      # pending | running | backoff | stopping | stopped | done | failed
+      - [state,       string]
+      - [agent,       string]
+      # F101-7: jede Zuteilung ein neuer Versuch — fencing fuer spaete Meldungen.
+      - [attempt,     i32]
+      - [lease_until, i64]
+      - [generation,  i32]
+      # Neustarts insgesamt (Anzeige) und Ausfaelle IN FOLGE (Wartefrist, F116-12).
+      - [restarts,    i32]
+      - [failures,    i32]
+      # Frueheste Zuteilung (backoff).
+      - [not_before,  i64]
+      - [started_ms,  i64]
+      - [last_exit,   i32]
+      - [last_reason, string]
+      - [updated_ms,  i64]

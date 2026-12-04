@@ -1,0 +1,38 @@
+# Nachrichten Agent -> Server fuer Dienste (doc/spec/116 §116.3-§116.5).
+#
+# Eigene Modelle, nicht StepClaimReq/StepAssignment erweitert: ein Feld mehr
+# dort, und jeder aeltere Agent koennte seine Zuteilung nicht mehr lesen.
+#
+# Static-Check (aiml spec/49 §14): 3 models.
+
+- model:
+    name: ServiceClaimReq
+    fields:
+      - [agent_id,   string]
+      - [labels,     string]
+      - [image,      string]
+      # F116-7: 0 = nichts geben.
+      - [free_slots, i32]
+
+- model:
+    name: ServiceAssignment
+    fields:
+      - [found,       i32]
+      - [key,         string]
+      - [service,     string]
+      - [command,     string]
+      - [image,       string]
+      - [attempt,     i32]
+      - [generation,  i32]
+      - [lease_until, i64]
+
+# renew_service und report_service teilen sich die Anfrage: wer, welche
+# Kopie, welcher Versuch — beim Bericht dazu, was daraus wurde.
+- model:
+    name: ServiceReportReq
+    fields:
+      - [agent_id,  string]
+      - [key,       string]
+      - [attempt,   i32]
+      - [exit_code, i32]
+      - [output,    string]

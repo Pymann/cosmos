@@ -1,0 +1,237 @@
+# Abnahme doc/spec/116: Dienste — was dauerhaft laufen soll.
+#
+# Geprueft wird, was im Betrieb weh tut und was man sonst nie sieht:
+#   * zwei Kopien verteilen sich auf zwei Agenten, nie beide auf einen (F116-5)
+#   * Etiketten sind eine Und-Liste, die Agent-Kennung zaehlt (F116-3)
+#   * ein abgelaufenes Lehen gibt die Kopie SOFORT einem anderen Agenten (F116-10)
+#     und der alte Agent erfaehrt beim naechsten Lebenszeichen, dass er stoppen soll
+#   * Absturzschleife: wachsende Wartefrist, Ruecksetzen nach langem Lauf (F116-12/13)
+#   * Neustart-Regeln always / on-failure / never (§116.5)
+#   * Verkleinern stoppt die ueberzaehlige Kopie und entfernt sie (F116-16)
+#   * neuer Befehl = neue Generation, alte Kopien werden ersetzt (F116-4)
+#   * Loeschen raeumt alles ab (F116-18)
+#   * kein freier Platz, keine Zuteilung (F116-7); spaete Berichte verworfen (F116-15)
+# Expected exit code: 0
+
+- import: "sources/server/service_control.aiml"
+
+- def:
+    name: expect
+    args: [[what, string], [cond, i32]]
+    return: i32
+    body:
+      - if:
+          condition: { eq: [cond, 1] }
+          then: [{ print: ["  ok   ${what}"] }, { return: 0 }]
+      - print: ["  FAIL ${what}"]
+      - return: 1
+
+- def:
+    name: asks
+    args: [[agent_id, string], [labels, string]]
+    return: { type: ClaimWho, lifetime: producer }
+    body:
+      - decl: [out, ClaimWho]
+      - set: [out.agent_id, agent_id]
+      - set: [out.labels, labels]
+      - set: [out.image, ""]
+      - return: out
+
+- def:
+    name: svc
+    args: [[name, string], [command, string], [replicas, i32], [restart, string]]
+    return: { type: ServiceDef, lifetime: producer }
+    body:
+      - decl: [out, ServiceDef]
+      - set: [out.name, name]
+      - set: [out.command, command]
+      - set: [out.replicas, replicas]
+      - set: [out.restart, restart]
+      - set: [out.labels, "linux"]
+      - return: out
+
+- def:
+    name: says
+    args: [[agent_id, string], [key, string], [attempt, i32], [code, i32]]
+    return: { type: ServiceReportReq, lifetime: producer }
+    body:
+      - decl: [out, ServiceReportReq]
+      - set: [out.agent_id, agent_id]
+      - set: [out.key, key]
+      - set: [out.attempt, attempt]
+      - set: [out.exit_code, code]
+      - return: out
+
+- def:
+    name: state_of
+    static_off: ["same_arg"]
+    args: [[ctl, ref<ServiceControl>], [key, string]]
+    return: { type: string, lifetime: producer }
+    body:
+      - decl: [rep, ServiceReplica, { call: [ctl.replica, key] }]
+      - return: rep.state
+
+# Verteilung, Etiketten, Ausfall eines Knotens.
+- def:
+    name: check_spread
+    static_off: ["str_cmp", "same_arg"]
+    args: [[ctl, ref<ServiceControl>]]
+    return: i32
+    body:
+      - decl: [fails, i32, 0]
+      - decl: [now_ms, i64, 1000000]
+      - decl: [bad, string, { call: [ctl.apply, { call: [svc, "Web!", "x", 1, "always"] }, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "ein falscher Name wird abgewiesen", { gt: [bad.len, 0] }] }] }]
+      - decl: [bad2, string, { call: [ctl.apply, { call: [svc, "web", "x", 1, "sometimes"] }, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "eine unbekannte Neustart-Regel wird abgewiesen", { gt: [bad2.len, 0] }] }] }]
+      - decl: [okay, string, { call: [ctl.apply, { call: [svc, "web", "serve --port 8080", 2, "always"] }, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "ein gueltiger Dienst wird angenommen", { eq: [okay.len, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "zwei Kopien warten", { eq: [{ call: [state_of, ctl, "web/1"] }, "pending"] }] }] }]
+
+      - decl: [wrong, ServiceAssignment, { call: [ctl.claim, { call: [asks, "win-1", "windows"] }, 4, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "ohne Etikett linux gibt es nichts", { eq: [wrong.found, 0] }] }] }]
+      - decl: [full, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-a", "linux"] }, 0, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "ohne freien Platz gibt es nichts (F116-7)", { eq: [full.found, 0] }] }] }]
+
+      - decl: [first, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-a", "x86_64, linux"] }, 4, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "node-a bekommt eine Kopie", { eq: [first.found, 1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "mit dem Befehl des Dienstes", { eq: [first.command, "serve --port 8080"] }] }] }]
+      - decl: [again, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-a", "linux"] }, 4, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "aber keine zweite desselben Dienstes (spread)", { eq: [again.found, 0] }] }] }]
+      - decl: [second, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-b", "linux"] }, 4, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "node-b bekommt die andere Kopie", { '&&': [{ eq: [second.found, 1] }, { neq: [second.key, first.key] }] }] }] }]
+
+      # Schnappschuss: beide laufen, auf zwei Knoten.
+      - decl: [wlist, list<Workload>, { call: [ctl.workloads] }]
+      - decl: [work, Workload, { at: [wlist, 0] }]
+      - set: [fails, { +: [fails, { call: [expect, "Workload: 2 von 2 bereit, running", { '&&': [{ eq: [work.ready_replicas, 2] }, { eq: [work.status, "running"] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "Workload nennt zwei Knoten", { eq: [work.assigned_node_ids.len, 2] }] }] }]
+
+      # node-a erneuert, node-b schweigt.
+      - decl: [later, i64, { +: [now_ms, 20000] }]
+      - decl: [ren_a, ServiceAck, { call: [ctl.renew, { call: [says, "node-a", first.key, first.attempt, 0] }, later] }]
+      - set: [fails, { +: [fails, { call: [expect, "node-a darf weiterlaufen", { eq: [ren_a.keep, 1] }] }] }]
+      - decl: [past, i64, { +: [now_ms, 31000] }]
+      - decl: [freed, i32, { call: [ctl.expire, past] }]
+      - set: [fails, { +: [fails, { call: [expect, "genau eine Kopie verloren (node-b)", { eq: [freed, 1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "sie wartet sofort wieder, ohne Frist (F116-10)", { eq: [{ call: [state_of, ctl, second.key] }, "pending"] }] }] }]
+      - decl: [blocked, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-a", "linux"] }, 4, past] }]
+      - set: [fails, { +: [fails, { call: [expect, "node-a bekommt sie nicht (haelt schon eine)", { eq: [blocked.found, 0] }] }] }]
+      - decl: [moved, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-c", "linux"] }, 4, past] }]
+      - set: [fails, { +: [fails, { call: [expect, "node-c uebernimmt sie", { '&&': [{ eq: [moved.found, 1] }, { eq: [moved.key, second.key] }] }] }] }]
+      - decl: [ghost, ServiceAck, { call: [ctl.renew, { call: [says, "node-b", second.key, second.attempt, 0] }, past] }]
+      - set: [fails, { +: [fails, { call: [expect, "node-b kommt zurueck und soll stoppen (F116-8)", { eq: [ghost.keep, 0] }] }] }]
+      - decl: [late, ServiceAck, { call: [ctl.report, { call: [says, "node-b", second.key, second.attempt, 0] }, past] }]
+      - set: [fails, { +: [fails, { call: [expect, "sein spaeter Bericht wird verworfen (F116-15)", { eq: [late.accepted, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "und die Kopie laeuft weiter auf node-c", { eq: [{ call: [state_of, ctl, second.key] }, "running"] }] }] }]
+      - return: fails
+
+# Absturzschleife und Neustart-Regeln.
+- def:
+    name: check_restart
+    static_off: ["str_cmp", "same_arg"]
+    args: [[ctl, ref<ServiceControl>]]
+    return: i32
+    body:
+      - decl: [fails, i32, 0]
+      - decl: [now_ms, i64, 5000000]
+      - call: [ctl.apply, { call: [svc, "crash", "false", 1, "always"] }, now_ms]
+      - decl: [run1, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-x", "linux"] }, 4, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "crash/0 laeuft", { eq: [run1.key, "crash/0"] }] }] }]
+      - decl: [ack1, ServiceAck, { call: [ctl.report, { call: [says, "node-x", "crash/0", run1.attempt, 1] }, { +: [now_ms, 100] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "Absturz wird angenommen", { eq: [ack1.accepted, 1] }] }] }]
+      - decl: [rep1, ServiceReplica, { call: [ctl.replica, "crash/0"] }]
+      - set: [fails, { +: [fails, { call: [expect, "backoff mit 1 s Frist", { '&&': [{ eq: [rep1.state, "backoff"] }, { eq: [rep1.not_before, { +: [now_ms, 1100] }] }] }] }] }]
+      - decl: [early, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-x", "linux"] }, 4, { +: [now_ms, 500] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "vor Ablauf der Frist kein Neustart", { eq: [early.found, 0] }] }] }]
+      - decl: [tm2, i64, { +: [now_ms, 2000] }]
+      - decl: [run2, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-x", "linux"] }, 4, tm2] }]
+      - set: [fails, { +: [fails, { call: [expect, "danach Neustart, neuer Versuch", { '&&': [{ eq: [run2.found, 1] }, { gt: [run2.attempt, run1.attempt] }] }] }] }]
+      - call: [ctl.report, { call: [says, "node-x", "crash/0", run2.attempt, 1] }, tm2]
+      - decl: [rep2, ServiceReplica, { call: [ctl.replica, "crash/0"] }]
+      - set: [fails, { +: [fails, { call: [expect, "zweiter Absturz in Folge: 2 s", { eq: [rep2.not_before, { +: [tm2, 2000] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "Frist waechst bis hoechstens 5 min", { '&&': [{ eq: [{ call: [ctl.backoff_ms, 3] }, 4000] }, { eq: [{ call: [ctl.backoff_ms, 40] }, 300000] }] }] }] }]
+      # Lange gelaufen: die Folge beginnt neu (F116-13).
+      - decl: [tm3, i64, { +: [tm2, 5000] }]
+      - decl: [run3, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-x", "linux"] }, 4, tm3] }]
+      - decl: [tm4, i64, { +: [tm3, 700000] }]
+      - call: [ctl.report, { call: [says, "node-x", "crash/0", run3.attempt, 137] }, tm4]
+      - decl: [rep3, ServiceReplica, { call: [ctl.replica, "crash/0"] }]
+      - set: [fails, { +: [fails, { call: [expect, "nach 11 min Laufzeit wieder 1 s (F116-13)", { eq: [rep3.not_before, { +: [tm4, 1000] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "Neustarts werden gezaehlt", { eq: [rep3.restarts, 3] }] }] }]
+
+      # on-failure: 0 heisst aus, sonst neu.
+      - call: [ctl.apply, { call: [svc, "once", "true", 1, "on-failure"] }, now_ms]
+      - decl: [ok1, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-y", "linux"] }, 4, now_ms] }]
+      - call: [ctl.report, { call: [says, "node-y", ok1.key, ok1.attempt, 0] }, now_ms]
+      - set: [fails, { +: [fails, { call: [expect, "on-failure + 0: done", { eq: [{ call: [state_of, ctl, ok1.key] }, "done"] }] }] }]
+      # never: ungleich 0 heisst failed.
+      - call: [ctl.apply, { call: [svc, "never", "exit 3", 1, "never"] }, now_ms]
+      - decl: [nv1, ServiceAssignment, { call: [ctl.claim, { call: [asks, "node-z", "linux"] }, 4, now_ms] }]
+      - call: [ctl.report, { call: [says, "node-z", nv1.key, nv1.attempt, 3] }, now_ms]
+      - set: [fails, { +: [fails, { call: [expect, "never + 3: failed", { eq: [{ call: [state_of, ctl, nv1.key] }, "failed"] }] }] }]
+      - return: fails
+
+# Skalieren, neue Generation, Loeschen.
+- def:
+    name: check_scale
+    static_off: ["str_cmp", "same_arg"]
+    args: [[ctl, ref<ServiceControl>]]
+    return: i32
+    body:
+      - decl: [fails, i32, 0]
+      - decl: [now_ms, i64, 9000000]
+      - call: [ctl.apply, { call: [svc, "api", "serve v1", 2, "always"] }, now_ms]
+      - decl: [cla, ServiceAssignment, { call: [ctl.claim, { call: [asks, "api-a", "linux"] }, 4, now_ms] }]
+      - decl: [clb, ServiceAssignment, { call: [ctl.claim, { call: [asks, "api-b", "linux"] }, 4, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "api laeuft zweimal", { '&&': [{ eq: [cla.found, 1] }, { eq: [clb.found, 1] }] }] }] }]
+      # Verkleinern auf 1: api/1 soll stoppen, api/0 bleibt.
+      - call: [ctl.apply, { call: [svc, "api", "serve v1", 1, "always"] }, now_ms]
+      - set: [fails, { +: [fails, { call: [expect, "api/1 stopping", { eq: [{ call: [state_of, ctl, "api/1"] }, "stopping"] }] }] }]
+      - decl: [keep0, ServiceAck, { call: [ctl.renew, { call: [says, "api-a", "api/0", cla.attempt, 0] }, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "api/0 laeuft weiter (gleiche Generation)", { eq: [keep0.keep, 1] }] }] }]
+      - decl: [keep1, ServiceAck, { call: [ctl.renew, { call: [says, "api-b", "api/1", clb.attempt, 0] }, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "api/1 bekommt den Stopp", { '&&': [{ eq: [keep1.keep, 0] }, { eq: [keep1.accepted, 1] }] }] }] }]
+      - call: [ctl.report, { call: [says, "api-b", "api/1", clb.attempt, 143] }, now_ms]
+      - decl: [gone1, ServiceReplica, { call: [ctl.replica, "api/1"] }]
+      - set: [fails, { +: [fails, { call: [expect, "api/1 ist nach dem Ende entfernt", { eq: [gone1.key.len, 0] }] }] }]
+      # Neuer Befehl: neue Generation, api/0 wird ersetzt — ohne Wartefrist.
+      - call: [ctl.apply, { call: [svc, "api", "serve v2", 1, "always"] }, now_ms]
+      - decl: [old0, ServiceAck, { call: [ctl.renew, { call: [says, "api-a", "api/0", cla.attempt, 0] }, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "neue Generation: api/0 soll stoppen", { eq: [old0.keep, 0] }] }] }]
+      - call: [ctl.report, { call: [says, "api-a", "api/0", cla.attempt, 143] }, now_ms]
+      - decl: [rep0, ServiceReplica, { call: [ctl.replica, "api/0"] }]
+      - set: [fails, { +: [fails, { call: [expect, "api/0 wartet in Generation 2, ohne Frist", { '&&': [{ eq: [rep0.state, "pending"] }, { '&&': [{ eq: [rep0.generation, 2] }, { eq: [rep0.restarts, 0] }] }] }] }] }]
+      - decl: [cv2, ServiceAssignment, { call: [ctl.claim, { call: [asks, "api-a", "linux"] }, 4, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "und startet mit dem neuen Befehl", { eq: [cv2.command, "serve v2"] }] }] }]
+      # Nur replicas geaendert: keine neue Generation.
+      - call: [ctl.apply, { call: [svc, "api", "serve v2", 3, "always"] }, now_ms]
+      - decl: [still, ServiceAck, { call: [ctl.renew, { call: [says, "api-a", "api/0", cv2.attempt, 0] }, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "vergroessern laesst laufende in Ruhe", { eq: [still.keep, 1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "und legt api/2 an", { eq: [{ call: [state_of, ctl, "api/2"] }, "pending"] }] }] }]
+      # Loeschen.
+      - call: [ctl.remove, "api", now_ms]
+      - set: [fails, { +: [fails, { call: [expect, "wartende Kopien sind sofort weg", { eq: [{ call: [state_of, ctl, "api/2"] }, ""] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "der Dienst bleibt, solange api/0 lebt", { eq: [{ call: [ctl.has_service, "api"] }, 1] }] }] }]
+      - decl: [lst, ServiceAssignment, { call: [ctl.claim, { call: [asks, "api-c", "linux"] }, 4, now_ms] }]
+      - set: [fails, { +: [fails, { call: [expect, "ein geloeschter Dienst wird nicht mehr vergeben", { '||': [{ eq: [lst.found, 0] }, { neq: [lst.service, "api"] }] }] }] }]
+      # api/0 meldet sich nicht mehr: das Lehen laeuft ab.
+      - call: [ctl.expire, { +: [now_ms, 60000] }]
+      - set: [fails, { +: [fails, { call: [expect, "nach Ablauf ist der Dienst ganz weg", { eq: [{ call: [ctl.has_service, "api"] }, 0] }] }] }]
+      - return: fails
+
+- def:
+    name: main
+    return: i32
+    body:
+      - decl: [ctl, ptr<ServiceControl>, { new: ServiceControl }]
+      - call: [ctl.init]
+      - decl: [fails, i32, 0]
+      - set: [fails, { +: [fails, { call: [check_spread, ctl] }] }]
+      - set: [fails, { +: [fails, { call: [check_restart, ctl] }] }]
+      - set: [fails, { +: [fails, { call: [check_scale, ctl] }] }]
+      - if:
+          condition: { eq: [fails, 0] }
+          then: [{ print: ["test_service_control PASS"] }, { return: 0 }]
+      - print: ["test_service_control FAIL (${fails})"]
+      - return: 1
