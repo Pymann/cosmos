@@ -12,6 +12,7 @@
 - import: "sources/shared/claim_who.aiml"
 - import: "sources/models/service_dispatch.aiml"
 - import: "sources/models/service_reqs.aiml"
+- import: "sources/models/service_net.aiml"
 
 - groupmethods:
     group: CosmosRuntime
@@ -43,7 +44,7 @@
                 - set: [who.agent_id, req.agent_id]
                 - set: [who.labels, req.labels]
                 - set: [who.image, req.image]
-                - set: [out, { call: [<.cluster.svc.claim, who, req.free_slots, { call: [time.now] }] }]
+                - set: [out, { call: [<.cluster.svc.claim, who, req.free_slots, req.host, { call: [time.now] }] }]
                 - call: [session.reply_rpc, rpc, "set_result", 0, out]
 
       # ── renew_service: ich lebe, die Antwort sagt, ob ich soll (F116-8) ──
@@ -101,6 +102,26 @@
                       - return: []
                 - set: [ack, { call: [<.cluster.svc.report, req, { call: [time.now] }] }]
                 - call: [session.reply_rpc, rpc, "set_result", 0, ack]
+
+      # ── service_endpoints: wohin der Weiterleiter reicht (F116-29) ──────
+      - instance: service_endpoints
+        methods:
+          - def:
+              name: run
+              static_off: ["str_cmp"]
+              args: [[rpc, rpc_event], [session, mirror_session]]
+              body:
+                - decl: [req, ServiceClaimReq]
+                - decl: [out, ServiceEndpoints]
+                - if:
+                    condition: { neq: [{ call: [session.decode_rpc, rpc, req] }, 0] }
+                    then:
+                      - call: [session.reply_rpc, rpc, "set_result", 0, out]
+                      - return: []
+                - decl: [bound, string, { call: [<.agents.agent_of_peer, rpc.peer_id] }]
+                - if: { condition: { eq: [bound, req.agent_id] }, then: [{ set: [out, { call: [<.cluster.svc.endpoints] }] }] }
+                - set: [out.agent_id, req.agent_id]
+                - call: [session.reply_rpc, rpc, "set_result", 0, out]
 
       # ── apply_service: den Dienst als Ganzes setzen (F116-4) ─────────────
       - instance: apply_service

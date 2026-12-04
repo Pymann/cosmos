@@ -1,0 +1,20 @@
+# Die Endpunkt-Tabelle der Dienste (doc/spec/116 §116.12).
+#
+# Static-Check (aiml spec/49 §14): 2 models.
+
+# Ein Dienst mit festem Port und seine bereiten Kopien.
+#   targets  "agent|host:port,agent|host:port" — die Kennung des Agenten
+#            davor, damit ein Agent seine EIGENEN Kopien ueber 127.0.0.1
+#            erreicht (F116-30).
+- model:
+    name: ServiceEndpoint
+    fields:
+      - [service, string]
+      - [port,    i32]
+      - [targets, string]
+
+- model:
+    name: ServiceEndpoints
+    fields:
+      - [agent_id, string]
+      - [items,    list<ServiceEndpoint>]

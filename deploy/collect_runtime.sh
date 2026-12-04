@@ -38,6 +38,13 @@ BWRAP="$(command -v bwrap || true)"
 cp -L "$BWRAP" "$OUT/bwrap"
 chmod 0755 "$OUT/bwrap"
 
+# Der Weiterleiter fester Dienst-Ports (doc/spec/116 F116-30) — der Agent
+# sucht ihn unter <install_dir>/cosmos-svcproxy (--svc-proxy).  Fehlt er,
+# fahren Dienste trotzdem, nur ohne feste Adresse.
+PROXY="$HERE/cosmos-svcproxy"
+if [ -f "$PROXY" ]; then cp -L "$PROXY" "$OUT/cosmos-svcproxy"; chmod 0755 "$OUT/cosmos-svcproxy"
+else echo "Hinweis: $PROXY fehlt ('aiml build -c exodus-svcproxy.json') - Knoten ohne feste Dienst-Ports"; fi
+
 # Zum Betriebssystem gehoerig — niemals mitliefern.
 base_re='^(libc|libm|libdl|librt|libpthread|libstdc\+\+|libgcc_s|ld-linux.*|libresolv|libnss_.*)\.so'
 

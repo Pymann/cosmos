@@ -25,6 +25,16 @@
       # delete_service: verschwindet, sobald keine Kopie mehr lebt (F116-18).
       - [deleted,    i32]
       - [updated_ms, i64]
+      # §116.10: Pruefbefehl ("" = keiner), Takt, Fehlschlaege in Folge, Schonfrist.
+      # 0 = Vorgabe (10 s, 3, 10 s).
+      - [health,          string]
+      - [health_every_s,  i32]
+      - [health_fails,    i32]
+      - [health_grace_s,  i32]
+      # §116.11: hoechstens so viele zugleich nicht verfuegbar (0 = 1).
+      - [max_unavailable, i32]
+      # §116.12: der feste Port (0 = keine Adresse).
+      - [port,            i32]
 
 # Der beobachtete Zustand einer Kopie (§116.7).
 - model:
@@ -50,3 +60,8 @@
       - [last_exit,   i32]
       - [last_reason, string]
       - [updated_ms,  i64]
+      # F116-22: letzte Pruefung gelungen (ohne Pruefung: sobald sie laeuft).
+      - [ready,       i32]
+      # F116-28/29: wo sie erreichbar ist.
+      - [host,        string]
+      - [port,        i32]

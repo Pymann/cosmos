@@ -13,6 +13,8 @@
       - [image,      string]
       # F116-7: 0 = nichts geben.
       - [free_slots, i32]
+      # F116-29: wie andere Agenten diesen erreichen.
+      - [host,       string]
 
 - model:
     name: ServiceAssignment
@@ -25,6 +27,13 @@
       - [attempt,     i32]
       - [generation,  i32]
       - [lease_until, i64]
+      # §116.10: die Pruefung, mit den Vorgaben schon eingesetzt.
+      - [health,         string]
+      - [health_every_s, i32]
+      - [health_fails,   i32]
+      - [health_grace_s, i32]
+      # F116-28: der feste Port des Dienstes (0 = keiner, dann kein COSMOS_PORT).
+      - [port,           i32]
 
 # renew_service und report_service teilen sich die Anfrage: wer, welche
 # Kopie, welcher Versuch — beim Bericht dazu, was daraus wurde.
@@ -36,3 +45,6 @@
       - [attempt,   i32]
       - [exit_code, i32]
       - [output,    string]
+      # renew: bereit (F116-22) und eigener Port der Kopie (F116-28).
+      - [ready,     i32]
+      - [port,      i32]

@@ -1,0 +1,216 @@
+# cosmos-svcproxy — der Weiterleiter eines festen Dienst-Ports (doc/spec/116 §116.12).
+#
+#   cosmos-svcproxy --listen 8080 --targets /pfad/8080.targets
+#
+# Nimmt auf `listen` Verbindungen an und reicht jede an EINE bereite Kopie
+# weiter.  Die Zieldatei schreibt der Agent (eine Zeile je Kopie, host:port);
+# sie wird bei JEDER neuen Verbindung gelesen (F116-30) — so braucht es keinen
+# Kanal zwischen Agent und Weiterleiter ausser der Datei.  Rundlauf; scheitert
+# die Verbindung zu einer Kopie, kommt die naechste dran.
+#
+# Je Verbindung ein Faden, der die Richtung Kunde→Kopie pumpt, und einer fuer
+# die Rueckrichtung.  Die Sockets haben eine Zeitgrenze (2 s), damit ein Faden
+# merkt, dass der andere fertig ist — einen Socket zu schliessen, an dem ein
+# anderer Faden noch liest, hiesse ihm den Boden wegziehen.
+#
+# Rueckgabe 98: der Port ist belegt (F116-31).  Der Agent versucht es spaeter.
+#
+# Static-Check (aiml spec/49 §14): 1 model, 2 classes.
+
+- model:
+    name: ProxyCfg
+    fields:
+      - [listen,  i32,    0]
+      - [targets, string, ""]
+
+# Eine weitergereichte Verbindung: Kunde (a) und Kopie (b).
+- class:
+    name: ProxyConn
+    members:
+      - [side_a, socket_handle]
+      - [side_b, socket_handle]
+      - [done,   i32]
+      - [guard,  lock]
+    methods:
+      - def:
+          name: arm
+          access: public
+          body:
+            - call: [<.guard.init]
+            - set: [<.done, 0]
+
+      - def:
+          name: finish
+          access: public
+          body:
+            - call: [<.guard.acquire]
+            - set: [<.done, 1]
+            - call: [<.guard.release]
+
+      - def:
+          name: is_done
+          access: public
+          return: i32
+          body:
+            - call: [<.guard.acquire]
+            - decl: [fin, i32, <.done]
+            - call: [<.guard.release]
+            - return: fin
+
+      # Eine Richtung: 0 = a→b, 1 = b→a.  Endet, wenn eine Seite schliesst,
+      # ein Fehler kommt oder die andere Richtung fertig ist.
+      - def:
+          name: pump
+          access: public
+          args: [[direction, i32]]
+          body:
+            - decl: [chunk, buffer]
+            - call: [chunk.alloc, 65536]
+            - decl: [spin, i32, 1]
+            - while:
+                condition: { eq: [spin, 1] }
+                body:
+                  - decl: [began, i64, { call: [time.now] }]
+                  - decl: [got, i32, -1]
+                  - if:
+                      condition: { eq: [direction, 0] }
+                      then: [{ set: [got, { call: [net.recv, <.side_a, chunk] }] }]
+                      else: [{ set: [got, { call: [net.recv, <.side_b, chunk] }] }]
+                  - if:
+                      condition: { gt: [got, 0] }
+                      then:
+                        - decl: [sent, i32, -1]
+                        - if:
+                            condition: { eq: [direction, 0] }
+                            then: [{ set: [sent, { call: [net.send, <.side_b, chunk] }] }]
+                            else: [{ set: [sent, { call: [net.send, <.side_a, chunk] }] }]
+                        - if: { condition: { le: [sent, 0] }, then: [{ set: [spin, 0] }] }
+                  - if: { condition: { eq: [got, 0] }, then: [{ set: [spin, 0] }] }
+                  # -1 nach voller Wartezeit = Zeitgrenze, sonst ein echter Fehler.
+                  - if:
+                      condition: { lt: [got, 0] }
+                      then:
+                        - if: { condition: { lt: [{ -: [{ call: [time.now] }, began] }, 1500] }, then: [{ set: [spin, 0] }] }
+                  - if: { condition: { '&&': [{ eq: [spin, 1] }, { eq: [{ call: [<.is_done] }, 1] }] }, then: [{ set: [spin, 0] }] }
+            - call: [<.finish]
+
+- def:
+    name: pump_back
+    args: [[conn, ref<ProxyConn>]]
+    return: i32
+    body:
+      - call: [conn.pump, 1]
+      - return: 0
+
+# Ein Faden je Verbindung: er besitzt sie (ptr), pumpt hin und raeumt ab.
+- def:
+    name: serve_conn
+    args: [[conn, ptr<ProxyConn>]]
+    return: i32
+    body:
+      - decl: [back, thread_handle, { spawn: [pump_back, conn] }]
+      - call: [conn.pump, 0]
+      - call: [back.join]
+      - call: [net.close, conn.side_a]
+      - call: [net.close, conn.side_b]
+      - return: 0
+
+- class:
+    name: SvcProxy
+    members:
+      - [cfg,   ProxyCfg]
+      - [turn,  i32]
+    methods:
+      - def:
+          name: targets
+          access: public
+          return: { type: list<string>, lifetime: producer }
+          body:
+            - decl: [out, list<string>]
+            - decl: [raw, string, { call: [io.read_file, <.cfg.targets] }]
+            - decl: [lines, list<string>, { call: [raw.split, "\n"] }]
+            - decl: [lix, i32, 0]
+            - while:
+                condition: { lt: [lix, lines.len] }
+                body:
+                  - decl: [line, string, { at: [lines, lix] }]
+                  - decl: [one, string, { call: [line.trim] }]
+                  - if: { condition: { gt: [{ call: [one.index_of, ":"] }, 0] }, then: [{ call: [out.push, one] }] }
+                  - set: [lix, { +: [lix, 1] }]
+            - return: out
+
+      # Eine Verbindung zur naechsten erreichbaren Kopie, oder null.
+      - def:
+          name: dial
+          access: public
+          return: socket_handle
+          body:
+            - decl: [goals, list<string>, { call: [<.targets] }]
+            - decl: [tries, i32, 0]
+            - while:
+                condition: { lt: [tries, goals.len] }
+                body:
+                  - set: [tries, { +: [tries, 1] }]
+                  - set: [<.turn, { +: [<.turn, 1] }]
+                  - decl: [pick, string, { at: [goals, { '%': [<.turn, goals.len] }] }]
+                  - decl: [cut, i32, { call: [pick.index_of, ":"] }]
+                  - decl: [host, string, { call: [pick.substr, 0, cut] }]
+                  - decl: [port_txt, string, { call: [pick.substr, { +: [cut, 1] }, { -: [pick.len, { +: [cut, 1] }] }] }]
+                  - decl: [sock, socket_handle, { call: [net.socket, "tcp"] }]
+                  - call: [net.set_timeout, sock, 2000]
+                  - if:
+                      condition: { eq: [{ call: [net.connect, sock, host, { call: [port_txt.parse_i32] }] }, 0] }
+                      then: [{ return: sock }]
+                  - call: [net.close, sock]
+                  - call: [log.warn, "[svcproxy] ${pick} not reachable - next"]
+            - return: null
+
+      - def:
+          name: run
+          access: public
+          return: i32
+          body:
+            - if:
+                condition: { '||': [{ le: [<.cfg.listen, 0] }, { eq: [<.cfg.targets.len, 0] }] }
+                then:
+                  - call: [log.error, "[svcproxy] usage: cosmos-svcproxy --listen <port> --targets <file>"]
+                  - return: 2
+            - decl: [server, socket_handle, { call: [net.socket, "tcp"] }]
+            - if:
+                condition: { neq: [{ call: [net.bind, server, "0.0.0.0", <.cfg.listen] }, 0] }
+                then:
+                  - call: [log.error, "[svcproxy] port ${<.cfg.listen} is taken (doc/spec/116 F116-31)"]
+                  - return: 98
+            - call: [net.listen, server, 0]
+            - call: [log.info, "[svcproxy] listening on ${<.cfg.listen}, targets from ${<.cfg.targets}"]
+            - while:
+                condition: { eq: [1, 1] }
+                body:
+                  - decl: [client, socket_handle, { call: [net.accept, server] }]
+                  - if:
+                      condition: { neq: [client, null] }
+                      then:
+                        - decl: [peer, socket_handle, { call: [<.dial] }]
+                        - if:
+                            condition: { eq: [peer, null] }
+                            then:
+                              - call: [net.close, client]
+                            else:
+                              - call: [net.set_timeout, client, 2000]
+                              - decl: [conn, ptr<ProxyConn>, { new: ProxyConn }]
+                              - call: [conn.arm]
+                              - set: [conn.side_a, client]
+                              - set: [conn.side_b, peer]
+                              - decl: [worker, thread_handle, { spawn: [serve_conn, conn] }]
+                              - call: [worker.detach]
+            - return: 0
+
+- def:
+    name: main
+    return: i32
+    body:
+      - decl: [cfg, ProxyCfg]
+      - call: [sys.arg_dump, cfg]
+      - decl: [proxy, ptr<SvcProxy>, { new: SvcProxy }]
+      - set: [proxy.cfg, cfg]
+      - return: { call: [proxy.run] }

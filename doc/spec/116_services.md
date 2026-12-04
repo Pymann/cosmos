@@ -119,9 +119,8 @@ report_service: { agent_id, key, attempt, exit_code, output }  ->  { accepted, r
   markiert Kopien mit Nummer `≥ replicas` als `stopping`.  Eine `stopping`-Kopie ohne Agent
   (`pending`, `backoff`) wird sofort entfernt; eine laufende bekommt `keep = 0` und wird
   entfernt, sobald ihr Ende gemeldet ist oder ihr Lehen abläuft.
-- **F116-17** Eine neue Generation (F116-4) stoppt laufende Kopien **eine nach der anderen**
-  nicht — in dieser Stufe alle zugleich.  Ein rollendes Update (höchstens eine Kopie zugleich
-  außer Dienst) ist §116.10.
+- **F116-17** Eine neue Generation (F116-4) stoppt laufende Kopien nicht alle zugleich, sondern
+  rollend (§116.11).
 - **F116-18** `delete_service` setzt `replicas = 0` und `deleted = 1`.  Der Dienst-Datensatz
   verschwindet, sobald keine Kopie mehr lebt.
 
@@ -143,7 +142,8 @@ stopping: bestellt beendet (F116-14) — wird entfernt oder (neue Generation) wi
 - **F116-19** Jeder Dienst erscheint im Cluster-Schnappschuss als `Workload` (das Modell gab es
   schon, `shared/workload.aiml`): `kind = service`, `desired_replicas`, `ready_replicas` (= Kopien
   in `running`), `assigned_node_ids` (= Agenten der laufenden Kopien), `status` (`running`,
-  `degraded`, `pending`, `stopped`).  Die Cluster-Seite zeigt Workloads bereits.  Die erfundenen
+  `degraded`, `pending`, `stopped`).  Seit §116.10 zählt als bereit nur, wer läuft **und** bereit
+  gemeldet ist.  Die Cluster-Seite zeigt Workloads bereits.  Die erfundenen
   Demo-Workloads verschwinden damit nicht — sie entstehen nur mit `COSMOS_SEED_DEMO=1`.
 - **F116-20** REST (`111` §111.8): `GET /services`, `PUT /services/:name` (Körper wie
   `ServiceApplyReq`), `DELETE /services/:name`; `cosmosctl services`.
@@ -151,38 +151,110 @@ stopping: bestellt beendet (F116-14) — wird entfernt oder (neue Generation) wi
 ## 116.9 Erste Ausbaustufe — Stand
 
 Umgesetzt (`sources/server/service_control.aiml`, `service_handlers.aiml`,
-`sources/agent/agent_service.aiml`) und geprüft:
+`sources/agent/agent_service.aiml`, `agent_svc_proxies.aiml`, `sources/proxy/svc_proxy.aiml`)
+und geprüft:
 
-- `test/test_service_control.aiml` (Logik, 45 Prüfungen, in `run_tests.sh`): Verteilung,
+- `test/test_service_control.aiml` (Logik, 58 Prüfungen, in `run_tests.sh`): Verteilung,
   Etiketten, Ablauf des Lehens mit Neuvergabe, Stopp für den zurückkehrenden Agenten, späte
   Berichte, Absturzschleife mit Wartefrist und Rücksetzen, `always`/`on-failure`/`never`,
-  Verkleinern, Vergrößern, neue Generation, Löschen.
-- `run_e2e_services.sh` (echte Prozesse: ein Server, drei Agenten): zwei Kopien auf zwei
-  Agenten, Absturzschleife, `kill -9` eines Agenten → Kopie läuft auf dem dritten weiter, der
-  Agent kommt zurück und stoppt seine verwaiste Kopie, Verkleinern, Löschen.
+  Verkleinern, Vergrößern, neue Generation, Löschen; Bereitschaft, Endpunkt-Tabelle, rollendes
+  Update Schritt für Schritt (§116.10–§116.12).
+- `run_e2e_services.sh` (echte Prozesse: ein Server, drei Agenten, im Sandkasten und direkt):
+  zwei Kopien auf zwei Agenten, Absturzschleife, `kill -9` eines Agenten → Kopie läuft auf dem
+  dritten weiter, der Agent kommt zurück und stoppt seine verwaiste Kopie, Verkleinern, Löschen;
+  ein HTTP-Dienst hinter festem Port, Verteilung auf beide Kopien, eine kranke Kopie fällt aus
+  dem Verkehr und wird nach drei Fehlschlägen neu gestartet, rollendes Update ohne eine einzige
+  gescheiterte Anfrage.
 - `run_e2e_api.sh`: `GET/PUT/DELETE /services`, Rollen-Tor (403), Namensprüfung (400).
 
 Bedienung:
 
 ```
-cosmosctl service-set web 2 python3 -m http.server 8080
+cosmosctl service-set web 2 python3 -m http.server '$COSMOS_PORT'
 cosmosctl services
 cosmosctl service-rm web
+cosmosctl api PUT /services/web '{"command":"…","replicas":2,"port":8080,"health":"curl -fsS http://127.0.0.1:$COSMOS_PORT/"}'
 ```
 
 Ein Agent fährt Dienste ab diesem Stand von selbst (`--service-slots 4`); `--service-slots 0`
 schaltet sie für einen Agenten ab.  Ein älterer Server kennt `claim_service` nicht — der Agent
 merkt das nach drei Fragen ohne Antwort und fragt dann nur noch einmal je Minute.
 
-## 116.10 Offen
+## 116.10 Gesundheit — lebt er, und ist er bereit?
 
-- **Gesundheitsprüfung** (liveness/readiness): heute ist „lebt" = „Prozess läuft".  Ein Befehl,
-  der hängt, bleibt `running`.
-- **Rollendes Update** mit `max_unavailable` (F116-17).
-- **Netz**: feste Adresse je Dienst, Portvergabe, Lastverteilung.  Heute erreicht man eine Kopie
-  über den Rechner, auf dem sie läuft (`assigned_node_ids`).
+```yaml
+service:
+  health:         "curl -fsS http://127.0.0.1:$COSMOS_PORT/health"   # "" = keine Prüfung
+  health_every_s: 10        # Takt der Prüfung (Vorgabe 10)
+  health_fails:   3         # so viele Fehlschläge in Folge = krank (Vorgabe 3)
+  health_grace_s: 10        # erst nach dieser Zeit ab Start prüfen (Vorgabe 10)
+```
+
+- **F116-21** Die Prüfung ist ein **Befehl**, kein Protokoll: Rückgabewert 0 = gesund.  Er läuft
+  auf dem Agenten der Kopie, in derselben Umgebung wie sie (Sandkasten, Umgebung, `COSMOS_PORT`),
+  mit dem Takt als Zeitgrenze.  Ein HTTP-Prober wäre eine zweite Sprache neben `curl`.
+- **F116-22** Eine Kopie ist **bereit** (`ready`), wenn ihre letzte Prüfung gelang — ohne
+  Prüfung, sobald sie läuft.  Nur bereite Kopien zählen als verfügbar (`ready_replicas`,
+  §116.12) und bekommen Verkehr (§116.13).  Das meldet der Agent mit jedem Lebenszeichen.
+- **F116-23** `health_fails` Fehlschläge **in Folge** heißen krank: der Agent beendet die Kopie
+  (SIGTERM, dann SIGKILL, F116-9) und meldet das Ende mit dem Grund `health check failed`.  Der
+  Server behandelt es wie einen Absturz: Neustart-Regel und Wartefrist (§116.5).  Damit endet
+  der Fall „hängt, bleibt aber `running`".
+- **F116-24** Vor `health_grace_s` wird nicht geprüft: ein Dienst, der eine halbe Minute zum
+  Hochfahren braucht, soll nicht in eine Neustartschleife fallen, bevor er je antworten konnte.
+
+## 116.11 Rollendes Update
+
+```yaml
+service:
+  max_unavailable: 1        # höchstens so viele Kopien zugleich nicht verfügbar (Vorgabe 1)
+```
+
+- **F116-25** Eine neue Generation (F116-4) ersetzt laufende Kopien **nach und nach**: eine alte,
+  bereite Kopie wird nur gestoppt, solange `replicas − verfügbare < max_unavailable` gilt.
+  Verfügbar ist, wer läuft und bereit ist (F116-22), gleich welcher Generation.  Eine alte Kopie,
+  die ohnehin nicht bereit ist, wird sofort ersetzt — sie trägt nichts.  Das ersetzt F116-17.
+- **F116-26** Der Server führt **im Takt** nach (alle 5 s, mit dem Ablauf der Lehen), nicht nur
+  bei `apply`: die nächste alte Kopie geht erst, wenn die neue bereit gemeldet ist, und das
+  erfährt er aus einem Lebenszeichen.
+- **F116-27** Verkleinern und Löschen sind **kein** rollendes Update: überzählige Kopien gehen
+  sofort (F116-16).
+
+## 116.12 Feste Adresse
+
+```yaml
+service:
+  port: 8080                # die feste Adresse: <jeder Agent>:8080   (0 = keine)
+```
+
+Wie ein Kubernetes-`Service` mit `kube-proxy`: der Dienst hat **einen** Port, und auf jedem
+Agenten, der Dienste fährt, nimmt ein Weiterleiter dort Verbindungen an und reicht sie an eine
+bereite Kopie weiter — gleich, auf welchem Rechner sie läuft.
+
+- **F116-28** Jede Kopie bekommt vom Agenten einen **eigenen Port** (`COSMOS_PORT`, frei gewählt
+  ab 20000) und lauscht dort.  Den festen Port belegt nie eine Kopie, sondern nur der
+  Weiterleiter — sonst könnten zwei Kopien auf einem Rechner nicht nebeneinander laufen.
+- **F116-29** Der Agent meldet Port und Erreichbarkeit (`--advertise`, Vorgabe: `HOSTNAME`) mit
+  der Zuteilung und dem Lebenszeichen.  Der Server führt daraus die **Endpunkt-Tabelle**: je
+  Dienst mit `port` die bereiten Kopien als `host:port` (`service_endpoints`).
+- **F116-30** Der Weiterleiter ist ein eigener Prozess (`cosmos-svcproxy`), abgekoppelt wie eine
+  Kopie, einer je festem Port und Agent.  Der Agent holt die Tabelle alle 10 s, schreibt sie in
+  eine Datei, die der Weiterleiter bei **jeder neuen Verbindung** liest (Rundlauf, bei
+  Verbindungsfehler die nächste).  Eigene Kopien erreicht er über `127.0.0.1`.  Fällt eine Kopie
+  aus, verschwindet sie mit dem nächsten Lebenszeichen aus der Tabelle.
+- **F116-31** Ist der feste Port auf dem Rechner schon belegt (ein zweiter Agent auf demselben
+  Rechner, ein fremder Dienst), endet der Weiterleiter mit 98; der Agent versucht es erst nach
+  einer Minute wieder und sagt es einmal im Protokoll.  Der Dienst bleibt über die anderen
+  Agenten erreichbar.
+- **F116-32** Es gibt **keine** virtuelle IP und keinen DNS-Namen: die Adresse ist
+  `<Rechner eines Agenten>:<port>`.  Wer einen Namen will, legt einen DNS-Eintrag auf die
+  Agenten-Rechner.
+
+## 116.13 Offen
+
 - **Ressourcen**: CPU/RAM je Kopie und Bin-Packing (`research/07`).  Heute zählt nur
   `--service-slots`.
 - **Ausgabe**: die Ausgabe einer Kopie bleibt auf dem Agenten (`<work-root>/services/<key>/`);
   sie wird noch nicht zum Server gepumpt wie bei Schritten (`103` §103.4e).
 - **Deklarativ** im Konfigurationskatalog (`100`, `casc`): heute nur per RPC/REST.
+- **UDP** und TLS-Beendigung im Weiterleiter: er reicht TCP-Bytes durch, sonst nichts.

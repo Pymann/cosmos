@@ -1,0 +1,184 @@
+# ServiceProxies — die festen Dienst-Ports auf diesem Agenten (doc/spec/116 §116.12).
+#
+# Je festem Port ein `cosmos-svcproxy`, abgekoppelt wie eine Kopie.  Alle 10 s
+# holt der Agent die Endpunkt-Tabelle (service_endpoints), schreibt je Port
+# eine Zieldatei und sorgt dafuer, dass genau die Weiterleiter laufen, die die
+# Tabelle nennt (F116-30).  Die Ablage (`agent_svc_proxies`) ueberlebt den
+# Neustart des Agenten — sonst bliebe ein Weiterleiter eines geloeschten
+# Dienstes fuer immer stehen.
+#
+# Static-Check (aiml spec/49 §14): 1 model, 1 class.
+- import: "sources/models/service_dispatch.aiml"
+- import: "sources/models/service_net.aiml"
+
+- model:
+    name: ProxyNote
+    fields:
+      - [port,     i32]
+      - [pid,      i64]
+      # F116-31: Port belegt — erst dann wieder versuchen.
+      - [retry_ms, i64]
+      - [said,     i32]
+
+- class:
+    name: ServiceProxies
+    members:
+      - [agent_id, string]
+      - [binary,   string]
+      - [dir,      string]
+      - [store,    Kv<string:ProxyNote>]
+      - [warned,   i32]
+    methods:
+      - def:
+          name: init
+          access: public
+          args: [[agent_id, string], [binary, string], [dir, string]]
+          body:
+            - set: [<.agent_id, agent_id]
+            - set: [<.binary, binary]
+            - set: [<.dir, dir]
+            - decl: [dir_path, path, dir]
+            - call: [io.mkdir_all, dir_path]
+            - set: [<.store, { call: [db.open_kv, "agent_svc_proxies", {persist: true}] }]
+
+      # Die Zieldatei: eine Zeile je bereiter Kopie; eigene ueber 127.0.0.1.
+      - def:
+          name: lines_of
+          access: public
+          static_off: ["str_cmp"]
+          args: [[targets, string]]
+          return: { type: string, lifetime: producer }
+          body:
+            - decl: [out, string, ""]
+            - if: { condition: { eq: [targets.len, 0] }, then: [{ return: out }] }
+            - decl: [parts, list<string>, { call: [targets.split, ","] }]
+            - decl: [pix, i32, 0]
+            - while:
+                condition: { lt: [pix, parts.len] }
+                body:
+                  - decl: [one, string, { at: [parts, pix] }]
+                  - set: [pix, { +: [pix, 1] }]
+                  - decl: [bar, i32, { call: [one.index_of, "|"] }]
+                  - if:
+                      condition: { gt: [bar, 0] }
+                      then:
+                        - decl: [owner, string, { call: [one.substr, 0, bar] }]
+                        - decl: [addr, string, { call: [one.substr, { +: [bar, 1] }, { -: [one.len, { +: [bar, 1] }] }] }]
+                        - if:
+                            condition: { eq: [owner, <.agent_id] }
+                            then:
+                              - decl: [colon, i32, { call: [addr.index_of, ":"] }]
+                              - decl: [tail, string, { call: [addr.substr, colon, { -: [addr.len, colon] }] }]
+                              - set: [addr, "127.0.0.1${tail}"]
+                        - set: [out, "${out}${addr}\n"]
+            - return: out
+
+      - def:
+          name: refresh
+          access: public
+          args: [[sess, mirror_session], [now_ms, i64]]
+          body:
+            - decl: [bin_path, path, <.binary]
+            - if:
+                condition: { eq: [{ call: [io.is_file, bin_path] }, false] }
+                then:
+                  - if: { condition: { eq: [<.warned, 0] }, then: [{ call: [log.warn, "[svcproxy] ${<.binary} not found - no fixed service ports on this agent (--svc-proxy, doc/spec/116 F116-30)"] }] }
+                  - set: [<.warned, 1]
+                  - return: []
+            - decl: [req, ServiceClaimReq]
+            - set: [req.agent_id, <.agent_id]
+            - decl: [table, ServiceEndpoints]
+            - decl: [sent, i32, { call: [sess.send_and_await, 0, "service_endpoints", req, table, 4000] }]
+            - if: { condition: { neq: [sent, 1] }, then: [{ return: [] }] }
+            - decl: [wanted, list<string>]
+            - decl: [eix, i32, 0]
+            - while:
+                condition: { lt: [eix, table.items.len] }
+                body:
+                  - decl: [item, ServiceEndpoint, { at: [table.items, eix] }]
+                  - set: [eix, { +: [eix, 1] }]
+                  - decl: [file, string, "${<.dir}/${item.port}.targets"]
+                  # tmp + rename: der Weiterleiter liest nie eine halbe Datei.
+                  - call: [io.write_file, "${file}.tmp", { call: [<.lines_of, item.targets] }]
+                  - call: [io.rename, "${file}.tmp", file]
+                  - call: [wanted.push, "${item.port}"]
+                  - call: [<.ensure, item.port, now_ms]
+            - call: [<.drop_unwanted, wanted]
+
+      # Laeuft der Weiterleiter fuer diesen Port?  Sonst starten.
+      - def:
+          name: ensure
+          access: public
+          args: [[port, i32], [now_ms, i64]]
+          body:
+            - decl: [key, string, "${port}"]
+            - decl: [note, ProxyNote]
+            - set: [note.port, port]
+            - if: { condition: { gt: [{ call: [<.store.has, key] }, 0] }, then: [{ set: [note, { call: [<.store.get_copy, key] }] }] }
+            - decl: [stat, string, "${<.dir}/${port}.status"]
+            - if:
+                condition: { gt: [note.pid, 0] }
+                then:
+                  - decl: [live, process, { call: [sys.process_attach, note.pid, stat] }]
+                  - if: { condition: { eq: [{ call: [live.running] }, true] }, then: [{ return: [] }] }
+                  - if:
+                      condition: { eq: [live.returncode, 98] }
+                      then:
+                        - if: { condition: { eq: [note.said, 0] }, then: [{ call: [log.warn, "[svcproxy] port ${port} is taken on this machine - another agent or service holds it; retrying once a minute (F116-31)"] }] }
+                        - set: [note.said, 1]
+                        - set: [note.retry_ms, { +: [now_ms, 60000] }]
+                      else:
+                        - call: [log.warn, "[svcproxy] proxy for port ${port} ended (${live.returncode}) - restarting"]
+                  - set: [note.pid, 0]
+            - if:
+                condition: { '&&': [{ eq: [note.pid, 0] }, { ge: [now_ms, note.retry_ms] }] }
+                then:
+                  - decl: [old_stat, path, stat]
+                  - if: { condition: { eq: [{ call: [io.is_file, old_stat] }, true] }, then: [{ call: [io.remove, old_stat] }] }
+                  - decl: [argv, list<string>]
+                  - call: [argv.push, <.binary]
+                  - call: [argv.push, "--listen"]
+                  - call: [argv.push, key]
+                  - call: [argv.push, "--targets"]
+                  - call: [argv.push, "${<.dir}/${port}.targets"]
+                  - decl: [proc, process, { call: [sys.exe, argv, {detach: true, timeout: -1, stdout: "${<.dir}/${port}.log", stderr: "${<.dir}/${port}.log", status_file: stat}] }]
+                  - set: [note.pid, proc.pid]
+                  - if: { condition: { gt: [proc.pid, 0] }, then: [{ call: [log.info, "[svcproxy] port ${port}: proxy started (pid ${proc.pid})"] }] }
+            - call: [<.store.set, key, note]
+
+      # Ports, die die Tabelle nicht mehr nennt: Weiterleiter beenden.
+      - def:
+          name: drop_unwanted
+          access: public
+          static_off: ["str_cmp"]
+          args: [[wanted, list<string>]]
+          body:
+            - decl: [keys, list<string>]
+            - decl: [sit, iterator<string>, { call: [<.store.iter] }]
+            - while:
+                condition: { gt: [{ call: [sit.has_next] }, 0] }
+                body: [{ call: [keys.push, { call: [sit.next] }] }]
+            - decl: [kix, i32, 0]
+            - while:
+                condition: { lt: [kix, keys.len] }
+                body:
+                  - decl: [key, string, { at: [keys, kix] }]
+                  - set: [kix, { +: [kix, 1] }]
+                  - decl: [keep, i32, 0]
+                  - decl: [wix, i32, 0]
+                  - while:
+                      condition: { lt: [wix, wanted.len] }
+                      body:
+                        - if: { condition: { eq: [{ at: [wanted, wix] }, key] }, then: [{ set: [keep, 1] }] }
+                        - set: [wix, { +: [wix, 1] }]
+                  - if:
+                      condition: { eq: [keep, 0] }
+                      then:
+                        - decl: [note, ProxyNote, { call: [<.store.get_copy, key] }]
+                        - if:
+                            condition: { gt: [note.pid, 0] }
+                            then:
+                              - decl: [live, process, { call: [sys.process_attach, note.pid, "${<.dir}/${key}.status"] }]
+                              - call: [live.kill]
+                        - call: [<.store.delete, key]
+                        - call: [log.info, "[svcproxy] port ${key}: no service any more - proxy stopped"]

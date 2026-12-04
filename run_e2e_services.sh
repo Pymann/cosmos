@@ -9,6 +9,10 @@
 #   4  der Agent kommt zurueck und stoppt seine verwaiste Kopie (F116-8, F116-11)
 #   5  verkleinern stoppt die ueberzaehlige Kopie (F116-16)
 #   6  loeschen raeumt alles ab (F116-18)
+#   7  fester Port: der Weiterleiter reicht an beide Kopien weiter (§116.12)
+#   8  Pruefung: eine kranke Kopie faellt aus den Endpunkten und wird neu
+#      gestartet (§116.10)
+#   9  rollendes Update: nie beide zugleich weg, jede Anfrage gelingt (§116.11)
 # Mit bwrap auf dem Rechner laufen die Kopien im Sandkasten wie Schritte; ohne
 # (oder COSMOS_E2E_DIRECT=1) mit --in-container 1, also direkt.
 set -uo pipefail
@@ -25,17 +29,17 @@ NAP="600.$$"
 if [ "${1:-}" != "--run-only" ]; then
     # shellcheck disable=SC1091
     [ -n "${AIML:-}" ] || [ ! -f ../../aimlvenv/env ] || . ../../aimlvenv/env
-    for cfg in exodus-cosmosd.json exodus-agent.json exodus-test-enroll.json exodus-test-e2esvc.json; do
+    for cfg in exodus-cosmosd.json exodus-agent.json exodus-svcproxy.json exodus-test-enroll.json exodus-test-e2esvc.json; do
         echo "=== building $cfg ==="
         aiml build -c "$cfg" || { echo "BUILD FAILED: $cfg"; exit 1; }
     done
 fi
-for bin in cosmosd agent e2e_enroll e2e_services; do
+for bin in cosmosd agent cosmos-svcproxy e2e_enroll e2e_services; do
     [ -x "./$bin" ] || { echo "missing ./$bin — ohne --run-only starten"; exit 1; }
 done
 
 mkdir -p "$LOGS"; rm -rf "$WORK"; mkdir -p "$WORK"
-cp cosmosd agent e2e_enroll e2e_services "$WORK/"
+cp cosmosd agent cosmos-svcproxy e2e_enroll e2e_services "$WORK/"
 
 DAEMON_PID=""
 declare -A APID
@@ -43,6 +47,8 @@ cleanup() {
     for a in "${!APID[@]}"; do kill "${APID[$a]}" 2>/dev/null; done
     [ -n "$DAEMON_PID" ] && kill "$DAEMON_PID" 2>/dev/null
     pkill -xf "sleep $NAP" 2>/dev/null
+    pkill -f "$WORK/cosmos-svcproxy" 2>/dev/null
+    pkill -f "e2e-http-$$" 2>/dev/null
     wait 2>/dev/null
 }
 trap cleanup EXIT
@@ -68,7 +74,7 @@ start_agent() {  # eigenes Verzeichnis und eigene Ablage je Agent
     local name="$1"
     mkdir -p "$WORK/$name"
     ( cd "$WORK/$name" && AIONDB_PATH="$WORK/$name/aiondb" COSMOS_AGENT_TOKEN="$AGENT_TOKEN" \
-        exec ../agent --exec-url "$URL" --agent-id "$name" --labels linux "${MODE[@]}" --work-root "$WORK/$name/steps" \
+        exec ../agent --exec-url "$URL" --agent-id "$name" --labels linux "${MODE[@]}" --svc-proxy "$WORK/cosmos-svcproxy" --work-root "$WORK/$name/steps" \
         >> "$LOGS/e2esvc_$name.log" 2>&1 ) &
     APID[$name]=$!
 }
@@ -134,6 +140,58 @@ wait_for 40 '[ "$(alive)" -eq 1 ] && ! listing | grep -q "^rep web/1 "' && ok "a
 # 6 ── loeschen ────────────────────────────────────────────────────────────
 COSMOS_SVC_OP=delete COSMOS_SVC_NAME=web svc >/dev/null
 wait_for 40 '[ "$(alive)" -eq 0 ] && [ -z "$(listing)" ]' && ok "geloescht: kein Dienst, kein Prozess" || { fail "loeschen"; listing; }
+
+# 7 ── fester Port ─────────────────────────────────────────────────────────
+# Jede Kopie: ein kleiner HTTP-Dienst auf ihrem eigenen Port, der ihren Namen
+# ausliefert.  Gesund heisst: er antwortet, und es liegt kein `sick` neben ihm.
+SPORT="${SPORT:-$((18000 + $$ % 1000))}"
+HTTP_CMD="exec python3 -c 'import http.server,os,sys; os.chdir(os.environ[\"HOME\"]); open(\"who.txt\",\"w\").write(os.environ[\"COSMOS_REPLICA\"]+\"-\"+sys.argv[1]+\"\\n\"); http.server.ThreadingHTTPServer((\"0.0.0.0\", int(os.environ[\"COSMOS_PORT\"])), http.server.SimpleHTTPRequestHandler).serve_forever()' VERSION e2e-http-$$"
+HEALTH_CMD="test ! -f sick && python3 -c 'import os,urllib.request; urllib.request.urlopen(\"http://127.0.0.1:%s/who.txt\" % os.environ[\"COSMOS_PORT\"], timeout=2)'"
+apply_http() {  # apply_http <version>
+    COSMOS_SVC_OP=apply COSMOS_SVC_NAME=http COSMOS_SVC_REPLICAS=2 COSMOS_SVC_LABELS=linux \
+        COSMOS_SVC_PORT="$SPORT" COSMOS_SVC_HEALTH="$HEALTH_CMD" COSMOS_SVC_EVERY=1 COSMOS_SVC_GRACE=1 \
+        COSMOS_SVC_CMD="${HTTP_CMD/VERSION/$1}" svc >/dev/null || fail "apply http $1"
+}
+ready_count() { listing | awk '$1=="rep" && index($2,"http/")==1 && $3=="running" && $8==1' | wc -l; }
+fetch() { curl -s --max-time 3 "http://127.0.0.1:$SPORT/who.txt"; }
+apply_http v1
+if wait_for 60 '[ "$(ready_count)" -eq 2 ]'; then ok "http: 2 Kopien laufen und sind bereit"; else fail "http nicht bereit"; listing; fi
+listing | awk '$1=="rep" && index($2,"http/")==1 {print $9}' | grep -qv '^0$' && ok "jede Kopie hat einen eigenen Port" || fail "keine Ports"
+wait_for 30 'fetch | grep -q "http/"' && ok "der feste Port $SPORT antwortet" || fail "Port $SPORT antwortet nicht"
+# Die Tabelle kommt im Takt der Lebenszeichen (10 s): erst dann kennt der
+# Weiterleiter beide.
+both() { local seen=""; for _ in $(seq 1 6); do seen="$seen $(fetch)"; done; grep -q "http/0" <<<"$seen" && grep -q "http/1" <<<"$seen"; }
+wait_for 30 'both' && ok "der Weiterleiter verteilt auf beide Kopien" || fail "nur eine Kopie erreicht"
+
+# 8 ── Pruefung ───────────────────────────────────────────────────────────
+BEFORE=$(listing | awk '$2=="http/0" {print $5}')
+for d in "$WORK"/svc-*/steps/services/http_0; do touch "$d/sick"; done
+if wait_for 30 '[ "$(ready_count)" -eq 1 ]'; then ok "http/0 krank: nicht mehr bereit"; else fail "Krankheit nicht bemerkt"; listing; fi
+sleep 11; SEEN=""; for _ in $(seq 1 6); do SEEN="$SEEN $(fetch)"; done
+grep -q "http/0" <<<"$SEEN" && fail "die kranke Kopie bekommt noch Verkehr:$SEEN" || ok "Verkehr geht nur an die gesunde Kopie"
+if wait_for 40 '[ "$(listing | awk '"'"'$2=="http/0" {print $5}'"'"')" -gt "${BEFORE:-0}" ]'; then
+    ok "nach drei Fehlschlaegen neu gestartet (F116-23)"
+else fail "http/0 nicht neu gestartet"; listing; fi
+grep -qh "health check failed 3 times" "$LOGS"/e2esvc_svc-*.log && ok "der Agent nennt den Grund" || fail "kein Grund im Protokoll"
+for d in "$WORK"/svc-*/steps/services/http_0; do rm -f "$d/sick"; done
+wait_for 60 '[ "$(ready_count)" -eq 2 ]' && ok "wieder zwei bereite Kopien" || { fail "http/0 erholt sich nicht"; listing; }
+
+# 9 ── rollendes Update ───────────────────────────────────────────────────
+apply_http v2
+MIN=2; BAD=0; T=0
+while [ "$T" -lt 180 ]; do
+    r=$(ready_count); [ "$r" -lt "$MIN" ] && MIN=$r
+    fetch | grep -q "http/" || BAD=$((BAD + 1))
+    [ "$(listing | awk '$1=="rep" && index($2,"http/")==1 && $3=="running" && $8==1 && $10==2' | wc -l)" -eq 2 ] && break
+    sleep 1; T=$((T + 1))
+done
+[ "$T" -lt 180 ] && ok "beide Kopien auf v2 (nach ${T} s)" || { fail "Update nicht fertig"; listing; }
+[ "$MIN" -ge 1 ] && ok "immer mindestens eine Kopie bereit (max_unavailable 1)" || fail "zeitweise keine Kopie bereit"
+[ "$BAD" -eq 0 ] && ok "jede Anfrage waehrend des Updates gelang" || fail "$BAD Anfragen scheiterten waehrend des Updates"
+SEEN=""; for _ in $(seq 1 6); do SEEN="$SEEN $(fetch)"; done
+grep -q "v2" <<<"$SEEN" && ! grep -q "v1" <<<"$SEEN" && ok "der Weiterleiter liefert nur noch v2" || fail "Antworten nach dem Update:$SEEN"
+COSMOS_SVC_OP=delete COSMOS_SVC_NAME=http svc >/dev/null
+wait_for 40 '! fetch | grep -q "http/"' && ok "geloescht: der feste Port ist still" || fail "Port antwortet nach dem Loeschen"
 
 echo "========================================================"
 if [ "$RC" -eq 0 ]; then echo "[e2esvc] PASS"; else echo "[e2esvc] FAIL — logs in logs/e2esvc_*.log"; fi

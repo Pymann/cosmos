@@ -16,6 +16,7 @@
 - import: "sources/shared/step_scheduler.aiml"
 - import: "sources/models/service_dispatch.aiml"
 - import: "sources/models/service_reqs.aiml"
+- import: "sources/models/service_net.aiml"
 
 - class:
     name: ServiceControl
@@ -89,6 +90,11 @@
             - if: { condition: { '&&': [{ neq: [rst, "always"] }, { '&&': [{ neq: [rst, "on-failure"] }, { neq: [rst, "never"] }] }] }, then: [{ return: "restart: always, on-failure or never" }] }
             - decl: [spr, string, want.spread]
             - if: { condition: { '&&': [{ neq: [spr, "agent"] }, { neq: [spr, "none"] }] }, then: [{ return: "spread: agent or none" }] }
+            - if: { condition: { '||': [{ lt: [want.port, 0] }, { gt: [want.port, 65535] }] }, then: [{ return: "port: 0 to 65535" }] }
+            - if: { condition: { '||': [{ lt: [want.health_every_s, 1] }, { gt: [want.health_every_s, 3600] }] }, then: [{ return: "health_every_s: 1 to 3600" }] }
+            - if: { condition: { '||': [{ lt: [want.health_fails, 1] }, { gt: [want.health_fails, 100] }] }, then: [{ return: "health_fails: 1 to 100" }] }
+            - if: { condition: { '||': [{ lt: [want.health_grace_s, 0] }, { gt: [want.health_grace_s, 3600] }] }, then: [{ return: "health_grace_s: 0 to 3600" }] }
+            - if: { condition: { lt: [want.max_unavailable, 1] }, then: [{ return: "max_unavailable: at least 1" }] }
             - return: ""
 
       # ── apply: den Dienst als Ganzes setzen (F116-4) ────────────────────
@@ -102,6 +108,12 @@
             - decl: [fixed, ServiceDef, want]
             - if: { condition: { eq: [fixed.restart.len, 0] }, then: [{ set: [fixed.restart, "always"] }] }
             - if: { condition: { eq: [fixed.spread.len, 0] }, then: [{ set: [fixed.spread, "agent"] }] }
+            # Vorgaben ausdruecklich speichern (§116.10, §116.11): der Agent
+            # bekommt Zahlen, keine Nullen, die er erst deuten muesste.
+            - if: { condition: { eq: [fixed.health_every_s, 0] }, then: [{ set: [fixed.health_every_s, 10] }] }
+            - if: { condition: { eq: [fixed.health_fails, 0] }, then: [{ set: [fixed.health_fails, 3] }] }
+            - if: { condition: { eq: [fixed.health_grace_s, 0] }, then: [{ set: [fixed.health_grace_s, 10] }] }
+            - if: { condition: { eq: [fixed.max_unavailable, 0] }, then: [{ set: [fixed.max_unavailable, 1] }] }
             - decl: [bad, string, { call: [<.problem_of, fixed] }]
             - if: { condition: { gt: [bad.len, 0] }, then: [{ return: bad }] }
             - set: [fixed.generation, 1]
@@ -115,6 +127,10 @@
                   - if: { condition: { neq: [old.command, fixed.command] }, then: [{ set: [same, 0] }] }
                   - if: { condition: { neq: [old.image, fixed.image] }, then: [{ set: [same, 0] }] }
                   - if: { condition: { neq: [old.labels, fixed.labels] }, then: [{ set: [same, 0] }] }
+                  # Pruefung und Port reisen mit der Zuteilung: aendern sie
+                  # sich, muss die Kopie neu starten, um sie zu kennen.
+                  - if: { condition: { neq: [old.health, fixed.health] }, then: [{ set: [same, 0] }] }
+                  - if: { condition: { neq: [old.port, fixed.port] }, then: [{ set: [same, 0] }] }
                   # Ein geloeschter und wieder angelegter Dienst startet frisch.
                   - if: { condition: { eq: [old.deleted, 1] }, then: [{ set: [same, 0] }] }
                   - if: { condition: { eq: [same, 0] }, then: [{ set: [fixed.generation, { +: [old.generation, 1] }] }] }
@@ -189,6 +205,8 @@
                   - set: [nix, { +: [nix, 1] }]
             # Vorhandene pruefen: ueberzaehlig oder veraltet.
             - decl: [keys, list<string>, { call: [<.keys_of, name] }]
+            # F116-25: wie viele alte, BEREITE Kopien duerfen jetzt gehen?
+            - decl: [budget, i32, { -: [want.max_unavailable, { -: [want.replicas, { call: [<.available, name, want.replicas] }] }] }]
             - decl: [live, i32, 0]
             - decl: [kix, i32, 0]
             - while:
@@ -203,16 +221,27 @@
                   - if: { condition: { '||': [{ ge: [rep.index, want.replicas] }, { eq: [want.deleted, 1] }] }, then: [{ set: [extra, 1] }] }
                   - decl: [stale, i32, 0]
                   - if: { condition: { lt: [rep.generation, want.generation] }, then: [{ set: [stale, 1] }] }
+                  # F116-8: der Agent erfaehrt es beim naechsten Lebenszeichen.
+                  # Ueberzaehlig: sofort (F116-27).  Veraltet: rollend (F116-25) —
+                  # eine nicht bereite sofort, eine bereite nur im Rahmen.
+                  - decl: [halt, i32, 0]
+                  - if: { condition: { '&&': [{ eq: [rep.state, "running"] }, { eq: [extra, 1] }] }, then: [{ set: [halt, 1] }] }
                   - if:
-                      condition: { '&&': [{ eq: [owned, 1] }, { '||': [{ eq: [extra, 1] }, { eq: [stale, 1] }] }] }
+                      condition: { '&&': [{ eq: [halt, 0] }, { '&&': [{ eq: [rep.state, "running"] }, { eq: [stale, 1] }] }] }
                       then:
-                        # F116-8: der Agent erfaehrt es beim naechsten Lebenszeichen.
+                        - if: { condition: { eq: [rep.ready, 0] }, then: [{ set: [halt, 1] }] }
                         - if:
-                            condition: { eq: [rep.state, "running"] }
+                            condition: { '&&': [{ eq: [halt, 0] }, { gt: [budget, 0] }] }
                             then:
-                              - set: [rep.state, "stopping"]
-                              - set: [rep.updated_ms, now_ms]
-                              - call: [<.reps.set, rkey, rep]
+                              - set: [halt, 1]
+                              - set: [budget, { -: [budget, 1] }]
+                  - if:
+                      condition: { eq: [halt, 1] }
+                      then:
+                        - set: [rep.state, "stopping"]
+                        - set: [rep.ready, 0]
+                        - set: [rep.updated_ms, now_ms]
+                        - call: [<.reps.set, rkey, rep]
                   - if:
                       condition: { '&&': [{ eq: [owned, 0] }, { eq: [extra, 1] }] }
                       then:
@@ -243,6 +272,84 @@
                 then:
                   - call: [<.defs.delete, name]
                   - call: [log.info, "[service] ${name}: no replica left - removed"]
+
+      # F116-25: verfuegbar = laeuft und bereit, gleich welcher Generation,
+      # und nicht ueberzaehlig.
+      - def:
+          name: available
+          access: public
+          static_off: ["str_cmp"]
+          args: [[name, string], [replicas, i32]]
+          return: i32
+          body:
+            - decl: [num, i32, 0]
+            - decl: [keys, list<string>, { call: [<.keys_of, name] }]
+            - decl: [kix, i32, 0]
+            - while:
+                condition: { lt: [kix, keys.len] }
+                body:
+                  - decl: [rep, ServiceReplica, { call: [<.reps.get_copy, { at: [keys, kix] }] }]
+                  - set: [kix, { +: [kix, 1] }]
+                  - if:
+                      condition: { '&&': [{ eq: [rep.state, "running"] }, { '&&': [{ eq: [rep.ready, 1] }, { lt: [rep.index, replicas] }] }] }
+                      then: [{ set: [num, { +: [num, 1] }] }]
+            - return: num
+
+      # ── tick: Lehen pruefen, dann alles nachfuehren (F116-26) ───────────
+      - def:
+          name: tick
+          access: public
+          args: [[now_ms, i64]]
+          return: i32
+          body:
+            - decl: [freed, i32, { call: [<.expire, now_ms] }]
+            - decl: [names, list<string>]
+            - decl: [dit, iterator<string>, { call: [<.defs.iter] }]
+            - while:
+                condition: { gt: [{ call: [dit.has_next] }, 0] }
+                body: [{ call: [names.push, { call: [dit.next] }] }]
+            - decl: [nix, i32, 0]
+            - while:
+                condition: { lt: [nix, names.len] }
+                body:
+                  - call: [<.reconcile, { at: [names, nix] }, now_ms]
+                  - set: [nix, { +: [nix, 1] }]
+            - return: freed
+
+      # ── Endpunkt-Tabelle (F116-29) ───────────────────────────────────────
+      - def:
+          name: endpoints
+          access: public
+          static_off: ["str_cmp"]
+          return: { type: ServiceEndpoints, lifetime: producer }
+          body:
+            - decl: [out, ServiceEndpoints]
+            - decl: [all, ServiceList, { call: [<.listing] }]
+            - decl: [six, i32, 0]
+            - while:
+                condition: { lt: [six, all.services.len] }
+                body:
+                  - decl: [want, ServiceDef, { at: [all.services, six] }]
+                  - set: [six, { +: [six, 1] }]
+                  - if:
+                      condition: { '&&': [{ gt: [want.port, 0] }, { eq: [want.deleted, 0] }] }
+                      then:
+                        - decl: [item, ServiceEndpoint]
+                        - set: [item.service, want.name]
+                        - set: [item.port, want.port]
+                        - decl: [rix, i32, 0]
+                        - while:
+                            condition: { lt: [rix, all.replicas.len] }
+                            body:
+                              - decl: [rep, ServiceReplica, { at: [all.replicas, rix] }]
+                              - set: [rix, { +: [rix, 1] }]
+                              - if:
+                                  condition: { '&&': [{ eq: [rep.service, want.name] }, { '&&': [{ eq: [rep.state, "running"] }, { '&&': [{ eq: [rep.ready, 1] }, { gt: [rep.port, 0] }] }] }] }
+                                  then:
+                                    - if: { condition: { gt: [item.targets.len, 0] }, then: [{ set: [item.targets, "${item.targets},"] }] }
+                                    - set: [item.targets, "${item.targets}${rep.agent}|${rep.host}:${rep.port}"]
+                        - call: [out.items.push, item]
+            - return: out
 
       # ── Wer darf? (F116-3, F116-5) ───────────────────────────────────────
       - def:
@@ -294,7 +401,7 @@
           name: claim
           access: public
           static_off: ["str_cmp"]
-          args: [[who, ClaimWho], [free_slots, i32], [now_ms, i64]]
+          args: [[who, ClaimWho], [free_slots, i32], [host, string], [now_ms, i64]]
           return: { type: ServiceAssignment, lifetime: producer }
           body:
             - decl: [out, ServiceAssignment]
@@ -334,8 +441,18 @@
                               - set: [rep.generation, want.generation]
                               - set: [rep.started_ms, now_ms]
                               - set: [rep.updated_ms, now_ms]
+                              - set: [rep.host, host]
+                              - set: [rep.port, 0]
+                              # F116-22: ohne Pruefung bereit, sobald sie laeuft.
+                              - set: [rep.ready, 0]
+                              - if: { condition: { eq: [want.health.len, 0] }, then: [{ set: [rep.ready, 1] }] }
                               - call: [<.reps.set, rkey, rep]
                               - set: [out.found, 1]
+                              - set: [out.health, want.health]
+                              - set: [out.health_every_s, want.health_every_s]
+                              - set: [out.health_fails, want.health_fails]
+                              - set: [out.health_grace_s, want.health_grace_s]
+                              - set: [out.port, want.port]
                               - set: [out.key, rkey]
                               - set: [out.service, rep.service]
                               - set: [out.command, want.command]
@@ -383,6 +500,11 @@
                   - set: [ack.reason, "not yours any more (lease expired or reassigned)"]
                   - return: ack
             - set: [rep.lease_until, { +: [now_ms, { call: [<.lease_ms] }] }]
+            - if:
+                condition: { eq: [rep.state, "running"] }
+                then:
+                  - set: [rep.ready, req.ready]
+                  - set: [rep.port, req.port]
             - call: [<.reps.set, req.key, rep]
             - set: [ack.accepted, 1]
             - set: [ack.lease_until, rep.lease_until]
@@ -409,6 +531,8 @@
             - set: [rep.last_reason, req.output]
             - set: [rep.agent, ""]
             - set: [rep.lease_until, 0]
+            - set: [rep.ready, 0]
+            - set: [rep.port, 0]
             - set: [rep.updated_ms, now_ms]
             # F116-14: bestellt beendet — kein Ausfall.
             - if:
@@ -472,6 +596,8 @@
                         - set: [rep.last_reason, "agent ${rep.agent} lost"]
                         - set: [rep.agent, ""]
                         - set: [rep.lease_until, 0]
+                        - set: [rep.ready, 0]
+                        - set: [rep.port, 0]
                         - set: [rep.updated_ms, now_ms]
                         - if:
                             condition: { eq: [rep.state, "running"] }
@@ -571,7 +697,8 @@
                         - if:
                             condition: { '&&': [{ eq: [rep.service, want.name] }, { eq: [rep.state, "running"] }] }
                             then:
-                              - set: [work.ready_replicas, { +: [work.ready_replicas, 1] }]
+                              # F116-22: bereit zaehlt, nicht nur laufend.
+                              - if: { condition: { eq: [rep.ready, 1] }, then: [{ set: [work.ready_replicas, { +: [work.ready_replicas, 1] }] }] }
                               - call: [work.assigned_node_ids.push, rep.agent]
                   - set: [work.status, "pending"]
                   - if: { condition: { gt: [work.ready_replicas, 0] }, then: [{ set: [work.status, "degraded"] }] }

@@ -1,11 +1,12 @@
 # Werkzeug der Dienst-Abnahme (doc/spec/116, run_e2e_services.sh).
 #
 # Macht genau EINEN Aufruf, wie ein Nutzer ueber REST: anmelden, dann
-#   COSMOS_SVC_OP=apply   Dienst setzen (COSMOS_SVC_NAME/_CMD/_REPLICAS/_RESTART/_SPREAD)
+#   COSMOS_SVC_OP=apply   Dienst setzen (COSMOS_SVC_NAME/_CMD/_REPLICAS/_RESTART/_SPREAD/
+#                         _LABELS/_HEALTH/_PORT/_EVERY/_GRACE)
 #   COSMOS_SVC_OP=delete  Dienst loeschen (COSMOS_SVC_NAME)
 #   COSMOS_SVC_OP=list    Dienste und Kopien als Zeilen, fuer grep/awk im Skript:
 #                           svc <name> <replicas> <generation> <deleted>
-#                           rep <key> <state> <agent|-> <restarts> <attempt> <last_exit>
+#                           rep <key> <state> <agent|-> <restarts> <attempt> <last_exit> <ready> <port> <generation>
 # Das Warten und Pruefen macht das Skript — hier steht nur der Draht.
 #
 # Expected exit code: 0
@@ -41,6 +42,13 @@
       - set: [req.service.restart, { call: [env_or, envm, "COSMOS_SVC_RESTART", "always"] }]
       - set: [req.service.spread, { call: [env_or, envm, "COSMOS_SVC_SPREAD", "agent"] }]
       - set: [req.service.labels, { call: [env_or, envm, "COSMOS_SVC_LABELS", ""] }]
+      - set: [req.service.health, { call: [env_or, envm, "COSMOS_SVC_HEALTH", ""] }]
+      - decl: [port_txt, string, { call: [env_or, envm, "COSMOS_SVC_PORT", "0"] }]
+      - set: [req.service.port, { call: [port_txt.parse_i32] }]
+      - decl: [every_txt, string, { call: [env_or, envm, "COSMOS_SVC_EVERY", "0"] }]
+      - set: [req.service.health_every_s, { call: [every_txt.parse_i32] }]
+      - decl: [grace_txt, string, { call: [env_or, envm, "COSMOS_SVC_GRACE", "0"] }]
+      - set: [req.service.health_grace_s, { call: [grace_txt.parse_i32] }]
       - decl: [rc_out, i32, 0]
       - if:
           condition: { eq: [oper, "list"] }
@@ -62,7 +70,7 @@
                   - decl: [rep, ServiceReplica, { at: [lst.replicas, rix] }]
                   - decl: [who, string, rep.agent]
                   - if: { condition: { eq: [who.len, 0] }, then: [{ set: [who, "-"] }] }
-                  - call: [io.write, io.stdout, "rep ${rep.key} ${rep.state} ${who} ${rep.restarts} ${rep.attempt} ${rep.last_exit}\n"]
+                  - call: [io.write, io.stdout, "rep ${rep.key} ${rep.state} ${who} ${rep.restarts} ${rep.attempt} ${rep.last_exit} ${rep.ready} ${rep.port} ${rep.generation}\n"]
                   - set: [rix, { +: [rix, 1] }]
           else:
             - decl: [ack, ServiceAck]

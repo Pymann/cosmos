@@ -101,6 +101,8 @@ rm -rf "$OPT/lib.old"; [ -d "$OPT/lib" ] && mv "$OPT/lib" "$OPT/lib.old"
 mv "$OPT/lib.new" "$OPT/lib"; rm -rf "$OPT/lib.old"
 for bin in cosmosd cosmos-api agent; do install -m 0755 "$FROM/$bin" "$OPT/bin/$bin.new"; mv -f "$OPT/bin/$bin.new" "$OPT/bin/$bin"; done
 install -m 0755 "$(command -v bwrap)" "$OPT/bin/bwrap.new"; mv -f "$OPT/bin/bwrap.new" "$OPT/bin/bwrap"
+# doc/spec/116 F116-30: der Weiterleiter fester Dienst-Ports, wenn gebaut.
+if [ -f "$FROM/cosmos-svcproxy" ]; then install -m 0755 "$FROM/cosmos-svcproxy" "$OPT/bin/cosmos-svcproxy.new"; mv -f "$OPT/bin/cosmos-svcproxy.new" "$OPT/bin/cosmos-svcproxy"; fi
 chown -R root:root "$OPT"
 missing="$(ldd "$OPT/bin/cosmosd" "$OPT/bin/cosmos-api" "$OPT/bin/agent" | grep 'not found' | sort -u || true)"
 [ -z "$missing" ] || die "Bibliotheken fehlen:

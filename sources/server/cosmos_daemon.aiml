@@ -147,6 +147,7 @@
             - call: [disp.register, "claim_service",  g_runtime.claim_service]
             - call: [disp.register, "renew_service",  g_runtime.renew_service]
             - call: [disp.register, "report_service", g_runtime.report_service]
+            - call: [disp.register, "service_endpoints", g_runtime.service_endpoints]
             - call: [disp.register, "apply_service",  g_runtime.apply_service]
             - call: [disp.register, "delete_service", g_runtime.delete_service]
             - call: [disp.register, "list_services",  g_runtime.list_services]
@@ -282,8 +283,9 @@
                         # (gemessen 2026-10-15 — die Rechnung dafuer gab es, nur
                         # rief sie niemand auf).
                         - call: [g_runtime.cluster.expire_leases, nowm]
-                        # doc/spec/116 F116-10: verlorene Dienst-Kopien neu vergeben.
-                        - call: [g_runtime.cluster.svc.expire, nowm]
+                        # doc/spec/116 F116-10, F116-26: verlorene Dienst-Kopien neu
+                        # vergeben, dann alles nachfuehren (rollendes Update).
+                        - call: [g_runtime.cluster.svc.tick, nowm]
                         # doc/spec/111 §111.6: laufende Kampagnen-Posten nachsehen.
                         - call: [g_runtime.campaigns.tick]
                         # doc/spec/114: finished fetches start runs, commit statuses go out.

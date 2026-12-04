@@ -54,3 +54,8 @@
       # --service-slots N: wie viele Dienst-Kopien dieser Agent zugleich faehrt
       # (doc/spec/116 F116-2, F116-7).  0 = keine Dienste, nur Schritte.
       - [service_slots,   i32, 4]
+      # --advertise <host>: wie ANDERE Agenten diesen erreichen (doc/spec/116
+      # F116-29).  "" = HOSTNAME.
+      - [advertise,       string, ""]
+      # --svc-proxy <pfad>: der Weiterleiter fester Dienst-Ports (F116-30).
+      - [svc_proxy,       string, "/opt/cosmos/cosmos-svcproxy"]

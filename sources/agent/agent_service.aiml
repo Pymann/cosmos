@@ -10,12 +10,17 @@
 #
 # Der Takt je Kopie:
 #   Status-Datei da          → zu Ende: melden, dann vergessen (F103-16)
-#   alle 10 s                → renew_service; keep = 0 → SIGTERM, nach 10 s
-#                              SIGKILL (F116-9)
+#   Pruefung faellig         → Pruefbefehl abgekoppelt starten; Ergebnis = bereit
+#                              oder ein Fehlschlag mehr; zu viele = stoppen (§116.10)
+#   alle 10 s                → renew_service mit bereit + Port; keep = 0 → SIGTERM
+#   SIGTERM vor 10 s         → SIGKILL (F116-9)
 #   Prozess weg, kein Status → Rechner-Neustart: als -1 melden
+#
+# Die festen Ports (§116.12) haelt ServiceProxies daneben.
 #
 # Static-Check (aiml spec/49 §14): 1 model, 1 class.
 - import: "sources/agent/agent_step.aiml"
+- import: "sources/agent/agent_svc_proxies.aiml"
 - import: "sources/models/agent_cfg.aiml"
 - import: "sources/models/service_dispatch.aiml"
 - import: "sources/models/service_reqs.aiml"
@@ -34,6 +39,17 @@
       - [done,       i32]
       - [exit_code,  i32]
       - [why,        string]
+      # §116.10: die Pruefung, wie die Zuteilung sie brachte.
+      - [health,         string]
+      - [health_every_s, i32]
+      - [health_fails,   i32]
+      # Naechste Pruefung, laufende Pruefung (0 = keine), Fehlschlaege in Folge.
+      - [hc_next_ms,     i64]
+      - [hc_pid,         i64]
+      - [hc_failed,      i32]
+      - [ready,          i32]
+      # F116-28: der eigene Port der Kopie (0 = keiner).
+      - [port,           i32]
 
 - class:
     name: ServiceWorker
@@ -41,6 +57,7 @@
       - [agent_id,   string]
       - [labels,     string]
       - [image,      string]
+      - [advertise,  string]
       - [slots,      i32]
       - [root,       string]
       - [boxed,      i32]
@@ -48,6 +65,7 @@
       # Schritt, kein zweiter (doc/spec/103 §103.4b).  Ohne `init`: er oeffnet
       # keine Ablage und nimmt keine Schritte.
       - [box,        StepWorker]
+      - [proxies,    ServiceProxies]
       - [notes,      Kv<string:ServiceNote>]
       - [last_claim, i64]
       - [last_renew, i64]
@@ -68,10 +86,19 @@
             - set: [<.box.agent_id, cfg.agent_id]
             - set: [<.box.bwrap_path, cfg.bwrap_path]
             - set: [<.box.boxed, cfg.in_container]
+            - set: [<.advertise, cfg.advertise]
+            - if:
+                condition: { eq: [<.advertise.len, 0] }
+                then:
+                  - decl: [envm, map<string:string>, { call: [sys.env] }]
+                  - if: { condition: { gt: [{ call: [envm.has, "HOSTNAME"] }, 0] }, then: [{ set: [<.advertise, { call: [envm.get, "HOSTNAME"] }] }] }
+            - if: { condition: { eq: [<.advertise.len, 0] }, then: [{ set: [<.advertise, { call: [io.read_file, "/etc/hostname"] }] }] }
+            - set: [<.advertise, { call: [<.advertise.trim] }]
             - set: [<.root, "${step_root}/services"]
             - decl: [root_path, path, <.root]
             - call: [io.mkdir_all, root_path]
             - set: [<.notes, { call: [db.open_kv, "agent_services", {persist: true}] }]
+            - call: [<.proxies.init, cfg.agent_id, cfg.svc_proxy, "${<.root}/proxy"]
             - decl: [held, i32, { call: [<.count] }]
             - if: { condition: { gt: [held, 0] }, then: [{ call: [log.info, "[service] ${held} replica(s) in the store from before - checked at the next tick"] }] }
 
@@ -121,8 +148,111 @@
                   - call: [<.watch, sess, { at: [keys, kix] }, now_ms, renew_now]
                   - set: [kix, { +: [kix, 1] }]
             - call: [<.claim, sess, now_ms]
+            # F116-30: die Endpunkte im Takt der Lebenszeichen.
+            - if: { condition: { '&&': [{ eq: [renew_now, 1] }, { gt: [<.slots, 0] }] }, then: [{ call: [<.proxies.refresh, sess, now_ms] }] }
 
-      # Eine Kopie: zu Ende?  Lebenszeichen?  Stopp?
+      # Die Status-Datei eines Prozesses lesen; -1 = keine.
+      - def:
+          name: status_of
+          access: public
+          args: [[file, string]]
+          return: i32
+          body:
+            - decl: [stat_path, path, file]
+            - if: { condition: { eq: [{ call: [io.is_file, stat_path] }, false] }, then: [{ return: -1 }] }
+            - decl: [raw, string, { call: [io.read_file, file] }]
+            - decl: [clean, string, { call: [raw.trim] }]
+            - return: { call: [clean.parse_i32] }
+
+      # Wer bin ich: als Bindungen, damit sie auch IM Sandkasten stehen.
+      - def:
+          name: binds_of
+          access: public
+          args: [[note, ServiceNote]]
+          return: { type: string, lifetime: producer }
+          body:
+            - decl: [cut, i32, { call: [note.key.index_of, "/"] }]
+            - decl: [name, string, note.key]
+            - if: { condition: { gt: [cut, 0] }, then: [{ set: [name, { call: [note.key.substr, 0, cut] }] }] }
+            - decl: [out, string, "COSMOS_SERVICE=${name},COSMOS_REPLICA=${note.key},COSMOS_AGENT=${<.agent_id}"]
+            - if: { condition: { gt: [note.port, 0] }, then: [{ set: [out, "${out},COSMOS_PORT=${note.port}"] }] }
+            - return: out
+
+      # Einen Befehl abgekoppelt in der Umgebung der Kopie starten.  pid oder 0.
+      - def:
+          name: launch
+          access: public
+          args: [[note, ServiceNote], [command, string], [stem, string], [limit_ms, i32]]
+          return: i64
+          body:
+            - decl: [binds, string, { call: [<.binds_of, note] }]
+            - decl: [argv, list<string>]
+            - if:
+                condition: { eq: [<.boxed, 1] }
+                then:
+                  - call: [argv.push, "/bin/sh"]
+                  - call: [argv.push, "-lc"]
+                  - call: [argv.push, command]
+                else:
+                  - set: [argv, { call: [<.box.sandbox_argv, note.dir, command, binds] }]
+            - decl: [oenv, map<string:string>, { call: [<.box.step_env, note.dir, binds, { -: [1, <.boxed] }] }]
+            - decl: [proc, process, { call: [sys.exe, argv, {detach: true, env: oenv, cwd: note.dir, timeout: limit_ms, stdout: "${note.dir}/${stem}out", stderr: "${note.dir}/${stem}err", status_file: "${note.dir}/${stem}status"}] }]
+            - if: { condition: { le: [proc.pid, 0] }, then: [{ return: 0 }] }
+            - return: proc.pid
+
+      # ── §116.10: die Pruefung ────────────────────────────────────────────
+      - def:
+          name: check_health
+          access: public
+          args: [[note, ref<ServiceNote>], [now_ms, i64]]
+          body:
+            - if: { condition: { '||': [{ eq: [note.health.len, 0] }, { gt: [note.stop_ms, 0] }] }, then: [{ return: [] }] }
+            - if:
+                condition: { gt: [note.hc_pid, 0] }
+                then:
+                  - decl: [code, i32, { call: [<.status_of, "${note.dir}/hc_status"] }]
+                  - if:
+                      condition: { lt: [code, 0] }
+                      then:
+                        # Noch nicht fertig — oder spurlos weg (dann ein Fehlschlag).
+                        - decl: [chk, process, { call: [sys.process_attach, note.hc_pid, "${note.dir}/hc_status"] }]
+                        - if: { condition: { eq: [{ call: [chk.running] }, true] }, then: [{ return: [] }] }
+                        - set: [code, 1]
+                  - set: [note.hc_pid, 0]
+                  - if:
+                      condition: { eq: [code, 0] }
+                      then:
+                        - if: { condition: { eq: [note.ready, 0] }, then: [{ call: [log.info, "[service] ${note.key}: health check passed - ready"] }] }
+                        - set: [note.ready, 1]
+                        - set: [note.hc_failed, 0]
+                      else:
+                        - set: [note.ready, 0]
+                        - set: [note.hc_failed, { +: [note.hc_failed, 1] }]
+                        - call: [log.warn, "[service] ${note.key}: health check failed (${code}), ${note.hc_failed} of ${note.health_fails}"]
+                  # F116-23: krank — beenden, der Server startet neu.
+                  - if:
+                      condition: { ge: [note.hc_failed, note.health_fails] }
+                      then:
+                        - set: [note.why, "health check failed ${note.hc_failed} times"]
+                        - call: [log.warn, "[service] ${note.key}: ${note.why} - SIGTERM"]
+                        - decl: [sick, process, { call: [sys.process_attach, note.pid, "${note.dir}/status"] }]
+                        - call: [sick.signal, 15]
+                        - set: [note.stop_ms, now_ms]
+                  - return: []
+            # F116-24: Schonfrist und Takt stehen in hc_next_ms.
+            - if: { condition: { lt: [now_ms, note.hc_next_ms] }, then: [{ return: [] }] }
+            - decl: [every_ms, i32, { '*': [note.health_every_s, 1000] }]
+            - set: [note.hc_next_ms, { +: [now_ms, every_ms] }]
+            - decl: [old_hc, path, "${note.dir}/hc_status"]
+            - if: { condition: { eq: [{ call: [io.is_file, old_hc] }, true] }, then: [{ call: [io.remove, old_hc] }] }
+            - set: [note.hc_pid, { call: [<.launch, note, note.health, "hc_", every_ms] }]
+            - if:
+                condition: { eq: [note.hc_pid, 0] }
+                then:
+                  - set: [note.ready, 0]
+                  - set: [note.hc_failed, { +: [note.hc_failed, 1] }]
+
+      # Eine Kopie: zu Ende?  Gesund?  Lebenszeichen?  Stopp?
       - def:
           name: watch
           access: public
@@ -133,15 +263,13 @@
             - if:
                 condition: { eq: [note.done, 0] }
                 then:
-                  - decl: [stat_path, path, "${note.dir}/status"]
+                  - decl: [code, i32, { call: [<.status_of, "${note.dir}/status"] }]
                   - if:
-                      condition: { eq: [{ call: [io.is_file, stat_path] }, true] }
+                      condition: { ge: [code, 0] }
                       then:
-                        - decl: [raw, string, { call: [io.read_file, "${note.dir}/status"] }]
-                        - decl: [clean, string, { call: [raw.trim] }]
-                        - set: [note.exit_code, { call: [clean.parse_i32] }]
+                        - set: [note.exit_code, code]
                         - set: [note.done, 1]
-                        - if: { condition: { gt: [note.stop_ms, 0] }, then: [{ set: [note.why, "stopped on request"] }] }
+                        - if: { condition: { '&&': [{ gt: [note.stop_ms, 0] }, { eq: [note.why.len, 0] }] }, then: [{ set: [note.why, "stopped on request"] }] }
                         - call: [<.notes.set, key, note]
             # Vorgemerkt, nie gestartet, oder der Rechner hat ihn mitgenommen.
             - if:
@@ -167,30 +295,33 @@
                 then:
                   - call: [<.report, sess, note]
                   - return: []
+            - call: [<.check_health, note, now_ms]
+            # F116-9: wer 10 s nach SIGTERM noch lebt, bekommt SIGKILL.
+            - if:
+                condition: { '&&': [{ gt: [note.stop_ms, 0] }, { gt: [now_ms, { +: [note.stop_ms, 10000] }] }] }
+                then:
+                  - call: [log.warn, "[service] ${key}: still alive 10 s after SIGTERM - SIGKILL"]
+                  - decl: [hard, process, { call: [sys.process_attach, note.pid, "${note.dir}/status"] }]
+                  - call: [hard.kill]
+                  - set: [note.stop_ms, now_ms]
+            - call: [<.notes.set, key, note]
             - if: { condition: { eq: [renew_now, 0] }, then: [{ return: [] }] }
             - decl: [req, ServiceReportReq]
             - set: [req.agent_id, <.agent_id]
             - set: [req.key, key]
             - set: [req.attempt, note.attempt]
+            - set: [req.ready, note.ready]
+            - set: [req.port, note.port]
             - decl: [ack, ServiceAck]
             - decl: [sent, i32, { call: [sess.send_and_await, 0, "renew_service", req, ack, 4000] }]
             # Keine Antwort: weiterlaufen.  Das Lehen auf dem Server entscheidet.
             - if: { condition: { neq: [sent, 1] }, then: [{ return: [] }] }
-            - if: { condition: { eq: [ack.keep, 1] }, then: [{ return: [] }] }
+            - if: { condition: { '||': [{ eq: [ack.keep, 1] }, { gt: [note.stop_ms, 0] }] }, then: [{ return: [] }] }
+            - call: [log.info, "[service] ${key}: server says stop (${ack.reason}) - SIGTERM"]
             - decl: [live, process, { call: [sys.process_attach, note.pid, "${note.dir}/status"] }]
-            - if:
-                condition: { eq: [note.stop_ms, 0] }
-                then:
-                  - call: [log.info, "[service] ${key}: server says stop (${ack.reason}) - SIGTERM"]
-                  - call: [live.signal, 15]
-                  - set: [note.stop_ms, now_ms]
-                  - call: [<.notes.set, key, note]
-                  - return: []
-            - if:
-                condition: { gt: [now_ms, { +: [note.stop_ms, 10000] }] }
-                then:
-                  - call: [log.warn, "[service] ${key}: still alive 10 s after SIGTERM - SIGKILL"]
-                  - call: [live.kill]
+            - call: [live.signal, 15]
+            - set: [note.stop_ms, now_ms]
+            - call: [<.notes.set, key, note]
 
       # Ende melden; erst nach Antwort vergessen (F103-16).  Abgelehnt heisst:
       # die Kopie gehoert schon einem anderen — ebenfalls vergessen.
@@ -230,6 +361,7 @@
             - set: [req.labels, <.labels]
             - set: [req.image, <.image]
             - set: [req.free_slots, free]
+            - set: [req.host, <.advertise]
             - decl: [got, ServiceAssignment]
             - decl: [okay, i32, { call: [sess.send_and_await, 0, "claim_service", req, got, 4000] }]
             - if:
@@ -240,13 +372,49 @@
                   - if: { condition: { ge: [<.dumb_runs, 3] }, then: [{ set: [<.last_claim, { +: [now_ms, 55000] }] }] }
                   - return: []
             - set: [<.dumb_runs, 0]
-            - if: { condition: { eq: [got.found, 1] }, then: [{ call: [<.start, sess, got, now_ms] }] }
+            - if: { condition: { eq: [got.found, 1] }, then: [{ call: [<.start, got, now_ms] }] }
+
+      # F116-28: ein freier Port ab 20000, den keine eigene Kopie schon hat.
+      - def:
+          name: free_port
+          access: public
+          return: i32
+          body:
+            - decl: [taken, list<i32>]
+            - decl: [keys, list<string>, { call: [<.keys] }]
+            - decl: [kix, i32, 0]
+            - while:
+                condition: { lt: [kix, keys.len] }
+                body:
+                  - decl: [other, ServiceNote, { call: [<.notes.get_copy, { at: [keys, kix] }] }]
+                  - call: [taken.push, other.port]
+                  - set: [kix, { +: [kix, 1] }]
+            - decl: [cand, i32, 20000]
+            - while:
+                condition: { lt: [cand, 30000] }
+                body:
+                  - decl: [used, i32, 0]
+                  - decl: [tix, i32, 0]
+                  - while:
+                      condition: { lt: [tix, taken.len] }
+                      body:
+                        - if: { condition: { eq: [{ at: [taken, tix] }, cand] }, then: [{ set: [used, 1] }] }
+                        - set: [tix, { +: [tix, 1] }]
+                  - if:
+                      condition: { eq: [used, 0] }
+                      then:
+                        - decl: [probe, socket_handle, { call: [net.socket, "tcp"] }]
+                        - decl: [bound, i32, { call: [net.bind, probe, "0.0.0.0", cand] }]
+                        - call: [net.close, probe]
+                        - if: { condition: { eq: [bound, 0] }, then: [{ return: cand }] }
+                  - set: [cand, { +: [cand, 1] }]
+            - return: 0
 
       # ── start: die Kopie abgekoppelt starten ────────────────────────────
       - def:
           name: start
           access: public
-          args: [[sess, mirror_session], [got, ServiceAssignment], [now_ms, i64]]
+          args: [[got, ServiceAssignment], [now_ms, i64]]
           body:
             - decl: [slug, string, { call: [got.key.replace, "/", "_"] }]
             - decl: [dir, string, "${<.root}/${slug}"]
@@ -262,6 +430,13 @@
             - set: [note.dir, dir]
             - set: [note.started_ms, now_ms]
             - set: [note.exit_code, -1]
+            - set: [note.health, got.health]
+            - set: [note.health_every_s, got.health_every_s]
+            - set: [note.health_fails, got.health_fails]
+            - set: [note.hc_next_ms, { +: [now_ms, { '*': [got.health_grace_s, 1000] }] }]
+            # F116-22: ohne Pruefung bereit, sobald sie laeuft.
+            - if: { condition: { eq: [got.health.len, 0] }, then: [{ set: [note.ready, 1] }] }
+            - if: { condition: { gt: [got.port, 0] }, then: [{ set: [note.port, { call: [<.free_port] }] }] }
             # F103-15: vormerken, bevor etwas laeuft.
             - call: [<.notes.set, got.key, note]
             - if:
@@ -272,22 +447,10 @@
                   - set: [note.why, "service directory ${dir} cannot be created"]
                   - call: [<.notes.set, got.key, note]
                   - return: []
-            # Wer bin ich: als Bindungen, damit sie auch IM Sandkasten stehen.
-            - decl: [binds, string, "COSMOS_SERVICE=${got.service},COSMOS_REPLICA=${got.key},COSMOS_AGENT=${<.agent_id}"]
-            - decl: [argv, list<string>]
+            # Keine Zeitgrenze (-1): ein Dienst endet nicht von selbst.
+            - set: [note.pid, { call: [<.launch, note, got.command, "", -1] }]
             - if:
-                condition: { eq: [<.boxed, 1] }
-                then:
-                  - call: [argv.push, "/bin/sh"]
-                  - call: [argv.push, "-lc"]
-                  - call: [argv.push, got.command]
-                else:
-                  - set: [argv, { call: [<.box.sandbox_argv, dir, got.command, binds] }]
-            - decl: [oenv, map<string:string>, { call: [<.box.step_env, dir, binds, { -: [1, <.boxed] }] }]
-            # Keine Zeitgrenze (timeout -1): ein Dienst endet nicht von selbst.
-            - decl: [proc, process, { call: [sys.exe, argv, {detach: true, env: oenv, cwd: dir, timeout: -1, stdout: "${dir}/out", stderr: "${dir}/err", status_file: "${dir}/status"}] }]
-            - if:
-                condition: { le: [proc.pid, 0] }
+                condition: { le: [note.pid, 0] }
                 then:
                   - call: [log.error, "[service] ${got.key}: could not be started"]
                   - set: [note.done, 1]
@@ -295,6 +458,5 @@
                   - set: [note.why, "sandbox did not start"]
                   - call: [<.notes.set, got.key, note]
                   - return: []
-            - set: [note.pid, proc.pid]
             - call: [<.notes.set, got.key, note]
-            - call: [log.info, "[service] ${got.key} started (pid ${proc.pid}, attempt ${got.attempt})"]
+            - call: [log.info, "[service] ${got.key} started (pid ${note.pid}, attempt ${got.attempt}, port ${note.port})"]

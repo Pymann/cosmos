@@ -324,6 +324,7 @@
       - { class: RpcHandlerBase, instance: claim_service,  sees: [cluster, agents], implements: [mirror.RpcHandler] }
       - { class: RpcHandlerBase, instance: renew_service,  sees: [cluster, agents], implements: [mirror.RpcHandler] }
       - { class: RpcHandlerBase, instance: report_service, sees: [cluster, agents], implements: [mirror.RpcHandler] }
+      - { class: RpcHandlerBase, instance: service_endpoints, sees: [cluster, agents], implements: [mirror.RpcHandler] }
       - { class: RpcHandlerBase, instance: apply_service,  sees: [cluster, auth], implements: [mirror.RpcHandler] }
       - { class: RpcHandlerBase, instance: delete_service, sees: [cluster, auth], implements: [mirror.RpcHandler] }
       - { class: RpcHandlerBase, instance: list_services,  sees: [cluster, auth], implements: [mirror.RpcHandler] }
