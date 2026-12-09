@@ -5,7 +5,7 @@
 #
 # Source of the binary, first that works:
 #   0a. kontor's OCI registry, when AIML_KONTOR_URL is set: the image aiml's own
-#      CI pushes with `exodus oci push` (aiml .github/workflows/ci.yml):
+#      CI pushes with `aiml venv <dir> publish --oci` (aiml .github/workflows/ci.yml):
 #        <kontor>/v2/aiml/manifests/<key>   layers `libs` (third-party .so) + `aiml`
 #      The layers are unpacked in order into one directory, the same venv layout
 #      as the generic bundle.  The manifest is checked against kontor's

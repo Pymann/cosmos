@@ -42,64 +42,37 @@
           # zusieht, kann dann nicht unterscheiden zwischen „arbeitet" und
           # „haengt" (gemeldet 22.10.2026).  `-o Dpkg::Use-Pty=0` nimmt die
           # Fortschrittsbalken raus, die ohne Terminal nur Steuerzeichen sind.
-          run: "set -e; export DEBIAN_FRONTEND=noninteractive; apt-get update; apt-get install -y --no-install-recommends -o Dpkg::Use-Pty=0 ca-certificates git build-essential cmake ninja-build python3 python3-venv python3-pip pkg-config zlib1g-dev libssl-dev libyaml-cpp-dev llvm-18-dev libclang-18-dev libbrotli-dev libzstd-dev liblz4-dev libzip-dev libassimp-dev libgl-dev libglew-dev libglfw3-dev libglu1-mesa-dev libvulkan-dev libglm-dev libpng-dev libwebp-dev libstb-dev libopenblas-dev libxtst-dev libcap-dev libseccomp-dev libssh-dev; echo '== installiert =='; git --version; gcc --version | head -1; python3 --version; llvm-config-18 --version; echo '== Pakete nachher =='; (dpkg -l 2>/dev/null | grep -c '^ii' || true)"
+          run: "set -e; export DEBIAN_FRONTEND=noninteractive; apt-get update; apt-get install -y --no-install-recommends -o Dpkg::Use-Pty=0 ca-certificates curl git build-essential cmake ninja-build pkg-config zlib1g-dev libssl-dev libyaml-cpp-dev llvm-18-dev libclang-18-dev libbrotli-dev libzstd-dev liblz4-dev libzip-dev libassimp-dev libgl-dev libglew-dev libglfw3-dev libglu1-mesa-dev libvulkan-dev libglm-dev libpng-dev libwebp-dev libstb-dev libopenblas-dev libxtst-dev libcap-dev libseccomp-dev libssh-dev; echo '== installiert =='; git --version; gcc --version | head -1; echo '== Pakete nachher =='; (dpkg -l 2>/dev/null | grep -c '^ii' || true)"
 
+      # Die SAAT: ein fertiges aiml-Release (dieselbe Fassung wie
+      # .github/ci/aiml-release), geprueft gegen seine .sha256.  Mit ihm baut
+      # aiml sich selbst (aiml spec/68 Phase 2): `aiml build` holt die
+      # gepinnten apt-Pakete selbst nach __exodus_cache und baut die
+      # git-Pakete aus der Quelle.  Kein Python, kein exodus.
       - stage:
-          name: venv_bauen
+          name: saat_holen
           timeout: 900000
-          run: "set -e; python3 -m venv /opt/venv; /opt/venv/bin/pip install --quiet --upgrade pip wheel; /opt/venv/bin/python --version; /opt/venv/bin/pip --version"
-
-      - stage:
-          name: exodus_klonen
-          timeout: 900000
-          run: "set -e; rm -rf /ws/exodus; git clone --depth 1 file:///src/exodus /ws/exodus; git -C /ws/exodus log -1 --format='exodus %h %s'"
-
-      - stage:
-          name: exodus_installieren
-          timeout: 900000
-          # NICHT editierbar (`-e`): ein editierbarer Einbau legt nur einen
-          # Verweis auf /ws/exodus in die venv — und /ws ist eine Einhaengung
-          # (doc/spec/110 F110-111).  Wer diesen Stapel spaeter erbt, haette
-          # eine venv mit einem Verweis ins Leere.  Fest eingebaut liegt das
-          # Paket in /opt/venv und damit IN der Schicht.
-          run: "set -e; cd /ws/exodus; /opt/venv/bin/pip install --quiet .; /opt/venv/bin/exodus --help | head -5"
+          run: "set -e; TAG=v2.0.0.10; P=aiml-$TAG-linux-x86_64; cd /tmp; curl -fsSLO https://github.com/Pymann/aiml/releases/download/$TAG/$P.tar.gz; curl -fsSLO https://github.com/Pymann/aiml/releases/download/$TAG/$P.tar.gz.sha256; sha256sum -c $P.tar.gz.sha256; tar -xzf $P.tar.gz; rm -rf /opt/saat; $P/bin/aiml venv /opt/saat; cp --update=none $P/lib/*.so* /opt/saat/lib/; rm -rf $P $P.tar.gz*; /opt/saat/bin/aiml --version || true"
 
       - stage:
           name: aiml_klonen
           timeout: 1800000
           run: "set -e; rm -rf /ws/aiml; git clone file:///src/test/aiml /ws/aiml; git -C /ws/aiml log -1 --format='aiml %h %s'; du -sh /ws/aiml"
 
-      # aiml deklariert seine Systempakete SELBST (exodus.json, apt_packages)
-      # und sucht ihre Header unter `__exodus_cache/apt/<paket>/<arch>/<version>/payload`.
-      # In einem frischen Klon gibt es den Cache nicht — und `exodus deps install`
-      # ist bis heute ein Stub (tut nichts, meldet nichts).
-      #
-      # Hier liegen die Pakete aber bereits im Container: die apt-Stufe hat sie
-      # installiert.  Also ZEIGT der Cache auf das System — ein Symlink je
-      # Paket, `payload -> /`.  Das ist ehrlicher als eine Kopie: es gibt nur
-      # EINE Fassung dieser Dateien, und sie liegt in der Wurzel.
-      - stage:
-          name: abhaengigkeiten_verknuepfen
-          timeout: 600000
-          run: "set -e; cd /ws/aiml; python3 -c \"import json,os;c=json.load(open('exodus.json'));n=0\nfor p in c.get('apt_packages',[]):\n    d=os.path.join('__exodus_cache','apt',p['name'],p.get('arch','amd64'),p['version']);os.makedirs(d,exist_ok=True);l=os.path.join(d,'payload')\n    if not os.path.islink(l): os.symlink('/',l); n+=1\nprint('verknuepft:',n,'von',len(c.get('apt_packages',[])))\"; ls __exodus_cache/apt | head -5; ls -l __exodus_cache/apt/llvm-18-dev/amd64/*/payload"
-
-      # Gebaut wird ALLES, geurteilt wird am ERGEBNIS: drei Konfigurationen in
-      # aiml sind hier nicht baubar und sagen das auch — zwei Repro-Faelle mit
-      # fest eingetragenem Host-Pfad, und der wasm-Lauf braucht emsdk (eine
-      # git-Abhaengigkeit, die niemand wiederherstellt).  Ein Bau, der daran
-      # scheitert, verschweigt, dass Compiler und Bibliothek fertig sind.
+      # Gebaut wird ALLES (`aiml build --all`), geurteilt wird am ERGEBNIS:
+      # Compiler und Laufzeitbibliothek muessen am Ende daliegen.
       - stage:
           name: aiml_bauen
           # Was diese Stufe braucht (aiml spec/62 §18.2, F62-126).  Geprueft
           # VOR dem ersten Befehl, einmal, und die Meldung nennt alles
           # Fehlende — statt nach fuenf Minuten eine fehlende Header-Datei.
-          requires: [git, "gcc>=13", python3, llvm-config-18]
+          requires: [git, "gcc>=13"]
           timeout: 5400000
           # Auch hier: mitlesen statt warten.  `tee` behaelt das volle
           # Protokoll fuer die Auswertung unten, `grep` laesst waehrenddessen
           # sehen, WAS gerade uebersetzt wird — 40 Minuten ohne eine Zeile sind
           # von einem Haenger nicht zu unterscheiden.
-          run: "set -e; cd /ws/aiml; export PATH=/opt/venv/bin:$PATH AIML_MEM_V3=1; exodus build --all 2>&1 | tee /ws/build.log | grep --line-buffered -E 'compiling |linking |ERROR|error:' || true; echo '== nicht baubar (mit Grund) =='; grep -E '_run_config.*ERROR' /ws/build.log | sed -E 's/.*for //; s/: \\[Errno 2\\] No such file or directory: /  → fehlt: /' | head -5; echo '== gebaut =='; grep -E 'linking' /ws/build.log | sed -E 's/.*linking //' | tr '\\n' ' '; echo; ls -lh out/aiml/aiml out/libaiml/libaiml.so"
+          run: "set -e; cd /ws/aiml; export AIML_MEM_V3=1; /opt/saat/bin/aiml build --all -j $(nproc) 2>&1 | tee /ws/build.log | grep --line-buffered -E 'compiling |linking |ERROR|error:' || true; ls -lh out/aiml/aiml out/libaiml/libaiml.so"
 
       # Die aiml-venv in die WURZEL legen — nur so reist sie im Abbild mit
       # (doc/spec/110 F110-112).  `aiml venv` (aiml spec/68) legt das ganze

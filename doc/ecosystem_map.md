@@ -1,4 +1,4 @@
-# Ökosystem-Karte: cosmos · ufo · kontor (· aiml/exodus)
+# Ökosystem-Karte: cosmos · ufo · kontor (· aiml)
 
 Stand 2026-10-29.  Diese Datei **zeigt** das Zusammenspiel; die Verträge stehen woanders und
 gehen vor: kontor `doc/ecosystem.md` (Wire-Formate), [spec/111](spec/111_ecosystem.md) (cosmos'
@@ -92,13 +92,13 @@ flowchart LR
         ukit["Layer-Kit: LayerKit<br/>KontorKit · LayoutKit"]
     end
 
-    %% ── aiml / exodus ───────────────────────────────────────
-    subgraph TOOL["aiml / exodus — Werkzeuge"]
+    %% ── aiml ───────────────────────────────────────
+    subgraph TOOL["aiml — Werkzeuge"]
         direction TB
         aimlc["aiml-Compiler<br/>JIT · Objekte"]
         libaiml["libaiml.so<br/>Laufzeit + LLVM"]
         venv["aiml-venv /opt/aiml<br/>bin · lib · lib/aiml · env"]
-        exodus["exodus build<br/>(Python; Ablösung durch aiml-exodus)"]
+        abuild["aiml build<br/>(Saat: fertiges aiml-Release)"]
     end
 
     %% ── Kanten: Menschen und Werkzeuge ──────────────────────
@@ -154,12 +154,12 @@ flowchart LR
     ulayer -->|"layer apply / --upper / --oci"| overlay
 
     %% ── Werkzeuge ───────────────────────────────────────────
-    exodus -->|"baut"| aimlc
-    exodus -->|"baut"| libaiml
+    abuild -->|"baut"| aimlc
+    abuild -->|"baut"| libaiml
     aimlc -->|"aiml venv"| venv
     venv -->|"Schicht /opt/aiml"| overlay
     libaiml -->|"in agent · cosmosd · kontor · ufo"| agent
-    rel -.->|"exodus pkg install (apt/conan/git)"| exrepo
+    rel -.->|"aiml build: gepinnte apt-/git-Pakete"| exrepo
 
     %% ── Identität ───────────────────────────────────────────
     cosmosd -->|"⟨bind/search⟩"| ldap
@@ -246,12 +246,12 @@ flowchart LR
         u10(["Als Paket verteilen<br/>package.sh · publish.sh"])
     end
 
-    subgraph UC_TOOL["aiml / exodus"]
+    subgraph UC_TOOL["aiml"]
         direction TB
-        t1(["Compiler + Laufzeit bauen<br/>exodus build"])
+        t1(["Compiler + Laufzeit bauen<br/>aiml build"])
         t2(["venv anlegen / aktualisieren<br/>aiml venv &lt;dir&gt;"])
         t3(["Paket importieren<br/>@name/… aus Tabelle"])
-        t4(["Abhängigkeiten installieren<br/>exodus pkg install (apt/conan/git)"])
+        t4(["Abhängigkeiten holen<br/>aiml build (apt-Pins, git)"])
     end
 
     dev --- c1 & c2 & c5 & c4 & c7 & c8 & c9 & u1 & u2 & u3 & u9 & t3
@@ -618,10 +618,9 @@ flowchart TB
 
     subgraph P1["Pipeline aiml_vom_base"]
         direction TB
-        s1["apt_installieren<br/>gcc · llvm-18 · libssl · …"] --> s2["venv_bauen<br/>/opt/venv (Python)"]
-        s2 --> s3["exodus_installieren<br/>pip install . (fest, nicht -e)"]
-        s3 --> s4["aiml_klonen · abhaengigkeiten_verknuepfen"]
-        s4 --> s5["aiml_bauen<br/>exodus build --all (Python-exodus, einmal)"]
+        s1["apt_installieren<br/>gcc · libssl · …"] --> s2["saat_holen<br/>aiml-Release → /opt/saat"]
+        s2 --> s4["aiml_klonen"]
+        s4 --> s5["aiml_bauen<br/>/opt/saat/bin/aiml build --all"]
         s5 --> s6["aiml_ablegen<br/>aiml venv /opt/aiml"]
         s6 --> s7["nachweis<br/>. /opt/aiml/env; aiml hallo.aiml"]
     end
@@ -643,9 +642,7 @@ flowchart TB
     end
     w3 -->|"package.published"| camp(["Rebuild-Kampagne (Diagramm 6)"])
 
-    future["aiml-exodus (in aiml)<br/>build · link · pkg install"]
-    venv -.->|"ersetzt Python-exodus ab dem zweiten Bau"| future
-    future -.->|"Pakete nach lib/aiml/"| venv
+    venv -->|"aiml venv install: Pakete nach lib/aiml/"| venv
 ```
 
 ### 10.1 Die ganze Kette in einem Lauf — `pipelines/trio_vom_base.yaml`
@@ -661,8 +658,7 @@ flowchart TB
     base[("ubuntu-base")] --> a1
     subgraph T["Pipeline trio_vom_base"]
         direction TB
-        a1["apt · exodus einbauen"] --> a2["abhaengigkeiten_holen<br/>exodus pkg install"]
-        a2 --> a3["aiml_bauen<br/>exodus build --all"]
+        a1["apt · saat_holen"] --> a3["aiml_bauen<br/>/opt/saat/bin/aiml build --all"]
         a3 --> a4["aiml_ablegen<br/>aiml venv /opt/aiml"]
         a4 --> a5["aiml_testen<br/>Xvfb + script -qec: der ganze Korpus"]
         a5 --> a6["werkzeuge_bauen<br/>aiml venv install ufo|kontor|cosmos --path"]
@@ -726,10 +722,10 @@ flowchart LR
 ## Offene Punkte, die in den Diagrammen gestrichelt sind
 
 - Die **aiml-Pakettabelle** (`aiml.packages.json`, aiml spec/21 §3.1) schreibt `aiml venv …
-  install` — aus git und seit 2026-10-31 auch aus kontor (spec/68 §6.1).  `exodus pkg install`
-  bleibt bei apt/conan/git; `exodus deps` ist ein leerer Stub (rc 2).  Offen ist nur noch, wer von
-  beiden das Thema **besitzt**: solange spec/21 §3.1 „exodus pkg install" verspricht und der
-  Compiler in seiner Fehlermeldung dorthin zeigt, sagen Spec und Umsetzung Verschiedenes.
+  install` — aus git und seit 2026-10-31 auch aus kontor (spec/68 §6.1).  Das Python-Werkzeug
+  exodus ist seit 2026-12-09 überall abgelöst: die apt-Pins und git-Pakete aus `exodus*.json`
+  holt `aiml build` selbst.  Die Dateinamen `exodus*.json` und `__exodus_cache` bleiben als
+  Format von aiml.
 - `from_code:` im Katalog (F111-5).
 - Der **Schritt-Cache hängt nicht im Lauf-Pfad**: `ActionCache` und `StepRunner` sind gebaut,
   getestet und in `server_state` angelegt, aber `StepScheduler` baut nie einen `StepDef`, und

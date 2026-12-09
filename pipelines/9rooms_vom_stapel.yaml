@@ -6,8 +6,8 @@
 # gelesen wird aus ihnen, geschrieben immer in die eigene Schicht.  Das spart
 # das Schneiden (2,7 GB durch tar+gzip) und das Auslegen auf der anderen Seite.
 #
-# Was der Unterbau mitbringt: die apt-Pakete, /opt/venv mit exodus — und, wenn
-# der andere Lauf die Stufe `aiml_ablegen` hatte, die aiml-venv unter /opt/aiml.
+# Was der Unterbau mitbringt: die apt-Pakete — und, wenn der andere Lauf
+# die Stufe `aiml_ablegen` hatte, die aiml-venv unter /opt/aiml.
 # Der GEBAUTE Compiler liegt sonst im Arbeitsplatz jenes Laufs; der ist von
 # hier aus sichtbar, weil der Arbeitsbereich des Wirts in jedem Container
 # unter /work haengt (doc/spec/110 F110-110).  Beide Faelle sind unten
@@ -28,7 +28,7 @@
       - stage:
           name: unterbau_zeigen
           timeout: 120000
-          run: "set -e; echo '== Wurzel =='; cat /etc/os-release | head -2; echo '== aus dem Unterbau =='; ls -d /opt/venv /opt/aiml 2>/dev/null || true; git --version; gcc --version | head -1; /opt/venv/bin/exodus --help | head -3; echo '== Arbeitsbereich des Wirts =='; ls /work | head -5"
+          run: "set -e; echo '== Wurzel =='; cat /etc/os-release | head -2; echo '== aus dem Unterbau =='; ls -d /opt/aiml 2>/dev/null || true; git --version; gcc --version | head -1; echo '== Arbeitsbereich des Wirts =='; ls /work | head -5"
 
       # Den Compiler FINDEN, nicht vermuten: erst die aiml-venv in der Wurzel
       # (dort liegt sie, wenn `aiml_ablegen` lief — aiml spec/68), sonst der Bau
@@ -41,17 +41,6 @@
           name: compiler_verdrahten
           timeout: 300000
           run: "set -e; HOSTDIR=/media/nikolai/95a208ef-ffa2-478b-abdd-ff394baa6a76/projects/python/test; mkdir -p $HOSTDIR; [ -L $HOSTDIR/aiml ] && rm $HOSTDIR/aiml; if [ -f /opt/aiml/env ]; then . /opt/aiml/env; mkdir -p $HOSTDIR/aiml/out/aiml $HOSTDIR/aiml/out/libaiml; ln -sfn $AIML $HOSTDIR/aiml/out/aiml/aiml; ln -sfn $AIML_VENV/lib/libaiml.so $HOSTDIR/aiml/out/libaiml/libaiml.so; echo \"Compiler: venv $AIML_VENV\"; else SRC=/work/aiml-vom-Base-Image-5/ws/aiml; [ -x $SRC/out/aiml/aiml ] || { echo \"kein Compiler gefunden (weder die venv /opt/aiml noch /work/<lauf>/ws/aiml)\" >&2; exit 1; }; ln -sfn $SRC $HOSTDIR/aiml; echo $SRC/out/libaiml > /etc/ld.so.conf.d/aiml.conf; ldconfig; echo \"Compiler: $SRC (Bau eines frueheren Laufs)\"; fi; ls -lhL $HOSTDIR/aiml/out/aiml/aiml $HOSTDIR/aiml/out/libaiml/libaiml.so"
-
-      # Der Unterbau kann eine venv mit EDITIERBAREM exodus tragen (`pip -e`):
-      # dann steht in ihr nur ein Verweis auf /ws/exodus — und /ws gehoert dem
-      # Lauf, nicht dem Stapel (doc/spec/110 F110-111).  Hier wird der Verweis
-      # wieder gueltig gemacht, indem der Arbeitsplatz des anderen Laufs an
-      # dieselbe Stelle gelegt wird.  Seit `aiml_vom_base` fest einbaut
-      # (`pip install .`) ist das fuer neue Stapel nicht mehr noetig.
-      - stage:
-          name: exodus_pruefen
-          timeout: 300000
-          run: "set -e; if ! /opt/venv/bin/exodus --help >/dev/null 2>&1; then echo 'venv traegt einen EDITIERBAREN Einbau — Arbeitsplatz des Unterbaus wird eingehaengt'; ln -sfn /work/aiml-vom-Base-Image-5/ws/exodus /ws/exodus; fi; /opt/venv/bin/exodus --help | head -3"
 
       - stage:
           name: 9rooms_klonen
@@ -73,12 +62,12 @@
       - stage:
           name: werkzeug_bauen
           timeout: 1800000
-          # Ein kleines Ziel zuerst: es beweist die Kette (exodus findet den
+          # Ein kleines Ziel zuerst: es beweist die Kette (aiml build findet den
           # Compiler, der Compiler seine Bibliothek) in Minuten statt in einer
           # Stunde.
-          run: "set -e; cd /ws/9rooms; export PATH=/opt/venv/bin:$PATH AIML_MEM_V3=1; exodus build -c exodus-cardexport.json 2>&1 | grep --line-buffered -E 'compiling |linking |ERROR|error:' || true; ls -lh card_export 2>/dev/null || ls -lh out/*/ 2>/dev/null | head -5"
+          run: "set -e; cd /ws/9rooms; . /opt/aiml/env; export AIML_MEM_V3=1; aiml build -c exodus-cardexport.json 2>&1 | grep --line-buffered -E 'compiling |linking |ERROR|error:' || true; ls -lh card_export 2>/dev/null || ls -lh out/*/ 2>/dev/null | head -5"
 
       - stage:
           name: spiel_bauen
           timeout: 5400000
-          run: "set -e; cd /ws/9rooms; export PATH=/opt/venv/bin:$PATH AIML_MEM_V3=1; exodus build -c exodus-game.json 2>&1 | tee /ws/9rooms_build.log | grep --line-buffered -E 'compiling |linking |ERROR|error:' || true; echo '== gebaut =='; grep -E 'linking' /ws/9rooms_build.log | sed -E 's/.*linking //' | tr '\n' ' '; echo"
+          run: "set -e; cd /ws/9rooms; . /opt/aiml/env; export AIML_MEM_V3=1; aiml build -c exodus-game.json 2>&1 | tee /ws/9rooms_build.log | grep --line-buffered -E 'compiling |linking |ERROR|error:' || true; echo '== gebaut =='; grep -E 'linking' /ws/9rooms_build.log | sed -E 's/.*linking //' | tr '\n' ' '; echo"

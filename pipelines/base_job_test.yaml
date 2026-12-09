@@ -7,4 +7,4 @@
       - stage:
           name: welcher_unterbau
           timeout: 120000
-          run: "set -e; gcc --version | head -1; ls -d /opt/venv; echo 'Unterbau steht'"
+          run: "set -e; gcc --version | head -1; ls -d /opt/aiml; echo 'Unterbau steht'"

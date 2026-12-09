@@ -468,7 +468,7 @@
             # Eine LANGE Zeile gehoert in die Probe: nur so zeigt die Aufnahme, ob
             # der waagerechte Balken erscheint und ob die Schrift den Rahmen
             # beruehrt (gemeldet 22.10.2026).
-            - call: [jscr.scene.set_text, "log_box", "+ cc -c src/main.c\ncc1: error: unknown option\n+ /opt/venv/bin/exodus build --all --config exodus-client.json --jobs 8 --target wasm32-unknown-emscripten --sysroot /opt/emsdk/upstream/emscripten/cache/sysroot\nmake: *** [main.o] Error 1\n"]
+            - call: [jscr.scene.set_text, "log_box", "+ cc -c src/main.c\ncc1: error: unknown option\n+ aiml build --all --config exodus-client.json --jobs 8 --target wasm32-unknown-emscripten --sysroot /opt/emsdk/upstream/emscripten/cache/sysroot\nmake: *** [main.o] Error 1\n"]
             - decl: [jshl, ptr<ShellScreen>, { new: ShellScreen }]
             - call: [shell_for, jshl, want]
             - decl: [envm2, map<string:string>, { call: [sys.env] }]
