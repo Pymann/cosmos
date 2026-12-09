@@ -44,15 +44,15 @@
           # Fortschrittsbalken raus, die ohne Terminal nur Steuerzeichen sind.
           run: "set -e; export DEBIAN_FRONTEND=noninteractive; apt-get update; apt-get install -y --no-install-recommends -o Dpkg::Use-Pty=0 ca-certificates curl git build-essential cmake ninja-build pkg-config zlib1g-dev libssl-dev libyaml-cpp-dev llvm-18-dev libclang-18-dev libbrotli-dev libzstd-dev liblz4-dev libzip-dev libassimp-dev libgl-dev libglew-dev libglfw3-dev libglu1-mesa-dev libvulkan-dev libglm-dev libpng-dev libwebp-dev libstb-dev libopenblas-dev libxtst-dev libcap-dev libseccomp-dev libssh-dev; echo '== installiert =='; git --version; gcc --version | head -1; echo '== Pakete nachher =='; (dpkg -l 2>/dev/null | grep -c '^ii' || true)"
 
-      # Die SAAT: ein fertiges aiml-Release (dieselbe Fassung wie
-      # .github/ci/aiml-release), geprueft gegen seine .sha256.  Mit ihm baut
+      # Die SAAT: ein fertiges aiml-Release, geprueft gegen seine .sha256.
+      # Erst ab v2.0.0.11 kann eine Saat aiml selbst bauen (aiml #48).  Mit ihm baut
       # aiml sich selbst (aiml spec/68 Phase 2): `aiml build` holt die
       # gepinnten apt-Pakete selbst nach __exodus_cache und baut die
       # git-Pakete aus der Quelle.  Kein Python, kein exodus.
       - stage:
           name: saat_holen
           timeout: 900000
-          run: "set -e; TAG=v2.0.0.10; P=aiml-$TAG-linux-x86_64; cd /tmp; curl -fsSLO https://github.com/Pymann/aiml/releases/download/$TAG/$P.tar.gz; curl -fsSLO https://github.com/Pymann/aiml/releases/download/$TAG/$P.tar.gz.sha256; sha256sum -c $P.tar.gz.sha256; tar -xzf $P.tar.gz; rm -rf /opt/saat; $P/bin/aiml venv /opt/saat; cp --update=none $P/lib/*.so* /opt/saat/lib/; rm -rf $P $P.tar.gz*; /opt/saat/bin/aiml --version || true"
+          run: "set -e; TAG=v2.0.0.13; P=aiml-$TAG-linux-x86_64; cd /tmp; curl -fsSLO https://github.com/Pymann/aiml/releases/download/$TAG/$P.tar.gz; curl -fsSLO https://github.com/Pymann/aiml/releases/download/$TAG/$P.tar.gz.sha256; sha256sum -c $P.tar.gz.sha256; tar -xzf $P.tar.gz; rm -rf /opt/saat; $P/bin/aiml venv /opt/saat; cp --update=none $P/lib/*.so* /opt/saat/lib/; rm -rf $P $P.tar.gz*; /opt/saat/bin/aiml --version || true"
 
       - stage:
           name: aiml_klonen
