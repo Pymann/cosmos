@@ -81,7 +81,7 @@
       # ── 2. Login mit leeren Feldern: der Handler meldet es, kein Netz ─────
       - call: [drv.click, scene, "login_btn"]
       - call: [drv.expect_hit, "LoginScene[0]/login_btn"]
-      - call: [drv.wait_for_text, scene, "status_lbl", "erforderlich", 2000]
+      - call: [drv.wait_for_text, scene, "status_lbl", "required", 2000]
 
       # ── 3. Eingabefelder und Checkbox ────────────────────────────────────
       - call: [drv.click, scene, "email_input"]
@@ -123,7 +123,7 @@
       - call: [drv.type, "ab"]
       - call: [drv.click, scene, "reg_submit_btn"]
       - call: [drv.expect_hit, "LoginScene[0]/reg_submit_btn"]
-      - call: [drv.wait_for_text, scene, "reg_status", "mind. 3 Zeichen", 2000]
+      - call: [drv.wait_for_text, scene, "reg_status", "at least 3 characters", 2000]
 
       - call: [drv.focus, scene, "reg_nick_input"]
       - call: [drv.type, "c"]
@@ -135,7 +135,7 @@
       - call: [drv.expect_text, scene, "reg_nick_input", "abc"]
       - call: [drv.expect_checked, scene, "reg_disc_chk", 0]
       - call: [drv.click, scene, "reg_submit_btn"]
-      - call: [drv.wait_for_text, scene, "reg_status", "akzeptieren", 2000]
+      - call: [drv.wait_for_text, scene, "reg_status", "accept the terms", 2000]
 
       # ── 6. Terms-Overlay auf und zu ──────────────────────────────────────
       - call: [drv.click, scene, "reg_terms_link"]
