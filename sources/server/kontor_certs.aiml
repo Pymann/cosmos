@@ -1,0 +1,180 @@
+# KontorCerts — a short-lived kontor client certificate per stage, instead of
+# a token on the agent (doc/spec/112 §112.10).
+#
+# At claim_step a bound secret of kind `kontor_cert` holds cosmosd's OWN kontor
+# token (the declaration's file:/env:) and the scope prefix.  This class turns
+# it into what the agent gets: kontor signs the agent's CSR for
+# <prefix>/<job> and the stage's lease, and the item carries the certificate,
+# never the token.  At the report (or a release) the certificate is revoked.
+#
+#   POST   <kontor>/api/v1/run-certs {csr, scope, ttl_s}   → {serial, cert}
+#   DELETE <kontor>/api/v1/run-certs/<serial>
+#
+# cosmosd reaches kontor over HTTPS; a private kontor CA is trusted through
+# AIML_WSS_CA in cosmosd's environment (aiml spec/32_2, install.sh).
+#
+# Static-Check (aiml spec/49 §14): 1 model, 1 class.
+- import: "sources/models/step_dispatch.aiml"
+- import: "sources/models/step_secret.aiml"
+
+- model:
+    name: KontorCertAnswer
+    fields:
+      - [serial, string]
+      - [cert,   string]
+      - [error,  string]
+
+- class:
+    name: KontorCerts
+    members:
+      # stage id → "<serial>\n<kontor url>\n<token>" until the stage reports.
+      # Memory only: after a restart of cosmosd the certificates simply run
+      # out (minutes), which is the point of making them short.
+      - [issued, map<string:string>]
+    methods:
+      - def:
+          name: init
+          access: public
+          body:
+            - call: [<.issued.clear]
+
+      # json_text: a JSON string literal (PEM has newlines).
+      - def:
+          name: json_text
+          access: public
+          args: [[raw, string]]
+          return: { type: string, lifetime: producer }
+          body:
+            - decl: [esc, string, { call: [raw.replace, "\\", "\\\\"] }]
+            - set: [esc, { call: [esc.replace, "\"", "\\\""] }]
+            - set: [esc, { call: [esc.replace, "\n", "\\n"] }]
+            - set: [esc, { call: [esc.replace, "\r", ""] }]
+            - return: "\"${esc}\""
+
+      # ttl_of: the stage's own limit plus two minutes for the report; without
+      # one an hour.  kontor caps it again (run_certs.max_ttl_s).
+      - def:
+          name: ttl_of
+          access: public
+          args: [[timeout_ms, i32]]
+          return: i32
+          body:
+            - if: { condition: { le: [timeout_ms, 0] }, then: [{ return: 3600 }] }
+            - decl: [secs, i32, { +: [{ /: [timeout_ms, 1000] }, 120] }]
+            - if: { condition: { gt: [secs, 3600] }, then: [{ return: 3600 }] }
+            - return: secs
+
+      # scope_of: <prefix>/<job>; a job id is a safe path segment already.
+      - def:
+          name: scope_of
+          access: public
+          args: [[prefix, string], [job, string]]
+          return: { type: string, lifetime: producer }
+          body:
+            - decl: [base, string, prefix]
+            - if: { condition: { call: [base.ends_with, "/"] }, then: [{ set: [base, { call: [base.substr, 0, { -: [base.len, 1] }] }] }] }
+            - return: "${base}/${job}"
+
+      # ask: one certificate from kontor.
+      - def:
+          name: ask
+          access: public
+          args: [[url, string], [token, string], [csr, string], [scope, string], [ttl, i32]]
+          return: { type: KontorCertAnswer, lifetime: producer }
+          body:
+            - decl: [out, KontorCertAnswer]
+            - decl: [target, url, { call: [http.parse_url, "${url}/api/v1/run-certs"] }]
+            - decl: [client, http_client_handle, { call: [http.new_request, "POST", target] }]
+            - call: [client.headers.set, "Authorization", "Bearer ${token}"]
+            - call: [client.headers.set, "Content-Type", "application/json"]
+            - call: [client.headers.set, "User-Agent", "cosmosd"]
+            - set: [client.body, "{\"csr\":${{ call: [<.json_text, csr] }},\"scope\":${{ call: [<.json_text, scope] }},\"ttl_s\":${ttl}}"]
+            - set: [client.timeout, 10000]
+            - decl: [resp, http_response_handle, { call: [client.send] }]
+            - if:
+                condition: { eq: [resp, null] }
+                then:
+                  - set: [out.error, "kontor ${url} not reachable (TLS: is its CA in AIML_WSS_CA?)"]
+                  - return: out
+            - decl: [code, i32, resp.status]
+            - decl: [body, string, resp.body]
+            - if:
+                condition: { neq: [code, 201] }
+                then:
+                  - set: [out.error, "kontor refused the run certificate for ${scope} (HTTP ${code}): ${body}"]
+                  - return: out
+            - decl: [doc, ptr<yaml_doc>, { call: [yaml.parse, body] }]
+            - decl: [root, ptr<yaml_node>, { call: [yaml.root, doc] }]
+            - set: [out.serial, { call: [yaml.scalar, { call: [yaml.get, root, "serial"] }] }]
+            - set: [out.cert, { call: [yaml.scalar, { call: [yaml.get, root, "cert"] }] }]
+            - call: [yaml.free, doc]
+            - if: { condition: { eq: [out.cert.len, 0] }, then: [{ set: [out.error, "kontor answered without a certificate"] }] }
+            - return: out
+
+      # issue_all: every kontor_cert item of `out` becomes a certificate for
+      # `csr`.  An item it cannot turn into one ends the stage (F115-12).
+      - def:
+          name: issue_all
+          access: public
+          static_off: ["str_cmp"]
+          args: [[out, ref<StepAssignment>], [csr, string], [job, string], [url, string]]
+          body:
+            - decl: [items, list<StepSecret>]
+            - decl: [six, i32, 0]
+            - decl: [problem, string, ""]
+            - while:
+                condition: { lt: [six, out.secrets.len] }
+                body:
+                  - decl: [item, StepSecret, { at: [out.secrets, six] }]
+                  - set: [six, { +: [six, 1] }]
+                  - if:
+                      condition: { '&&': [{ eq: [item.kind, "kontor_cert"] }, { eq: [problem.len, 0] }] }
+                      then:
+                        - decl: [token, string, item.value]
+                        - set: [item.value, ""]
+                        - decl: [scope, string, { call: [<.scope_of, item.user, job] }]
+                        - set: [item.user, scope]
+                        - if: { condition: { eq: [url.len, 0] }, then: [{ set: [problem, "secret ${item.env}: kind kontor_cert needs config.kontor.url (doc/spec/112 §112.10)"] }] }
+                        - if: { condition: { '&&': [{ eq: [problem.len, 0] }, { eq: [csr.len, 0] }] }, then: [{ set: [problem, "secret ${item.env}: this agent sent no CSR - it is older than the server; renew it (doc/spec/112 §112.10)"] }] }
+                        - if:
+                            condition: { eq: [problem.len, 0] }
+                            then:
+                              - decl: [got, KontorCertAnswer, { call: [<.ask, url, token, csr, scope, { call: [<.ttl_of, out.timeout_ms] }] }]
+                              - if:
+                                  condition: { gt: [got.error.len, 0] }
+                                  then: [{ set: [problem, "secret ${item.env}: ${got.error}"] }]
+                                  else:
+                                    - set: [item.cert, got.cert]
+                                    - call: [<.issued.set, out.stage_id, "${got.serial}\n${url}\n${token}"]
+                                    - call: [log.info, "[kontor-cert] ${out.stage_name}: certificate ${got.serial} for ${scope}"]
+                  - call: [items.push, item]
+            - set: [out.secrets, items]
+            - if: { condition: { gt: [problem.len, 0] }, then: [{ set: [out.secret_error, problem] }] }
+
+      # revoke: the stage has reported or was given back.  Best effort: a
+      # certificate that cannot be revoked runs out by itself.
+      - def:
+          name: revoke
+          access: public
+          args: [[stage_id, string]]
+          body:
+            - if: { condition: { eq: [{ call: [<.issued.has, stage_id] }, 0] }, then: [{ return: null }] }
+            - decl: [row, string, { call: [<.issued.get, stage_id] }]
+            - call: [<.issued.delete, stage_id]
+            - decl: [parts, list<string>, { call: [row.split, "\n"] }]
+            - if: { condition: { lt: [parts.len, 3] }, then: [{ return: null }] }
+            - decl: [serial, string, { at: [parts, 0] }]
+            - decl: [base, string, { at: [parts, 1] }]
+            - decl: [token, string, { at: [parts, 2] }]
+            - decl: [target, url, { call: [http.parse_url, "${base}/api/v1/run-certs/${serial}"] }]
+            - decl: [client, http_client_handle, { call: [http.new_request, "DELETE", target] }]
+            - call: [client.headers.set, "Authorization", "Bearer ${token}"]
+            - call: [client.headers.set, "User-Agent", "cosmosd"]
+            - set: [client.timeout, 5000]
+            - decl: [resp, http_response_handle, { call: [client.send] }]
+            - decl: [code, i32, 0]
+            - if: { condition: { neq: [resp, null] }, then: [{ set: [code, resp.status] }] }
+            - if:
+                condition: { eq: [code, 204] }
+                then: [{ call: [log.info, "[kontor-cert] ${stage_id}: certificate ${serial} revoked"] }]
+                else: [{ call: [log.warn, "[kontor-cert] ${stage_id}: certificate ${serial} not revoked (HTTP ${code}) - it runs out by itself"] }]

@@ -12,3 +12,12 @@
 - catalog:
     from_dir:
       - path: pipelines
+
+# doc/spec/112 §112.10: hochladende Stufen binden `kontor_upload` und bekommen
+# pro Lauf ein Zertifikat fuer generic/cosmos/<job>; die Datei kontor-issuer.token
+# ist cosmosds eigener kontor-Zugang und geht nie an den Agenten.  install.sh
+# setzt die Adresse ein.
+- config:
+    kontor: { url: "@KONTOR_URL@" }
+    secrets:
+      - secret: { name: kontor_upload, kind: kontor_cert, file: kontor-issuer.token, scope: generic/cosmos, ca: kontor-ca.pem }

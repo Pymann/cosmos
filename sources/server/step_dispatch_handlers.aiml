@@ -55,6 +55,13 @@
                       - decl: [bound_set, StepSecretSet, { call: [<.cluster.secrets.bind, binds, cfg.secrets, <.seckinds] }]
                       - set: [out.secrets, bound_set.items]
                       - set: [out.secret_error, bound_set.error]
+                      # doc/spec/112 §112.10: a kontor_cert binding becomes a
+                      # certificate for the agent's CSR; the token stays here.
+                      - if:
+                          condition: { eq: [out.secret_error.len, 0] }
+                          then:
+                            - decl: [crun, PipelineRun, { call: [<.cluster.run_of, out.run_id] }]
+                            - call: [<.kcerts.issue_all, out, req.csr, crun.job_id, cfg.kontor.url]
                 # aiml spec/62 §18.7: a stage kept in kontor gets the server's
                 # kontor (config.kontor) — address and token are the
                 # server's, the pipeline only names the place.
@@ -129,6 +136,8 @@
                 # Protokoll schliessen (F103-19) — auch bei einem verspaeteten
                 # Bericht: die Datei gehoert der Stufe, nicht der Annahme.
                 - call: [<.runs.finish, req.stage_id, req.exit_code]
+                # doc/spec/112 §112.10: the stage's kontor certificate ends here.
+                - call: [<.kcerts.revoke, req.stage_id]
                 # doc/spec/113 F113-1..3, F113-5: an accepted report marks the step
                 # magenta when its output carries aiml's version-mismatch line,
                 # and clears magenta when this attempt no longer does.
@@ -172,6 +181,7 @@
                       - call: [session.reply_rpc, rpc, "set_result", 0, ack]
                       - return: []
                 - decl: [gave, i32, { call: [<.cluster.release_for, req.run_id, req.stage_id, req.agent_id, req.attempt] }]
+                - if: { condition: { eq: [gave, 1] }, then: [{ call: [<.kcerts.revoke, req.stage_id] }] }
                 - set: [ack.accepted, gave]
                 - if:
                     condition: { eq: [gave, 1] }

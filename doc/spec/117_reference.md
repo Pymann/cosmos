@@ -212,7 +212,10 @@ definiert aiml `spec/62`, nicht cosmos.
 
 **`install.sh`** (§112.4): `--from <dir>` (Checkout mit den gebauten Programmen; Vorgabe dieses
 Repo), `--venv <dir>` (aiml-venv; Vorgabe `$AIML_VENV`), `--kontor-url <url>` (Vorgabe
-`https://127.0.0.1:8443`), `--kontor-ca <datei>`, `--kontor-token-file <datei>`,
+`https://127.0.0.1:8443`), `--kontor-ca <datei>` (auch für cosmosd: `/etc/cosmos/kontor-ca.pem`,
+`AIML_WSS_CA`), `--kontor-issuer-token-file <datei>` (alt: `--kontor-token-file`; das Token, mit
+dem cosmosd Run-Zertifikate bestellt, `/etc/cosmos/kontor-issuer.token` 0640; ein altes
+`/etc/cosmos-agent/kontor.token` wird gelöscht, §112.10),
 `--admin-email <adresse>` (Vorgabe `admin@cosmos.local`), `--no-start`.  `cosmos-svcproxy` wird
 mitinstalliert, wenn er im Checkout liegt; fehlt er, gibt es auf dem Knoten keine festen
 Dienst-Ports.  **`uninstall.sh`**: `--purge` nimmt auch Daten und Zugänge.

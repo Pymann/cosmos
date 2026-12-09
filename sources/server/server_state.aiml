@@ -58,6 +58,7 @@
 - import: "sources/auth/api_token_store.aiml"        # API-Tokens (doc/spec/111 §111.7)
 - import: "sources/server/git_store.aiml"           # config.git + Repository-Jobs (doc/spec/114)
 - import: "sources/server/secret_kinds.aiml"        # kinds of the declared secrets (doc/spec/115)
+- import: "sources/server/kontor_certs.aiml"        # a kontor certificate per stage (doc/spec/112 §112.10)
 - import: "sources/server/casc_store.aiml"           # erklaerte Konfiguration (doc/spec/111)
 - import: "sources/server/casc_catalog.aiml"         # … ihr Katalog-Teil + start_job_now
 - import: "sources/server/casc_handlers.aiml"        # config_plan/apply/read + API-Token-RPCs
@@ -316,10 +317,10 @@
       - { class: RpcHandlerBase, instance: run_job,  sees: [cluster, auth, submitter], implements: [mirror.RpcHandler] }
       # doc/spec/106 §106.6: die Parameter eines Jobs setzen.
       - { class: RpcHandlerBase, instance: set_job_params, sees: [cluster, auth, submitter], implements: [mirror.RpcHandler] }
-      - { class: RpcHandlerBase, instance: claim_step,   sees: [cluster, agents, runs, casc, seckinds], implements: [mirror.RpcHandler] }
-      - { class: RpcHandlerBase, instance: report_step,  sees: [cluster, agents, runs], implements: [mirror.RpcHandler] }
+      - { class: RpcHandlerBase, instance: claim_step,   sees: [cluster, agents, runs, casc, seckinds, kcerts], implements: [mirror.RpcHandler] }
+      - { class: RpcHandlerBase, instance: report_step,  sees: [cluster, agents, runs, kcerts], implements: [mirror.RpcHandler] }
       - { class: RpcHandlerBase, instance: renew_lease,  sees: [cluster, agents], implements: [mirror.RpcHandler] }
-      - { class: RpcHandlerBase, instance: release_step, sees: [cluster, agents], implements: [mirror.RpcHandler] }
+      - { class: RpcHandlerBase, instance: release_step, sees: [cluster, agents, kcerts], implements: [mirror.RpcHandler] }
       # doc/spec/116: Dienste.  Agent-Seite wie die Schritte, Nutzer-Seite wie run_pipeline.
       - { class: RpcHandlerBase, instance: claim_service,  sees: [cluster, agents], implements: [mirror.RpcHandler] }
       - { class: RpcHandlerBase, instance: renew_service,  sees: [cluster, agents], implements: [mirror.RpcHandler] }
@@ -356,6 +357,12 @@
       - class: SecretKinds
         instance: seckinds
         constructor: [init, db_dir]
+
+      # doc/spec/112 §112.10: kontor certificates per stage — issued by
+      # claim_step, revoked by report_step and release_step.
+      - class: KontorCerts
+        instance: kcerts
+        constructor: [init]
 
       - class: CascStore
         instance: casc

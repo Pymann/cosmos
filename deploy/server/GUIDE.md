@@ -16,7 +16,9 @@ Alles unten läuft **auf dem Server**.  Dauer: etwa 20 Minuten, davon das meiste
 - Etwa 500 MB freier Platz (Programme, Bibliotheken).
 - Eine **aiml-venv** — z. B. die, mit der kontor gebaut wurde.  Woran man sie erkennt:
   sie hat eine Datei `env` und `lib/libaiml.so`.  Keine zur Hand?  Dann in Schritt 2 neu holen.
-- Ein **kontor-Token mit der Rolle `writer`** (Schritt 4).
+- Ein **kontor-Token mit der Rolle `writer@generic/cosmos`** für cosmosd (Schritt 4).  Es bleibt
+  bei cosmosd; der Agent bekommt nie ein Token, nur pro Lauf ein Zertifikat für Minuten.
+- kontor mit **TLS** und eingeschalteten Run-Zertifikaten (`run_certs`, Vorgabe an; kontor README).
 
 Prüfen, dass die Ports frei sind (cosmos nimmt 8770 und 8771, beide nur auf 127.0.0.1):
 
@@ -73,16 +75,20 @@ ls -l cosmosd cosmos-api agent          # alle drei müssen da sein
 Auf 2–4 Kernen dauert das einige Minuten.  Wer kontor und 9rooms dabei nicht ausbremsen will:
 `nice -n 10 aiml build …`.
 
-## 4. kontor-Token für den Agenten anlegen
+## 4. kontor-Token für cosmosd anlegen
 
-Pipelines auf dem Agenten laden mit diesem Token nach kontor hoch.  Jeder Schritt auf dem Agenten kann es lesen —
-darum ein **eigenes** Token, nur mit `writer`, nicht dein Admin-Token.  Mit deinem
-kontor-Admin-Token:
+Auf dem Agenten liegt **kein** kontor-Token (doc/spec/112 §112.10).  Ein Schritt, der hochlädt,
+bindet das Geheimnis `kontor_upload`; dann erzeugt der Agent einen privaten Schlüssel, cosmosd
+lässt kontor dafür ein Zertifikat ausstellen — gültig nur für diesen Lauf (Minuten), nur unter
+`generic/cosmos/<job>` und nur zum Hochladen — und widerruft es, sobald der Schritt fertig ist.
+
+Das Token hier braucht nur **cosmosd**, um diese Zertifikate zu bestellen.  Darum `writer` nur
+auf `generic/cosmos`, nicht dein Admin-Token.  Mit deinem kontor-Admin-Token:
 
 ```bash
 read -rs KADMIN; echo                   # kontor-Admin-Token einfügen, Enter
 curl -sS -X POST -H "Authorization: Bearer $KADMIN" \
-     --data '{"label":"cosmos-agent","roles":["writer"]}' \
+     --data '{"label":"cosmosd","roles":["writer@generic/cosmos"]}' \
      https://127.0.0.1:8443/api/v1/tokens
 unset KADMIN
 ```
@@ -90,13 +96,14 @@ unset KADMIN
 Aus der Antwort das Feld `token` in eine Datei legen (nicht in die Shell-History):
 
 ```bash
-install -m 600 /dev/null ~/kontor-writer.token
-nano ~/kontor-writer.token               # Token einfügen, speichern
+install -m 600 /dev/null ~/kontor-issuer.token
+nano ~/kontor-issuer.token               # Token einfügen, speichern
 ```
 
 **Selbstsigniertes Zertifikat?**  Dann scheitert `curl` oben mit einem Zertifikatsfehler.  Das
 Zertifikat von kontor (die `.crt`/`.pem`-Datei, mit der kontor startet) brauchst du dann in
-Schritt 6 als `--kontor-ca`; für den `curl` oben `--cacert <datei>` anhängen.
+Schritt 6 als `--kontor-ca`; für den `curl` oben `--cacert <datei>` anhängen.  Run-Zertifikate
+brauchen kontor über HTTPS; ohne TLS stellt kontor keine aus.
 
 ## 5. Eigene Pipelines (optional, auch später)
 
@@ -109,8 +116,10 @@ sudo systemctl restart cosmosd
 sudo cosmosctl jobs
 ```
 
-Ein Schritt legt eine Datei so in kontor ab: `/usr/local/libexec/cosmos/kontor-blob put <datei>
-<pfad>` (landet unter `/generic/<pfad>`).  Soll ein Job nach Zeitplan laufen, gehört er
+Ein Schritt legt eine Datei so in kontor ab: er bindet `secrets: [{ name: kontor_upload, env:
+KONTOR }]` und ruft `/usr/local/libexec/cosmos/kontor-blob put <datei> <pfad>` (landet unter
+`/generic/<pfad>`).  `<pfad>` muss unter `$KONTOR_SCOPE` ohne `generic/` liegen, also
+`cosmos/<job>/…`.  Ohne das Geheimnis hat der Schritt keinen Zugang zu kontor.  Soll ein Job nach Zeitplan laufen, gehört er
 stattdessen als `job:` mit `interval_s` in `/etc/cosmos/cosmos.yaml` (die Datei zeigt, wie).
 
 ## 6. Einrichten
@@ -119,7 +128,7 @@ stattdessen als `job:` mit `interval_s` in `/etc/cosmos/cosmos.yaml` (die Datei 
 sudo deploy/server/install.sh \
      --venv "$AIML_VENV" \
      --kontor-url https://127.0.0.1:8443 \
-     --kontor-token-file ~/kontor-writer.token
+     --kontor-issuer-token-file ~/kontor-issuer.token
 #    --kontor-ca /pfad/zu/kontor.crt        ← nur bei selbstsigniertem Zertifikat
 ```
 
@@ -127,10 +136,11 @@ Das Skript erzählt, was es tut (Schritte 0–10).  Am Ende steht `Fertig.`  Bri
 es den Schritt, und es läuft kein Agent.  Es darf beliebig oft wiederholt werden; Tokens und
 deine Einstellungen bleiben stehen.
 
-Danach die Token-Kopien in deinem Home löschen — sie liegen jetzt unter `/etc/cosmos-agent/`:
+Ein altes `/etc/cosmos-agent/kontor.token` löscht das Skript.  Danach die Token-Kopie in deinem
+Home löschen — sie liegt jetzt als `/etc/cosmos/kontor-issuer.token` (nur root und cosmosd):
 
 ```bash
-shred -u ~/kontor-writer.token
+shred -u ~/kontor-issuer.token
 ```
 
 ## 7. Prüfen
@@ -203,6 +213,10 @@ kontor und 9rooms werden dabei nicht angefasst.  Was schon in kontor liegt, blei
 | `keine aiml-venv` | `sudo` vergisst die Umgebung: `--venv "$AIML_VENV"` mitgeben |
 | `Bibliotheken fehlen` | die venv ist unvollständig — neu holen (Schritt 2) |
 | `Isolation traegt nicht` | AppArmor: `sudo aa-status \| grep cosmos` muss `cosmos-bwrap` zeigen; `sudo dmesg \| grep DENIED` nennt, was fehlt |
-| `kontor-blob: PUT … → HTTP 401/403` | kontor-Token falsch oder ohne `writer`: `/etc/cosmos-agent/kontor.token` ersetzen |
+| `kontor-blob: kein Lauf-Zertifikat` | der Schritt bindet `kontor_upload` nicht: `secrets: [{ name: kontor_upload, env: KONTOR }]` |
+| `kontor-blob: … liegt nicht im Bereich des Zertifikats` | der Pfad liegt außerhalb `cosmos/<job>/`; das Zertifikat gilt nur dort |
+| Schritt endet mit 125, `kontor refused the run certificate (HTTP 401/403)` | das Token von cosmosd ist falsch oder ohne `writer@generic/cosmos`: `/etc/cosmos/kontor-issuer.token` ersetzen, `sudo systemctl restart cosmosd` |
+| … `(HTTP 409)` | kontor läuft ohne TLS oder mit `run_certs: { enabled: "false" }` |
+| … `not reachable (TLS …)` | cosmosd traut kontors Zertifikat nicht: `install.sh … --kontor-ca <crt>` |
 | `kontor-blob`: `SSL certificate problem` | `--kontor-ca` fehlt: `sudo deploy/server/install.sh --venv "$AIML_VENV" --kontor-ca <crt>` |
 | cosmosd startet nicht | `journalctl -u cosmosd -n 50` — meist ein Fehler in `/etc/cosmos/cosmos.yaml` (cosmosd startet absichtlich nicht mit kaputter Erklärung) |

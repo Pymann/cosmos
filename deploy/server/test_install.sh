@@ -1,5 +1,5 @@
 #!/bin/bash
-# Abnahme der Server-Einrichtung (doc/spec/112 §112.7) — auf einem frischen
+# Abnahme der Server-Einrichtung (doc/spec/112 §112.7, §112.10) — auf einem frischen
 # Ubuntu 24.04 mit systemd, das den kontor-Server spielt (CI-Job server-setup).
 #
 #   AIML_VENV=… [GH_TOKEN=…] deploy/server/test_install.sh
@@ -15,7 +15,7 @@ cd "$(dirname "$0")/../.." || exit 2
 ROOT="$PWD"
 WORK="$(mktemp -d)"; chmod 755 "$WORK"
 STUB_PORT=18443
-KURL="http://127.0.0.1:$STUB_PORT"
+KURL="https://127.0.0.1:$STUB_PORT"
 JOB=cat-blob_probe
 FAILS=0
 ok()   { echo "  ok   $*"; }
@@ -46,12 +46,20 @@ wait_run() {  # wait_run <run-id> → Status ausgeben
     echo "${st:-unbekannt}"
 }
 
-echo "== 1. kontor-Ersatz"
+echo "== 1. kontor-Ersatz (HTTPS, eigene CA, Lauf-Zertifikate wie kontor, §112.10)"
+# Das Token ist cosmosds Zugang (--kontor-issuer-token-file), NICHT der der Schritte.
 head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$WORK/kontor.token"
-python3 "$ROOT/test/kontor_stub.py" "$STUB_PORT" "$WORK/kontor" "$WORK/kontor.token" > "$WORK/stub.log" 2>&1 &
+openssl req -x509 -newkey rsa:2048 -nodes -subj "/CN=kontor-stub-ca" -days 2 \
+    -keyout "$WORK/kca.key" -out "$WORK/kontor-ca.pem" 2>/dev/null
+openssl req -newkey rsa:2048 -nodes -subj "/CN=kontor-stub" -keyout "$WORK/kontor.key" -out "$WORK/kontor.csr" 2>/dev/null
+printf 'subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\n' > "$WORK/kontor.ext"
+openssl x509 -req -in "$WORK/kontor.csr" -CA "$WORK/kontor-ca.pem" -CAkey "$WORK/kca.key" -CAcreateserial \
+    -days 2 -extfile "$WORK/kontor.ext" -out "$WORK/kontor.crt" 2>/dev/null
+python3 "$ROOT/test/kontor_stub.py" "$STUB_PORT" "$WORK/kontor" "$WORK/kontor.token" "$WORK/kontor.crt" "$WORK/kontor.key" > "$WORK/stub.log" 2>&1 &
 STUB_PID=$!
-for _ in $(seq 1 40); do curl -fs "$KURL/api/v1/health" >/dev/null 2>&1 && break; sleep 0.25; done
-check "kontor-Ersatz antwortet" curl -fs "$KURL/api/v1/health" -o /dev/null
+KCURL=(curl -fs --cacert "$WORK/kontor-ca.pem")
+for _ in $(seq 1 40); do "${KCURL[@]}" "$KURL/api/v1/health" >/dev/null 2>&1 && break; sleep 0.25; done
+check "kontor-Ersatz antwortet ueber HTTPS" "${KCURL[@]}" "$KURL/api/v1/health" -o /dev/null
 
 # Eine eigene Pipeline des Betreibers (from_dir, §112.5) und die Ueberbleibsel
 # einer frueheren Fassung (F112-16), so wie sie nach einem Update daliegen.
@@ -66,15 +74,19 @@ sudo tee /etc/cosmos/pipelines/blob_probe.yaml >/dev/null <<'YAML'
           name: blob
           requires: [curl, sha256sum]
           timeout: 120000
-          run: "set -e; head -c 4096 /dev/urandom > probe.bin; /usr/local/libexec/cosmos/kontor-blob put probe.bin probe/blob.bin; /usr/local/libexec/cosmos/kontor-blob has probe/blob.bin; /usr/local/libexec/cosmos/kontor-blob get probe/blob.bin back.bin; cmp probe.bin back.bin; ! /usr/local/libexec/cosmos/kontor-blob has probe/fehlt.bin; sha256sum probe.bin; echo blob-ok"
+          secrets:
+            - { name: kontor_upload, env: KONTOR }
+          run: "set -e; echo \"scope=$KONTOR_SCOPE\"; d=${KONTOR_SCOPE#generic/}; head -c 4096 /dev/urandom > probe.bin; /usr/local/libexec/cosmos/kontor-blob put probe.bin $d/blob.bin; /usr/local/libexec/cosmos/kontor-blob has $d/blob.bin; /usr/local/libexec/cosmos/kontor-blob get $d/blob.bin back.bin; cmp probe.bin back.bin; ! /usr/local/libexec/cosmos/kontor-blob has $d/fehlt.bin; ! /usr/local/libexec/cosmos/kontor-blob put probe.bin cosmos/anderer-job/blob.bin 2>/dev/null; sha256sum probe.bin; echo blob-ok"
 YAML
 echo '- pipeline: { name: aiml_to_kontor, steps: [ { stage: { name: alt, run: "false" } } ] }' | sudo tee /etc/cosmos/pipelines/aiml_to_kontor.yaml >/dev/null
 printf '#!/bin/sh\nexit 1\n' | sudo tee /usr/local/libexec/cosmos/aiml-mirror >/dev/null
 echo '#AIML_REPO=Pymann/aiml' | sudo tee /etc/cosmos-agent/aiml.env >/dev/null
+# Der pauschale Zugang einer frueheren Fassung (F112-26): er muss verschwinden.
+echo 'altes-writer-token-0123456789' | sudo tee /etc/cosmos-agent/kontor.token >/dev/null
 
 echo "== 2. install.sh"
 if ! sudo "$ROOT/deploy/server/install.sh" --venv "$AIML_VENV" --kontor-url "$KURL" \
-        --kontor-token-file "$WORK/kontor.token"; then
+        --kontor-ca "$WORK/kontor-ca.pem" --kontor-issuer-token-file "$WORK/kontor.token"; then
     fail "install.sh"; diagnose; exit 1
 fi
 ok "install.sh"
@@ -92,17 +104,24 @@ for old in /etc/cosmos/pipelines/aiml_to_kontor.yaml /usr/local/libexec/cosmos/a
 done
 check "Geheimnisse 0600 root" bash -c '[ "$(sudo stat -c %a:%U /etc/cosmos/api.token)" = 600:root ] && [ "$(sudo stat -c %a:%U /etc/cosmos/admin.password)" = 600:root ]'
 check "Agent-Token 0600 cosmos-agent" bash -c '[ "$(sudo stat -c %a:%U /var/lib/cosmos-agent/agent.token)" = 600:cosmos-agent ]'
+check "kein kontor-Token mehr unter /etc/cosmos-agent (F112-26)" sudo test ! -e /etc/cosmos-agent/kontor.token
+check "kontor.env nennt kein Token" bash -c '! sudo grep -q TOKEN /etc/cosmos-agent/kontor.env'
+check "Token von cosmosd 0640 root:cosmos" bash -c '[ "$(sudo stat -c %a:%U:%G /etc/cosmos/kontor-issuer.token)" = 640:root:cosmos ]'
 
 echo "== 4. Pipeline legt mit kontor-blob ab (§112.5)"
 run1="$(sudo cosmosctl run "$JOB" | tail -1)"
 echo "       Lauf $run1"
 st="$(wait_run "$run1")"
 check "Lauf $JOB done (war: $st)" [ "$st" = "done" ]
-blob="$WORK/kontor/generic/probe/blob.bin"
-check "kontor hat probe/blob.bin" [ -f "$blob" ]
+blob="$WORK/kontor/generic/cosmos/$JOB/blob.bin"
+check "kontor hat cosmos/$JOB/blob.bin (im Bereich des Jobs)" [ -f "$blob" ]
+serial="$(sed -n "s|^ISSUE \([0-9a-f]*\) generic/cosmos/$JOB .*|\1|p" "$WORK/kontor/puts.log" | head -1)"
+check "cosmosd hat ein Lauf-Zertifikat fuer generic/cosmos/$JOB geholt" [ -n "$serial" ]
+check "... und es nach dem Bericht gesperrt" grep -q "^REVOKE $serial$" "$WORK/kontor/puts.log"
+check "nichts ausserhalb des Bereichs abgelegt" [ ! -e "$WORK/kontor/generic/cosmos/anderer-job" ]
 if [ -f "$blob" ]; then
     sum="$(sha256sum "$blob" | cut -d' ' -f1)"
-    check "PUT mit Pruefsumme im Protokoll des kontor-Ersatzes" grep -q "^PUT /generic/probe/blob.bin $sum$" "$WORK/kontor/puts.log"
+    check "PUT mit Pruefsumme und dem Zertifikat des Laufs" grep -q "^PUT /generic/cosmos/$JOB/blob.bin $sum $serial$" "$WORK/kontor/puts.log"
     log1="$(sudo cosmosctl log "$run1" 2>&1)"   # erst ganz lesen: grep -q schloesse die Pipe (pipefail)
     check "der Schritt hat dieselbe Datei hochgeladen" grep -q "$sum" <<<"$log1"
 fi
@@ -116,6 +135,7 @@ AKEY="$(tr -d '[:space:]' < "$ROOT/.github/ci/aiml-release" 2>/dev/null || true)
 AKEY="${AKEY:-latest}"
 mkdir -p "$WORK/kontor/generic/aiml/$AKEY"
 tar -czf "$WORK/kontor/generic/aiml/$AKEY/aiml-x86_64-linux.tar.gz" -C "$AIML_VENV" bin lib env
+export AIML_KONTOR_CA; AIML_KONTOR_CA="$(cat "$WORK/kontor-ca.pem")"
 if env -u GITHUB_ENV -u GITHUB_PATH -u AIML_RELEASE AIML_KONTOR_URL="$KURL" AIML_KONTOR_STRICT=1 \
         bash "$ROOT/.github/ci/setup-aiml.sh" "$WORK/venv2" > "$WORK/setup.log" 2>&1; then
     check "Quelle war kontor ($AKEY)" grep -q "^aiml: kontor $KURL ($AKEY, sha256 " "$WORK/setup.log"
@@ -133,12 +153,12 @@ probe='- pipeline:
       - stage:
           name: sicht
           timeout: 60000
-          run: "set -e; ! cat /etc/cosmos/api.token 2>/dev/null; ! cat /etc/cosmos/admin.password 2>/dev/null; ! ls /var/lib/cosmos 2>/dev/null; ! cat /var/lib/cosmos-agent/agent.token 2>/dev/null; test -r /etc/cosmos-agent/kontor.env; test -x /usr/local/libexec/cosmos/kontor-blob; env; echo sicht-ok"'
+          run: "set -e; ! cat /etc/cosmos/api.token 2>/dev/null; ! cat /etc/cosmos/admin.password 2>/dev/null; ! ls /var/lib/cosmos 2>/dev/null; ! cat /var/lib/cosmos-agent/agent.token 2>/dev/null; ! cat /etc/cosmos/kontor-issuer.token 2>/dev/null; ! test -e /etc/cosmos-agent/kontor.token; test -r /etc/cosmos-agent/kontor.env; test -x /usr/local/libexec/cosmos/kontor-blob; env; echo sicht-ok"'
 resp="$(sudo cosmosctl api POST /pipelines/run "$probe")"
 pid="$(jq -r '.run_id // empty' <<<"$resp")"
 if [ -n "$pid" ]; then
     st="$(wait_run "$pid")"
-    check "Schritt liest weder API-Token, Admin-Passwort, KV noch Agent-Token, aber kontor.env (war: $st)" [ "$st" = "done" ]
+    check "Schritt liest weder API-Token, Admin-Passwort, KV, Agent-Token noch cosmosds kontor-Token, aber kontor.env (war: $st)" [ "$st" = "done" ]
 else
     fail "Probe-Pipeline abgelehnt: $resp"
 fi
@@ -158,6 +178,7 @@ else
     fail "zweiter Lauf von install.sh"; tail -n 30 "$WORK/install2.log"
 fi
 check "Tokens und Passwort unveraendert" [ "$before" = "$(sudo sha256sum /etc/cosmos/api.token /etc/cosmos/admin.password /var/lib/cosmos-agent/agent.token)" ]
+check "cosmosds kontor-Token bleibt (ohne --kontor-issuer-token-file)" sudo test -s /etc/cosmos/kontor-issuer.token
 check "eigene Pipeline steht noch" sudo test -f /etc/cosmos/pipelines/blob_probe.yaml
 check "kontor-URL bleibt (ohne --kontor-url)" sudo grep -q "^KONTOR_URL=$KURL$" /etc/cosmos-agent/kontor.env
 for u in cosmosd cosmos-api cosmos-agent; do check "$u wieder aktiv" systemctl is-active --quiet "$u"; done

@@ -49,6 +49,11 @@
       # what the pump must mask.  Empty for a stage without secrets.
       - [sfiles,      StepSecretFiles]
       - [smask,       cosmos.secrets.SecretMask]
+      # doc/spec/112 §112.10: the key this agent holds ready for a kontor
+      # certificate, and its CSR.  The CSR goes with every claim; the key
+      # never leaves this host.  A claim that brings a stage uses it up.
+      - [run_key,     string]
+      - [run_csr,     string]
       - [out_off,     i64]
       - [err_off,     i64]
       - [said_cut,    i32]
@@ -651,6 +656,12 @@
             - set: [req.agent_id, <.agent_id]
             - set: [req.labels, <.labels]
             - set: [req.image, <.image]
+            - if:
+                condition: { eq: [<.run_key.len, 0] }
+                then:
+                  - set: [<.run_key, { call: [x509.new_key] }]
+                  - set: [<.run_csr, { call: [x509.csr, <.run_key, "cosmos-agent"] }]
+            - set: [req.csr, <.run_csr]
             - decl: [got, StepAssignment]
             - decl: [okay, i32, { call: [sess.send_and_await, 0, "claim_step", req, got, 4000] }]
             - if:
@@ -668,6 +679,11 @@
                   - return: 0
             - set: [<.dumb_runs, 0]
             - if: { condition: { neq: [got.found, 1] }, then: [{ return: 0 }] }
+            # The key is this stage's now (doc/spec/112 §112.10); the next
+            # claim gets a fresh one.
+            - decl: [stage_key, string, <.run_key]
+            - set: [<.run_key, ""]
+            - set: [<.run_csr, ""]
             # F103-1: ein Schritt ohne Befehl ist nicht ausfuehrbar — das wird
             # SOFORT gemeldet, statt das Lehen auslaufen zu lassen.
             - if:
@@ -741,7 +757,8 @@
             # doc/spec/115 §115.4: the secrets beside the step directory, the
             # pump armed with their masks BEFORE anything can print them.
             - call: [<.smask.clear]
-            - decl: [env_file, string, { call: [<.sfiles.lay_out, <.step_dir, got.secrets, <.smask] }]
+            - decl: [with_keys, list<StepSecret>, { call: [<.sfiles.fill_keys, got.secrets, stage_key] }]
+            - decl: [env_file, string, { call: [<.sfiles.lay_out, <.step_dir, with_keys, <.smask] }]
             - call: [<.pump_io.arm, { call: [<.smask.to_text] }]
             # F115-10: the command names the file, the values stay in it.
             - decl: [step_cmd, string, got.command]

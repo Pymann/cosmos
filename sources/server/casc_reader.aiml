@@ -251,7 +251,7 @@
                 body:
                   - decl: [snode, ref<yaml_node>, { call: [<.unwrap, { call: [yaml.item, secrets, six] }, "secret"] }]
                   - set: [six, { +: [six, 1] }]
-                  - decl: [bad_keys_4, list<string>, { call: [<.unknown_keys, snode, "name,file,env,kind,user,passphrase,cert,ca,known_hosts", "secret"] }]
+                  - decl: [bad_keys_4, list<string>, { call: [<.unknown_keys, snode, "name,file,env,kind,user,passphrase,cert,ca,known_hosts,scope", "secret"] }]
                   - call: [out.errors.extend, bad_keys_4]
                   - decl: [sec, CascSecret]
                   - set: [sec.name, { call: [<.text_of, snode, "name"] }]
@@ -584,6 +584,32 @@
             - if: { condition: { eq: [{ call: [raw.starts_with, "/"] }, 1] }, then: [{ return: raw }] }
             - return: "${<.root}/${raw}"
 
+      # scope_ok: a kontor scope prefix — an area, a slash and a path of
+      # [A-Za-z0-9._/-] without `..`, `//` or a leading/trailing slash.
+      - def:
+          name: scope_ok
+          access: public
+          static_off: ["str_cmp"]
+          args: [[scope, string]]
+          return: i32
+          body:
+            - if: { condition: { '||': [{ lt: [scope.len, 3] }, { gt: [scope.len, 200] }] }, then: [{ return: 0 }] }
+            - if: { condition: { '||': [{ ge: [{ call: [scope.index_of, ".."] }, 0] }, { ge: [{ call: [scope.index_of, "//"] }, 0] }, { call: [scope.ends_with, "/"] }] }, then: [{ return: 0 }] }
+            - decl: [area_ok, i32, 0]
+            - if: { condition: { call: [scope.starts_with, "generic/"] }, then: [{ set: [area_ok, 1] }] }
+            - if: { condition: { call: [scope.starts_with, "oci/"] }, then: [{ set: [area_ok, 1] }] }
+            - if: { condition: { call: [scope.starts_with, "exodus/"] }, then: [{ set: [area_ok, 1] }] }
+            - if: { condition: { eq: [area_ok, 0] }, then: [{ return: 0 }] }
+            - decl: [allowed, string, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._/-"]
+            - decl: [cix, i32, 0]
+            - while:
+                condition: { lt: [cix, scope.len] }
+                body:
+                  - decl: [one, string, { call: [scope.substr, cix, 1] }]
+                  - set: [cix, { +: [cix, 1] }]
+                  - if: { condition: { lt: [{ call: [allowed.index_of, one] }, 0] }, then: [{ return: 0 }] }
+            - return: 1
+
       # kind_in: `kind:` and the fields that kind takes (doc/spec/115 §115.2,
       # F115-22: an unknown kind and a field the kind does not take are errors).
       - def:
@@ -607,12 +633,15 @@
             - if: { condition: { eq: [one.kind, "user_password"] }, then: [{ set: [takes, ",user,"] }] }
             - if: { condition: { eq: [one.kind, "ssh_key"] }, then: [{ set: [takes, ",user,passphrase,known_hosts,"] }] }
             - if: { condition: { eq: [one.kind, "tls_client"] }, then: [{ set: [takes, ",cert,ca,"] }] }
+            # doc/spec/112 §112.10: the value is cosmosd's kontor token, `scope:`
+            # the prefix the certificates are for (kept in `user`, F115-4).
+            - if: { condition: { eq: [one.kind, "kontor_cert"] }, then: [{ set: [takes, ",scope,ca,"] }, { set: [one.user, { call: [<.text_of, snode, "scope"] }] }] }
             - if:
                 condition: { eq: [takes.len, 0] }
                 then:
-                  - call: [out.errors.push, "secret ${name}: kind '${one.kind}' is unknown - there are token, user_password, file, ssh_key, tls_client"]
+                  - call: [out.errors.push, "secret ${name}: kind '${one.kind}' is unknown - there are token, user_password, file, ssh_key, tls_client, kontor_cert"]
                   - return: null
-            - decl: [fields, list<string>, ["user", "passphrase", "cert", "ca", "known_hosts"]]
+            - decl: [fields, list<string>, ["user", "passphrase", "cert", "ca", "known_hosts", "scope"]]
             - decl: [fix, i32, 0]
             - while:
                 condition: { lt: [fix, fields.len] }
@@ -629,6 +658,9 @@
             - if:
                 condition: { '&&': [{ eq: [one.kind, "tls_client"] }, { eq: [one.cert.len, 0] }] }
                 then: [{ call: [out.errors.push, "secret ${name}: kind tls_client needs 'cert:'"] }]
+            - if:
+                condition: { '&&': [{ eq: [one.kind, "kontor_cert"] }, { eq: [{ call: [<.scope_ok, one.user] }, 0] }] }
+                then: [{ call: [out.errors.push, "secret ${name}: kind kontor_cert needs 'scope:' - an area and a path such as generic/cosmos"] }]
             - call: [out.kinds.kinds.push, one]
 
       # secret_in: a secret's value from the declaration being read (its own

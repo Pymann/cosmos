@@ -8,7 +8,11 @@
 #   --venv <dir>               aiml-venv, aus der die Bibliotheken kommen (Vorgabe: $AIML_VENV)
 #   --kontor-url <url>         wohin Pipelines hochladen (Vorgabe: https://127.0.0.1:8443)
 #   --kontor-ca <datei>        CA/Zertifikat von kontor, falls selbstsigniert
-#   --kontor-token-file <f>    kontor-Token mit Rolle writer (Datei, nie Argument)
+#   --kontor-issuer-token-file <f>
+#                              kontor-Token von cosmosd (Rolle writer@generic/cosmos),
+#                              mit dem es pro Lauf Zertifikate anfragt (doc/spec/112
+#                              §112.10).  Datei, nie Argument; Schritte sehen es nicht.
+#                              (--kontor-token-file ist der alte Name.)
 #   --admin-email <adresse>    Admin-Konto von cosmos (Vorgabe: admin@cosmos.local)
 #   --no-start                 alles ablegen, aber keinen Dienst starten
 #
@@ -22,7 +26,7 @@ FROM="$(cd "$HERE/../.." && pwd)"
 VENV="${AIML_VENV:-}"
 KONTOR_URL=""
 KONTOR_CA=""
-KONTOR_TOKEN_FILE=""
+KONTOR_ISSUER_FILE=""
 ADMIN_EMAIL="admin@cosmos.local"
 START=1
 
@@ -32,7 +36,7 @@ while [ $# -gt 0 ]; do
         --venv) VENV="$2"; shift 2 ;;
         --kontor-url) KONTOR_URL="$2"; shift 2 ;;
         --kontor-ca) KONTOR_CA="$2"; shift 2 ;;
-        --kontor-token-file) KONTOR_TOKEN_FILE="$2"; shift 2 ;;
+        --kontor-issuer-token-file|--kontor-token-file) KONTOR_ISSUER_FILE="$2"; shift 2 ;;
         --admin-email) ADMIN_EMAIL="$2"; shift 2 ;;
         --no-start) START=0; shift ;;
         -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
@@ -63,7 +67,7 @@ ok "Binaries in $FROM"
 [ -n "$VENV" ] || die "keine aiml-venv: --venv <dir> oder AIML_VENV setzen (sudo -E / sudo AIML_VENV=…)"
 [ -f "$VENV/lib/libaiml.so" ] || die "$VENV/lib/libaiml.so fehlt — ist $VENV eine aiml-venv?"
 ok "aiml-venv $VENV"
-for f in "$KONTOR_CA" "$KONTOR_TOKEN_FILE"; do
+for f in "$KONTOR_CA" "$KONTOR_ISSUER_FILE"; do
     [ -z "$f" ] || [ -r "$f" ] || die "$f nicht lesbar"
 done
 
@@ -136,6 +140,10 @@ step "6. Konfiguration ($ETC, $AETC)"
 install -d -m 0755 "$ETC" "$ETC/pipelines"
 [ -f "$ETC/cosmos.env" ] || { install -m 0644 "$HERE/cosmos.env" "$ETC/cosmos.env"; ok "cosmos.env angelegt"; }
 install -m 0644 "$HERE/cosmos.yaml" "$ETC/cosmos.yaml"
+# The kontor the run certificates come from (doc/spec/112 §112.10): the same
+# address the steps upload to.
+KURL_NOW="${KONTOR_URL:-$(sed -n 's/^KONTOR_URL=//p' "$AETC/kontor.env" 2>/dev/null | tail -1)}"
+sed -i "s|@KONTOR_URL@|${KURL_NOW:-https://127.0.0.1:8443}|" "$ETC/cosmos.yaml"
 # Was fruehere Fassungen lieferten und heute nicht mehr gilt (F112-16).  Eigene
 # Pipelines in $ETC/pipelines bleiben stehen.
 for old in "$ETC/pipelines/aiml_to_kontor.yaml" "$LIBEXEC/aiml-mirror" "$AETC/aiml.env"; do
@@ -152,20 +160,31 @@ setkey() {  # setkey <datei> <schluessel> <wert>: Zeile setzen, Rest stehen lass
 }
 KENV="$AETC/kontor.env"
 if [ ! -f "$KENV" ]; then
-    printf '# Zugang der Pipeline-Schritte zu kontor (doc/spec/112 F112-2, F112-7).\n' > "$KENV"
+    printf '# Wohin Pipeline-Schritte hochladen (doc/spec/112 F112-2, F112-7) - KEIN Zugang:\n# den bringt das Lauf-Zertifikat der Stufe (§112.10).\n' > "$KENV"
     setkey "$KENV" KONTOR_URL "${KONTOR_URL:-https://127.0.0.1:8443}"
-    setkey "$KENV" KONTOR_TOKEN_FILE "$AETC/kontor.token"
 fi
 [ -z "$KONTOR_URL" ] || setkey "$KENV" KONTOR_URL "$KONTOR_URL"
+sed -i '/^KONTOR_TOKEN_FILE=/d' "$KENV"
 if [ -n "$KONTOR_CA" ]; then
     install -o root -g cosmos-agent -m 0640 "$KONTOR_CA" "$AETC/kontor-ca.pem"
     setkey "$KENV" KONTOR_CA "$AETC/kontor-ca.pem"
+    # cosmosd fragt kontor ueber HTTPS nach Zertifikaten; die CA kommt zum
+    # System-Speicher dazu (aiml spec/32_2, AIML_WSS_CA).
+    install -o root -g cosmos -m 0644 "$KONTOR_CA" "$ETC/kontor-ca.pem"
+    setkey "$ETC/cosmos.env" AIML_WSS_CA "$ETC/kontor-ca.pem"
 fi
-[ -z "$KONTOR_TOKEN_FILE" ] || install -o root -g cosmos-agent -m 0640 "$KONTOR_TOKEN_FILE" "$AETC/kontor.token"
 chown root:cosmos-agent "$KENV"; chmod 0640 "$KENV"
 ok "kontor.env → $(sed -n 's/^KONTOR_URL=//p' "$KENV")"
-[ -f "$AETC/kontor.token" ] && ok "kontor-Token vorhanden" \
-    || echo "   HINWEIS: $AETC/kontor.token fehlt — ohne es kann kein Schritt nach kontor hochladen (--kontor-token-file)"
+# F112-26: der pauschale Zugang der Schritte ist abgeschafft - weg damit.
+if [ -e "$AETC/kontor.token" ]; then
+    shred -u "$AETC/kontor.token" 2>/dev/null || rm -f "$AETC/kontor.token"
+    ok "entfernt: $AETC/kontor.token (Schritte laden mit einem Lauf-Zertifikat hoch, doc/spec/112 §112.10)"
+fi
+if [ -n "$KONTOR_ISSUER_FILE" ]; then
+    install -o root -g cosmos -m 0640 "$KONTOR_ISSUER_FILE" "$ETC/kontor-issuer.token"
+fi
+[ -f "$ETC/kontor-issuer.token" ] && ok "kontor-Token von cosmosd vorhanden ($ETC/kontor-issuer.token, fuer Schritte unlesbar)" \
+    || echo "   HINWEIS: $ETC/kontor-issuer.token fehlt — ohne es bekommt keine Stufe ein Lauf-Zertifikat (--kontor-issuer-token-file)"
 [ ! -f "$AETC/github.token" ] \
     || echo "   HINWEIS: $AETC/github.token wird nicht mehr gebraucht (nur die Spiegel-Pipeline las es) — loeschen: sudo shred -u $AETC/github.token"
 

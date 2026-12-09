@@ -14,6 +14,9 @@
       # Stufe mit `image:` geht nur an einen Agenten mit GENAU diesem Abbild —
       # die Umgebung ist Schluesselmaterial (aiml F62-67), das Etikett nicht.
       - [image,    string]
+      # doc/spec/112 §112.10: a CSR for the key this agent holds ready.  A
+      # stage that binds a kontor_cert gets a certificate for exactly it.
+      - [csr,      string]
 
 - model:
     name: StepAssignment
