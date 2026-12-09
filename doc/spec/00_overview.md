@@ -139,6 +139,7 @@ aber nur als Rahmen genannt — damit die Entitäten von Anfang an einen Eigent�
 | [115_step_secrets.md](115_step_secrets.md) | Secrets für Schritte |
 | [116_services.md](116_services.md) | Dienste: was dauerhaft läuft (Gesundheit, rollendes Update, feste Ports) |
 | [117_reference.md](117_reference.md) | **Referenz**: jedes Programm, jeder Schalter, jede Variable, jede RPC an einer Stelle |
+| [118_backup.md](118_backup.md) | **Entwurf**: Sicherung von kontor und cosmos (restic, außerhalb des Servers, Probe der Wiederherstellung) |
 
 **Geplante Kapitel (Zielbild, noch nicht geschrieben):**
 
