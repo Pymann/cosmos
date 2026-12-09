@@ -211,4 +211,4 @@ files) and the secret probe of `run_e2e_pipeline.sh` (a real agent; A115-1..6).
 - A multi-pattern search builtin in aiml, when stages bind many secrets.
 - Per-secret grants (which pipelines may name which secret), if one cosmos ever serves
   projects that must not share credentials.
-- Short-lived credentials minted per run, where the service can (kontor tokens).
+- Short-lived credentials minted per run: done for kontor as a certificate per run (`kind: kontor_cert`, doc/spec/112 §112.10).

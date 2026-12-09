@@ -5,6 +5,10 @@ server wie kontor laufen lassen und pipelines laufen lassen, die z.b. die pipeli
 hochladen, z.b. für aiml, dann brauchen die anderen runner nur noch diesen blob downloaden"* —
 *„nein nur cosmos soll auf dem server laufen und einen agenten verbinden"*.
 
+**Nachtrag 2026-12-09:** Das pauschale kontor-Token der Schritte (`/etc/cosmos-agent/kontor.token`,
+alte F112-7) ist **abgeschafft**.  Ein Schritt, der hochlädt, bekommt pro Lauf ein kurzlebiges
+Client-Zertifikat für mTLS, beschränkt auf den Bereich seines Jobs (§112.10).
+
 **Nachtrag 2026-11-25:** aiml liefert sein Bündel selbst nach kontor (§112.6).  Die
 Spiegel-Pipeline `aiml_to_kontor`, mit der cosmos das anfangs übernahm, ist darum
 **herausgenommen** (§112.5): der Katalog des Servers ist leer, bis eine eigene Pipeline kommt.
@@ -81,8 +85,8 @@ GitHub (Pymann/aiml), CI ── „Put the bundle into kontor" ──PUT──�
 | `/etc/cosmos/cosmos.env` | root, 0644 | Ports, Adressen — **kein** Geheimnis | ja (harmlos) |
 | `/etc/cosmos/cosmos.yaml` | root, 0644 | Erklärung (Katalog, §111.1) | ja (harmlos) |
 | `/etc/cosmos/admin.password`, `api.token` | root, 0600 | Admin-Konto, API-Token für `cosmosctl` | **nein** (0600 root) |
-| `/etc/cosmos-agent/kontor.env` | root:cosmos-agent, 0640 | `KONTOR_URL`, `KONTOR_CA` | ja — gewollt |
-| `/etc/cosmos-agent/kontor.token` | root:cosmos-agent, 0640 | kontor-Token (Rolle `writer`) | ja — gewollt |
+| `/etc/cosmos-agent/kontor.env` | root:cosmos-agent, 0640 | `KONTOR_URL`, `KONTOR_CA` — **kein** Zugang | ja (harmlos) |
+| `/etc/cosmos/kontor-issuer.token` | root:cosmos, 0640 | kontor-Token von cosmosd, mit dem es Lauf-Zertifikate anfragt (§112.10) | **nein** (Gruppe `cosmos`) |
 | `/var/lib/cosmos/` | cosmos, 0750 | KV von cosmosd, Lauf-Protokolle | nein |
 | `/var/lib/cosmos-agent/` | cosmos-agent, 0750 | `agent.token` (0600), `steps/` | nur das eigene Schrittverzeichnis |
 | `/usr/local/libexec/cosmos/` | root, 0755 | `kontor-blob` | ja — gewollt |
@@ -91,10 +95,10 @@ GitHub (Pymann/aiml), CI ── „Put the bundle into kontor" ──PUT──�
 - **F112-6: Zwei Dienstnutzer.**  `cosmos` (cosmosd, Gateway) und `cosmos-agent` (Agent).
   Schritte laufen als `cosmos-agent` und können darum weder den KV von cosmosd noch das
   Admin-Token lesen.  Ein Nutzer für beides hätte jedem Schritt die Freigabe 1 geschenkt.
-- **F112-7: Was ein Schritt liest, ist eine Zusage an alle Pipelines dieses Agenten.**  Das
-  kontor-Token unter `/etc/cosmos-agent/` sieht **jeder** Schritt.  Darum: ein eigenes Token nur
-  mit der Rolle `writer` (nicht `admin`), und nur eigene Pipelines im Katalog.  Das steht in der
-  Anleitung, nicht nur hier.
+- **F112-7: Was ein Schritt liest, ist eine Zusage an alle Pipelines dieses Agenten.**  Darum
+  liegt unter `/etc/cosmos-agent/` **kein Zugang** mehr, nur Adresse und CA von kontor.  Das
+  frühere `kontor.token` (Rolle `writer`, von jedem Schritt lesbar) ist ersetzt durch ein
+  Zertifikat pro Lauf, das nur die Stufen bekommen, die es binden (§112.10).
 
 ## 112.3 Die Dienste (systemd)
 
@@ -242,10 +246,113 @@ Bau-Agent; gebaut wird auf dem Runner nichts mit cosmos.
 
 - auf dem Server: Checkout, `aiml build`, `sudo deploy/server/install.sh` — der Server ist von
   hier nicht erreichbar;
-- in kontor: ein Token mit Rolle `writer` für den Agenten anlegen (für eigene Pipelines; solange
-  keine im Katalog steht, liest es niemand);
+- in kontor: ein Token mit Rolle `writer@generic/cosmos` für **cosmosd** anlegen (nicht für den
+  Agenten): damit fragt cosmosd die Lauf-Zertifikate an (§112.10);
 - bei GitHub: in cosmos, kontor und ufo die Secrets `KONTOR_URL`, `KONTOR_CA` und ein Lese-Token
   (§112.6).
+
+## 112.10 Kurzlebige Upload-Zertifikate statt eines Tokens auf dem Agenten
+
+**Auftrag (User, 2026-12-09):** *„die zertifikat variante bitte"* — den pauschalen kontor-Token
+der Agenten abschaffen; pro Lauf ein kurzlebiges Client-Zertifikat für mTLS.  Die ausstellende
+CA hält **kontor** (entschieden 2026-12-09).
+
+### Warum ein Zertifikat und nicht ein kurzlebiges Token
+
+- **F112-17: Das Geheimnis verlässt den Agenten nicht.**  Der Agent erzeugt den privaten
+  Schlüssel selbst und schickt nur einen CSR.  cosmosd, kontor, Protokolle und Leitungen sehen
+  nie etwas, womit man sich ausweisen könnte.  Ein Token entsteht beim Aussteller, reist über
+  den Agenten und geht mit jeder Anfrage mit; jede dieser Stellen kann es verlieren.
+- **F112-18: Ein mitgelesenes Zertifikat ist wertlos.**  Es ist öffentlich; ohne den Schlüssel,
+  der den TLS-Handshake signiert, öffnet es nichts.  Ein Bearer-Token öffnet für jeden, der es
+  einmal gesehen hat.
+- **F112-19: Der Ablauf hängt nicht an kontors Datenbank.**  `notAfter` ist signiert und wird
+  im Handshake geprüft; kein Fehler in der Token-Verwaltung, kein zurückgespieltes Backup
+  verlängert es.  Die Sperrliste (F112-24) muss nur die Minuten bis dahin halten.
+- **F112-20: Der Bereich steht im Zertifikat.**  `URI:kontor:run-cert?scope=<prefix>` ist
+  signiert und lässt sich nachträglich nicht ausweiten.
+
+Der Preis: eine ausstellende CA in kontor und drei Bausteine im aiml-Laufzeitsystem
+(aiml spec/67 §4a `x509.*`, spec/32_2 §3.11 `srv.request_client_cert`, `req.peer_cert`; aiml #81).
+Bis dahin war mTLS in kontor nur eine Schranke im Handshake: der Handler sah das Zertifikat nicht,
+und ohne Zertifikat kam niemand mehr hinein.
+
+### Ablauf
+
+```
+agent ──claim_step {csr}──▶ cosmosd ──POST /api/v1/run-certs {csr, scope, ttl_s}──▶ kontor
+      ◀─StepAssignment {secret kontor_cert: cert, ca}─┘   (Token aus /etc/cosmos/kontor-issuer.token)
+agent: Schlüssel + Zertifikat nach <step>.secrets/ (0400) → Schritt: kontor-blob put … (mTLS)
+report_step ──▶ cosmosd ──DELETE /api/v1/run-certs/<serial>──▶ kontor (gesperrt; läuft ohnehin ab)
+```
+
+1. **Schlüssel beim Agenten.**  Der Agent hält immer einen frischen P-256-Schlüssel samt CSR
+   bereit (`x509.new_key`, `x509.csr`) und schickt den CSR mit jeder `claim_step`-Anfrage
+   (`StepClaimReq.csr`).  Bekommt er eine Stufe, ist dieser Schlüssel verbraucht und er
+   erzeugt den nächsten; bekommt er keine, bleibt er für die nächste Anfrage.  So braucht die
+   Ausstellung keine eigene Runde, und der Schlüssel reist nie.
+2. **Bindung wie jedes Geheimnis** (doc/spec/115).  Deklariert wird es unter `config.secrets`:
+
+   ```yaml
+   - secret: { name: kontor_upload, kind: kontor_cert, file: /etc/cosmos/kontor-issuer.token,
+               scope: generic/cosmos, ca: /etc/cosmos/kontor-ca.pem }
+   ```
+
+   Eine Pipeline bindet es wie andere Geheimnisse (`secrets: [{ name: kontor_upload, env: KONTOR }]`),
+   möglichst nur an der hochladenden Stufe (F115-7).  `file:`/`env:` ist das **Token von
+   cosmosd** gegenüber kontor; es geht nie an den Agenten.  Die Adresse ist `config.kontor.url`.
+3. **Ausstellen beim Zuteilen** (`claim_step`, F115-4).  cosmosd ruft
+   `POST /api/v1/run-certs` mit dem CSR, dem Bereich `<scope>/<job>` und `ttl_s` = Frist der
+   Stufe + 120 s (ohne Frist 3600 s).  kontor prüft, signiert, antwortet mit Zertifikat und
+   Seriennummer.  Der Agent bekommt das Zertifikat und die kontor-CA, **kein** Token.
+4. **Was der Schritt sieht** (Bindung `ENV`): `ENV_KEY`, `ENV_CERT`, `ENV_CA` (Pfade, 0400,
+   neben dem Schrittverzeichnis, F115-11) und `ENV_SCOPE` (der Bereich).  `kontor-blob` nimmt
+   sie (`KONTOR_CERT`, `KONTOR_KEY`, `KONTOR_SCOPE` — dieselben Namen wie die Bindung `KONTOR`).
+5. **Ende.**  Mit `report_step` sperrt cosmosd die Seriennummer in kontor
+   (`DELETE /api/v1/run-certs/<serial>`).  Geht das schief oder startet cosmosd neu, läuft das
+   Zertifikat in Minuten von selbst ab.
+
+### Regeln
+
+- **F112-21: Die CA ist kontors und kurzlebig.**  kontor erzeugt sie beim ersten Bedarf unter
+  `<data>/run-ca/` (`ca.key` 0600, `ca.crt`), 30 Tage gültig.  Beim Start erneuert kontor sie,
+  wenn sie in weniger als 7 Tagen abläuft; die alte bleibt im Vertrauensbündel, bis ihr
+  `notAfter` vorbei ist.  Ein Zertifikat lebt nie länger als seine CA (aiml spec/67 §4a.2).
+- **F112-22: Ausgestellt wird nur, was der Anfragende selbst darf.**  `POST /api/v1/run-certs`
+  verlangt das Recht `write` auf dem ganzen Bereich.  Ein Zertifikat kann also nie mehr als das
+  Token von cosmosd; das Token für cosmosd bekommt darum nur `writer@generic/cosmos`
+  (oder den Bereich seiner Pipelines), nicht `writer` und nie `admin`.  `ttl_s` höchstens
+  `run_certs.max_ttl_s` (Vorgabe 3600, höchstens 86400).  Den Inhalt des Zertifikats bestimmt
+  kontor, nicht der CSR (Subjekt `CN=run-cert`, SAN-URI mit dem Bereich, `clientAuth`).
+- **F112-23: Ein Zertifikat darf lesen und hochladen, nur in seinem Bereich.**  kontor macht
+  aus einem gültigen Lauf-Zertifikat den Aufrufer `cert:<serial>` mit den Rechten `read` und
+  `write` auf `<scope>` — kein `delete`, kein `admin`, keine Tokens, keine Einstellungen.  Ein
+  `Authorization`-Kopf in derselben Anfrage gewinnt (wie bisher).
+- **F112-24: Gesperrt ist gesperrt.**  kontor merkt sich jede ausgestellte Seriennummer bis zu
+  ihrem `notAfter` (`<data>/run-ca/issued.json`) und lässt nur diese gelten.  Ein Zertifikat
+  der CA, das kontor nicht ausgestellt hat oder das gesperrt ist, ist kein Aufrufer (`401`).
+  Sperren darf, wer `write` auf dem Bereich hat.
+- **F112-25: mTLS ist freiwillig.**  kontor verlangt Zertifikate nicht von allen
+  (`srv.request_client_cert`): Browser, GitHub-Runner und Tokens arbeiten wie bisher.  Wer
+  ein Zertifikat zeigt, muss eines der Lauf-CA (oder von `tls.client_ca_file`) zeigen, sonst
+  scheitert schon der Handshake.  Ohne `tls:` gibt es keine Lauf-Zertifikate (`409`).
+- **F112-26: Kein Zugang mehr auf dem Agenten.**  `install.sh` legt `/etc/cosmos-agent/kontor.token`
+  nicht mehr an und **löscht** ein vorhandenes (F112-16), statt es stehen zu lassen: es ist
+  genau der Zugang, der weg soll.  `--kontor-token-file` heißt jetzt `--kontor-issuer-token-file`
+  und landet in `/etc/cosmos/kontor-issuer.token` (root:cosmos 0640), dazu die Deklaration
+  `kontor_upload` in `/etc/cosmos/cosmos.yaml`.
+
+### Abnahme
+
+- **A112-10** kontor `tests/run_certs.sh`: Ausstellen (nur mit `write` auf dem Bereich,
+  `ttl_s` begrenzt, CSR mit falscher Signatur abgelehnt), Upload mit dem Zertifikat im Bereich
+  `201`, außerhalb `403`, `DELETE` `403`, nach Sperre `401`, ohne Zertifikat und ohne Token wie
+  bisher, fremde CA scheitert im Handshake, Neustart behält Sperren und CA.
+- **A112-11** cosmos `test/test_step_secrets.aiml`: `kontor_cert` bindet ohne Token beim Agenten;
+  der Agent schreibt Schlüssel, Zertifikat, CA; ohne CSR (älterer Agent) endet die Stufe mit 125.
+- **A112-12** `deploy/server/test_install.sh`: `cat-blob_probe` lädt mit dem Lauf-Zertifikat
+  hoch; `/etc/cosmos-agent/kontor.token` gibt es nicht mehr; ein Schritt kann
+  `/etc/cosmos/kontor-issuer.token` nicht lesen.
 
 ## 112.9 Offen
 
