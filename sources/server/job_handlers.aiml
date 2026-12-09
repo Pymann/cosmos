@@ -201,6 +201,7 @@
                 # das soll man sehen (doc/spec/103 F103-3a).
                 - set: [run.status, "queued"]
                 - call: [<.add_pipeline, run]
+                - call: [<.jobcfg.origins.record, run_id, "", "", "schedule", "every ${job.interval_s} s"]
                 # Base and reuse claims, as in run_job (aiml spec/62 §18.4,
                 # doc/spec/96 §96.6): a scheduled run is the same run.
                 - call: [<.set_base, run_id, { call: [<.submitter.base_in, job.source, tick_run_prm] }]
@@ -288,6 +289,7 @@
                 # das soll man sehen (doc/spec/103 F103-3a).
                 - set: [run.status, "queued"]
                 - call: [<.cluster.add_pipeline, run]
+                - call: [<.cluster.jobcfg.origins.record, run_id, pid, { call: [<.auth.nick_for_pid, pid] }, "job", ""]
                 # Der UNTERBAU gilt auch fuer einen Lauf AUS EINEM JOB (aiml
                 # spec/62 §18.4).  Er stand nur im `run_pipeline`-Weg; wer den
                 # Job in der Oberflaeche startete, bekam einen Lauf ohne

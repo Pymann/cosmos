@@ -1,0 +1,63 @@
+# RunOriginStore — die Spur, wer einen Lauf gestartet hat (doc/spec/91 §AP2.E).
+#
+# Ein eigenes KV (Lauf → RunOrigin) aus demselben Grund wie run_layers und
+# stage_marks: der Lauf bleibt unangetastet und damit lesbar (doc/spec/108
+# F108-2).  Zwei Besitzer mit je einem KV: ClusterBootstrap fuer Pipeline-
+# Laeufe (`run_origin`), RunStore fuer Kommandos auf einem Agenten
+# (`exec_origin`).  Ein Eintrag wird einmal geschrieben und nie ueberschrieben:
+# eine Spur, die sich nachtraeglich aendern laesst, ist keine.
+#
+# Static-Check (aiml spec/49 §14): 1 class.
+- import: "sources/shared/run_origin.aiml"
+
+- class:
+    name: RunOriginStore
+    members:
+      - [rows, Kv<string:RunOrigin>]
+    methods:
+      - def:
+          name: init
+          access: public
+          args: [[kv_name, string]]
+          body:
+            - set: [<.rows, { call: [db.open_kv, kv_name, {persist: true}] }]
+
+      # record: 1 = geschrieben, 0 = nichts (leere Kennung oder schon da).
+      - def:
+          name: record
+          access: public
+          args: [[run_id, string], [started_by, string], [name, string], [via, string], [detail, string]]
+          return: i32
+          body:
+            - if: { condition: { eq: [run_id.len, 0] }, then: [{ return: 0 }] }
+            - if: { condition: { gt: [{ call: [<.rows.has, run_id] }, 0] }, then: [{ return: 0 }] }
+            - decl: [row, RunOrigin]
+            - set: [row.run_id, run_id]
+            - set: [row.started_by, started_by]
+            - set: [row.name, name]
+            - set: [row.via, via]
+            - set: [row.detail, detail]
+            - set: [row.at_ms, { call: [time.now] }]
+            - call: [<.rows.set, run_id, row]
+            - return: 1
+
+      - def:
+          name: has
+          access: public
+          args: [[run_id, string]]
+          return: i32
+          body:
+            - return: { call: [<.rows.has, run_id] }
+
+      # of: der Eintrag; ohne Eintrag ein leerer mit run_id (via "" = unbekannt).
+      - def:
+          name: of
+          access: public
+          args: [[run_id, string]]
+          return: { type: RunOrigin, lifetime: producer }
+          body:
+            - decl: [out, RunOrigin]
+            - set: [out.run_id, run_id]
+            - if: { condition: { eq: [{ call: [<.rows.has, run_id] }, 0] }, then: [{ return: out }] }
+            - set: [out, { call: [<.rows.get_copy, run_id] }]
+            - return: out

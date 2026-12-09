@@ -55,6 +55,9 @@
                 - decl: [nowm, i64, { call: [time.now] }]
                 - decl: [run_ref, string, "run-${nowm}-${rpc.peer_id}"]
                 - call: [<.runs.begin, run_ref, req.agent_id, req.command, req.cwd]
+                # doc/spec/91 §AP2.E: wer, nicht was (das Kommando bleibt ungeloggt).
+                - call: [<.runs.origins.record, run_ref, req_pid, { call: [<.auth.nick_for_pid, req_pid] }, "exec", req.agent_id]
+                - call: [log.info, "[run_on_agent] ${run_ref} on ${req.agent_id} started by ${req_pid}"]
                 - call: [<.router.assign, run_ref, rpc.peer_id]
                 - call: [<.agents.set_current_run, req.agent_id, run_ref]
                 - decl: [cmd, RunCommand]

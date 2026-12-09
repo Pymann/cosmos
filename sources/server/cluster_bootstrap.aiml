@@ -1847,14 +1847,11 @@
                             body:
                               - call: [view.times.push, { at: [lbag.times, ltx] }]
                               - set: [ltx, { +: [ltx, 1] }]
+                  # doc/spec/91 §AP2.E: who started it, beside it (run_origin_store).
+                  - if: { condition: { gt: [{ call: [<.jobcfg.origins.has, pkey] }, 0] }, then: [{ call: [view.origins.push, { call: [<.jobcfg.origins.of, pkey] }] }] }
                   # doc/spec/113 F113-6: the marks in the same snapshot.
                   - decl: [mrows, list<StageMark>, { call: [<.marks.rows_of, pkey] }]
-                  - decl: [mrx, i32, 0]
-                  - while:
-                      condition: { lt: [mrx, mrows.len] }
-                      body:
-                        - call: [view.marks.push, { at: [mrows, mrx] }]
-                        - set: [mrx, { +: [mrx, 1] }]
+                  - call: [view.marks.extend, mrows]
             - call: [db.reload_kv, <.jobs]
             - decl: [jit, iterator<string>, { call: [<.jobs.iter] }]
             - while:

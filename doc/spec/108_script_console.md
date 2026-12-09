@@ -253,7 +253,7 @@ in allem, was den Prozess verlässt (`sources/models/user.aiml`), und ein Konsol
 ist genau das.  Die erste Fassung reichte die E-Mail durch; der eigene e2e-Test hat es
 aufgedeckt, weil er eine pid erwartete.  Gemessen danach:
 `u_ec122408…` statt `admin-e2e@example.com`. — nicht mit dem Quelltext selbst und **nie** mit einem Token.  Das ist die
-Lücke aus §AP2.E (`RunInfo.started_by` fehlt) und bei der Konsole nicht aufschiebbar: eine
+Lücke aus §AP2.E (`RunInfo.started_by` fehlte, seit 2026-12-09 geschlossen: doc/spec/91 §AP2.E.1) und bei der Konsole nicht aufschiebbar: eine
 Ausführungsfläche ohne Spur ist nicht betreibbar.
 
 **F108-11: Die Ausgabe geht ausschließlich an den anfragenden Nutzer.**  Kein Broadcast,

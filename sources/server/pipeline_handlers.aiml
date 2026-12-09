@@ -60,6 +60,7 @@
                       - call: [session.reply_rpc, rpc, "set_result", 0, res]
                       - return: []
                 - call: [<.cluster.add_pipeline, run]
+                - call: [<.cluster.jobcfg.origins.record, run_id, pid, { call: [<.auth.nick_for_pid, pid] }, "submit", ""]
                 # Der UNTERBAU gehoert zum Lauf, nicht zur Stufe (aiml spec/62
                 # §18.4): er entscheidet, welches Dateisystem ALLE seine
                 # Stufen sehen.

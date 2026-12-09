@@ -141,6 +141,7 @@
                             - decl: [source, string, { at: [got, 1] }]
                             - decl: [rows, list<ParamRow>, { call: [git_param_rows, event.url, event.sha, event.ref, event.trigger, event.pr_num] }]
                             - decl: [run_id, string, { call: [<.cluster.start_job_from, job_id, source, rows, "${event.trigger} ${event.ref}"] }]
+                            - call: [<.cluster.jobcfg.origins.record, run_id, "", "", "git", "${event.trigger} ${event.ref} ${event.sha}"]
                             - decl: [origin, GitOrigin]
                             - set: [origin.run_id, run_id]
                             - set: [origin.job_id, job_id]

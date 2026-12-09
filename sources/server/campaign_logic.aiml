@@ -121,6 +121,7 @@
                                                                 - set: [item.note, "no catalog job with project: ${item.project} and triggers: [kontor]"]
                                                         else:
                                                           - decl: [run_id, string, { call: [<.cluster.start_job_now, item.job_id, "Kampagne ${work.campaign_id}"] }]
+                                                          - call: [<.cluster.jobcfg.origins.record, run_id, "", "", "campaign", "${work.campaign_id} ${work.trigger} ${work.version}"]
                                                           - if:
                                                               condition: { eq: [run_id.len, 0] }
                                                               then:

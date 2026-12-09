@@ -54,8 +54,8 @@ beide nur für Konten mit Freigabe 1.
 3. **Die Konsole für Nicht-Admins öffnen** — erst nach der Isolation aus §AP2.A.  Die
    Tabellenzeile von `|1` auf `|7` zu ändern ist eine Zeile; die Voraussetzung dafür ist
    es nicht.
-4. **`RunInfo.started_by`** (§AP2.E) fehlt weiterhin: es gibt keine Spur, wer einen LAUF
-   gestartet hat.  Die Konsole hat ihre Spur (F108-10), die Läufe nicht.
+4. ~~**`RunInfo.started_by`** (§AP2.E) fehlt weiterhin~~ → **erledigt 2026-12-09**: jeder Lauf
+   bekommt einen `RunOrigin` neben sich (doc/spec/91 §AP2.E.1), die Jobseite zeigt „von …".
 
 ## Hinterlassenschaften dieser Nacht
 

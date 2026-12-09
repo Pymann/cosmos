@@ -1,0 +1,68 @@
+# Wer hat einen Lauf gestartet (doc/spec/91 §AP2.E, doc/spec/108 STATUS Punkt 4).
+#
+# Deckt ab:
+#   - ein Eintrag wird einmal geschrieben und nie ueberschrieben
+#   - leere Kennung schreibt nichts
+#   - ohne Eintrag: leerer Datensatz, die Oberflaeche zeigt nichts
+#   - run_origin_text: Mensch mit Namen, ohne Namen die pid, Server mit Weg
+#   - die Spur ueberlebt ein erneutes Oeffnen des KV (persist)
+#
+# Kein Netz, kein Server.
+# Expected exit code: 0
+
+- import: "sources/server/run_origin_store.aiml"
+
+- def:
+    name: expect
+    args: [[label, string], [cond, i32]]
+    return: i32
+    body:
+      - if: { condition: { eq: [cond, 1] }, then: [{ print: ["  ok   ${label}"] }, { return: 0 }] }
+      - print: ["  FAIL ${label}"]
+      - return: 1
+
+- def:
+    name: main
+    static_off: ["str_cmp"]
+    return: i32
+    body:
+      - decl: [fails, i32, 0]
+      - decl: [store, ptr<RunOriginStore>, { new: RunOriginStore }]
+      - call: [store.init, "run_origin_test"]
+
+      - set: [fails, { +: [fails, { call: [expect, "first record writes", { eq: [{ call: [store.record, "job-1", "u_abc", "alice", "job", ""] }, 1] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "second record is refused", { eq: [{ call: [store.record, "job-1", "u_evil", "mallory", "job", ""] }, 0] }] }] }]
+      - decl: [got, RunOrigin, { call: [store.of, "job-1"] }]
+      - set: [fails, { +: [fails, { call: [expect, "the first one stays", { eq: [got.started_by, "u_abc"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "name and way kept", { '&&': [{ eq: [got.name, "alice"] }, { eq: [got.via, "job"] }] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "time stamped", { gt: [got.at_ms, 0] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "empty id writes nothing", { eq: [{ call: [store.record, "", "u_abc", "alice", "job", ""] }, 0] }] }] }]
+
+      - decl: [none, RunOrigin, { call: [store.of, "job-404"] }]
+      - set: [fails, { +: [fails, { call: [expect, "no entry: empty origin", { '&&': [{ eq: [none.run_id, "job-404"] }, { eq: [none.via.len, 0] }] }] }] }]
+
+      - call: [store.record, "job-2", "u_def", "", "submit", ""]
+      - call: [store.record, "job-3", "", "", "schedule", "every 60 s"]
+      - call: [store.record, "job-4", "", "", "git", "push refs/heads/main"]
+      - call: [store.record, "job-5", "", "", "campaign", "c-1 zlib 1.2"]
+      - decl: [rows, list<RunOrigin>]
+      - call: [rows.push, { call: [store.of, "job-1"] }]
+      - call: [rows.push, { call: [store.of, "job-2"] }]
+      - call: [rows.push, { call: [store.of, "job-3"] }]
+      - call: [rows.push, { call: [store.of, "job-4"] }]
+      - call: [rows.push, { call: [store.of, "job-5"] }]
+      - set: [fails, { +: [fails, { call: [expect, "text: a person by name", { eq: [{ call: [run_origin_text, rows, "job-1"] }, "alice"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "text: no name, the pid", { eq: [{ call: [run_origin_text, rows, "job-2"] }, "u_def"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "text: the schedule", { eq: [{ call: [run_origin_text, rows, "job-3"] }, "schedule"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "text: git with ref", { eq: [{ call: [run_origin_text, rows, "job-4"] }, "git push refs/heads/main"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "text: the campaign", { eq: [{ call: [run_origin_text, rows, "job-5"] }, "campaign c-1 zlib 1.2"] }] }] }]
+      - set: [fails, { +: [fails, { call: [expect, "text: no trace, nothing", { eq: [{ call: [run_origin_text, rows, "job-9"] }, ""] }] }] }]
+
+      # Persistenz: ein zweiter Store auf demselben KV sieht den Eintrag.
+      - decl: [again, ptr<RunOriginStore>, { new: RunOriginStore }]
+      - call: [again.init, "run_origin_test"]
+      - set: [fails, { +: [fails, { call: [expect, "reopened store keeps it", { eq: [{ call: [again.has, "job-1"] }, 1] }] }] }]
+
+      - if: { condition: { gt: [fails, 0] }, then: [{ print: ["test_run_origin: ${fails} FAIL"] }, { return: 1 }] }
+      - print: ["test_run_origin: all ok"]
+      - return: 0

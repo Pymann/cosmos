@@ -12,12 +12,15 @@
 
 - import: "sources/models/agent_exec.aiml"
 - import: "sources/shared/secret_mask.aiml"
+- import: "sources/server/run_origin_store.aiml"
 
 - class:
     name: RunStore
     members:
       - [root,    string, "run_logs"]
       - [infos,   Kv<string:RunInfo>]
+      # doc/spec/91 §AP2.E: wer das Kommando gestartet hat (KV "exec_origin").
+      - [origins, RunOriginStore]
       - [cur_ref, string, ""]
       - [cur_out, file_handle]
       - [cur_err, file_handle]
@@ -37,6 +40,7 @@
             - if: { condition: { gt: [root_dir.len, 0] }, then: [{ set: [<.root, root_dir] }] }
             - call: [io.mkdir_all, <.root]
             - set: [<.infos, { call: [db.open_kv, "runs", {persist: true}] }]
+            - call: [<.origins.init, "exec_origin"]
             - call: [log.info, "[run_store] root=${<.root}"]
 
       # valid_ref: taugt dieser Bezeichner als Dateiname?

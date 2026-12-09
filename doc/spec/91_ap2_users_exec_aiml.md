@@ -308,8 +308,44 @@ Bewusst nach hinten (§AP2.0-1).  **Aber als Risiko festgehalten:** heute darf *
 angemeldete Nutzer auf **jedem** Agenten ausführen, Agent-Tokens erzeugen und fremde
 widerrufen, und es gibt **keine Spur**, wer was gestartet hat (`RunInfo` trägt keinen
 Nutzer).  Zwei Dinge wären auch vor der vollen Rollenverwaltung billig und sinnvoll:
-- `RunInfo.started_by` (opake `player_id`) mitschreiben — die Spur fehlt sonst rückwirkend.
+- ~~`RunInfo.started_by` (opake `player_id`) mitschreiben~~ → **umgesetzt 2026-12-09**, siehe
+  §AP2.E.1.
 - Selbstregistrierung abschaltbar machen (ein Schalter), solange es keine Rollen gibt.
+
+### AP2.E.1 Wer hat einen Lauf gestartet (umgesetzt 2026-12-09)
+
+- **F91-E1: Die Spur liegt NEBEN dem Lauf, nicht in ihm.**  Ein Feld `started_by` an
+  `RunInfo` oder `PipelineRun` hätte den Schema-Fingerabdruck geändert und jeden gespeicherten
+  Lauf unlesbar gemacht (doc/spec/108 F108-2).  Darum ein eigener Datensatz `RunOrigin`
+  (`sources/shared/run_origin.aiml`) in eigenen KVs, wie `run_layers` und `stage_marks`:
+  `run_origin` (Pipeline-Lauf → RunOrigin, gehalten von `JobConfig`) und `exec_origin`
+  (Kommando auf einem Agenten → RunOrigin, gehalten von `RunStore`).  Ein Lauf ohne Eintrag ist
+  älter als die Spur; die Oberfläche zeigt dann nichts statt zu raten.
+- **F91-E2: Was festgehalten wird.**  `started_by` ist die opake `player_id` (nie die E-Mail,
+  nie ein Token), `""` heißt „der Server selbst".  `name` ist der Anzeigename **zum Zeitpunkt
+  des Starts**, damit eine spätere Umbenennung die Geschichte nicht umschreibt.  `via` nennt den
+  Weg, `detail` was ihn näher bestimmt, `at_ms` die Zeit:
+
+  | `via` | ausgelöst durch | `started_by` | `detail` |
+  |---|---|---|---|
+  | `job` | „Starten" eines Jobs (Oberfläche, REST, cosmosctl) | pid | — |
+  | `submit` | `run_pipeline` (Quelltext direkt eingereicht) | pid | — |
+  | `exec` | `run_on_agent` (Kommando auf einem Agenten) | pid | Agent |
+  | `schedule` | Zeitplan des Jobs | `""` | `every <n> s` |
+  | `git` | git-Ereignis (doc/spec/114) | `""` | Auslöser, Ref, Commit |
+  | `campaign` | Kampagne nach einer kontor-Veröffentlichung (doc/spec/111) | `""` | Kampagne, Projekt, Version |
+
+- **F91-E3: Einmal geschrieben, nie überschrieben.**  `RunOriginStore.record` schreibt nur, wenn
+  es zu der Kennung noch keinen Eintrag gibt.  Eine Spur, die sich nachträglich ändern lässt,
+  ist keine.
+- **F91-E4: Wo man sie sieht.**  Im Schnappschuss (`ClusterView.origins`), in `GET
+  /api/v1/runs` (`origins`) und auf der Jobseite in der Zusammenfassung des Laufs („· von
+  alice", „· von Zeitplan").  Für `exec` steht sie im KV und im Server-Log
+  (`[run_on_agent] <run> on <agent> started by <pid>`), das Kommando selbst bleibt ungeloggt
+  (§AP1.2).
+- **Offen:** Wer eine **Kampagne** oder ein **git-Ereignis** verursacht hat (der Pusher, der
+  Veröffentlicher in kontor), steht nicht in der Spur: cosmos kennt nur das Ereignis.  Ebenso
+  zeigt die Oberfläche die `exec`-Spur noch nicht an.  Tests: `test/test_run_origin.aiml`.
 
 ## AP2.F Offene Entscheidungen
 
@@ -319,7 +355,8 @@ Nutzer).  Zwei Dinge wären auch vor der vollen Rollenverwaltung billig und sinn
   kommen danach; ohne Isolation wären sie nur mehr gleichzeitige Jobs unter derselben
   Identität.  AppArmor-Profil: **Entwicklerpfad** (`deploy/apparmor/cosmos-agent`).
 - **F-3 `RunInfo.started_by` + Registrierungs-Schalter jetzt mitnehmen (klein) oder mit
-  der Kontenverwaltung später?**
+  der Kontenverwaltung später?** → `started_by` **erledigt** (§AP2.E.1); der
+  Registrierungs-Schalter ist weiter offen.
 - ~~**F-4 Was wird aus dem ws-Agenten, wenn Schritte über SSH laufen?**~~ → **entfällt**:
   SSH ist für die **Einrichtung** gedacht, nicht für die Ausführung (§AP2.0-5).  Der
   ws-Agent bleibt der Ausführungsweg; es gibt keine zwei Sicherheitsmodelle nebeneinander.

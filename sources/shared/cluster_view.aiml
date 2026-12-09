@@ -10,6 +10,7 @@
 - import: "sources/shared/job_params.aiml"
 - import: "sources/shared/job_policy.aiml"
 - import: "sources/shared/stage_mark.aiml"
+- import: "sources/shared/run_origin.aiml"
 
 - model:
     name: ClusterView
@@ -44,6 +45,8 @@
       # doc/spec/113 F113-6: the colours a step carries beside its outcome
       # (magenta = version incompatibility) — in the same snapshot as the runs.
       - [marks,     list<StageMark>]
+      # doc/spec/91 §AP2.E: wer jeden Lauf gestartet hat, im selben Bild.
+      - [origins,   list<RunOrigin>]
       # doc/spec/107 §107.1b: die Speicher gehoeren ins Bild — sie stehen in
       # `live.stores` (doc/spec/99) und NICHT zusaetzlich hier.  Bis 2026-10-18 gab
       # es beides: ein `StoreInfo` neben dem `KvStoreInfo`, in snapshot() aus

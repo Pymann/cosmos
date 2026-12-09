@@ -212,6 +212,7 @@
                   - decl: [runs, ApiRunList]
                   - set: [runs.runs, view.pipelines]
                   - set: [runs.layers, view.layers]
+                  - set: [runs.origins, view.origins]
                   - call: [xch.json, 200, { call: [sys.serialize, runs, <.style] }]
                   - return: []
             - call: [xch.json, 200, { call: [sys.serialize, view, <.style] }]

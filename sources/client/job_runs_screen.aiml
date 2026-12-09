@@ -387,7 +387,7 @@
                         - decl: [kcell, StageCell, { at: [<.cells, kix] }]
                         - call: [<.strip_keys.push, kcell.name]
                         - set: [kix, { +: [kix, 1] }]
-            - call: [<.scene.set_text, "sum_lbl", { call: [<.run_summary, prun] }]
+            - call: [<.scene.set_text, "sum_lbl", { call: [<.run_summary, prun, view] }]
 
       - def:
           name: fill_strip
@@ -459,7 +459,7 @@
       - def:
           name: run_summary
           static_off: ["str_cmp"]
-          args: [[prun, ref<PipelineRun>]]
+          args: [[prun, ref<PipelineRun>], [view, ref<ClusterView>]]
           return: { type: string, lifetime: producer }
           body:
             - if: { condition: { eq: [prun.run_id.len, 0] }, then: [{ return: "No run yet. Start creates the first one." }] }
@@ -473,6 +473,9 @@
             - decl: [span, string, { call: [<.run_span, prun] }]
             - if: { condition: { gt: [span.len, 0] }, then: [{ set: [out, { call: [tr_fmt, "{1} · duration {2}", out, span] }] }] }
             - if: { condition: { gt: [prun.branch.len, 0] }, then: [{ set: [out, { call: [tr_fmt, "{1} · branch {2}", out, prun.branch] }] }] }
+            # doc/spec/91 §AP2.E: wer oder was ihn ausgeloest hat.
+            - decl: [who, string, { call: [run_origin_text, view.origins, prun.run_id] }]
+            - if: { condition: { gt: [who.len, 0] }, then: [{ set: [out, { call: [tr_fmt, "{1} · by {2}", out, who] }] }] }
             - return: out
 
       # Wie lange der Lauf dauerte (laufend: bis jetzt); "" ohne Start.

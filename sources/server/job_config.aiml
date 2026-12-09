@@ -10,6 +10,7 @@
 # Static-Check (aiml spec/49 §14): 1 class.
 - import: "sources/shared/job_params.aiml"
 - import: "sources/shared/job_policy.aiml"
+- import: "sources/server/run_origin_store.aiml"
 
 - class:
     name: JobConfig
@@ -18,6 +19,8 @@
       - [run_params, Kv<string:JobParams>]
       - [job_policy, Kv<string:JobPolicy>]
       - [run_policy, Kv<string:JobPolicy>]
+      # doc/spec/91 §AP2.E: wer jeden Lauf gestartet hat (KV "run_origin").
+      - [origins,    RunOriginStore]
     methods:
       - def:
           name: init
@@ -27,6 +30,7 @@
             - set: [<.run_params, { call: [db.open_kv, "run_params", {persist: true}] }]
             - set: [<.job_policy, { call: [db.open_kv, "job_policy", {persist: true}] }]
             - set: [<.run_policy, { call: [db.open_kv, "run_policy", {persist: true}] }]
+            - call: [<.origins.init, "run_origin"]
 
       - def:
           name: has_params

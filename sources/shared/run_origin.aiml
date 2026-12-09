@@ -1,0 +1,50 @@
+# Wer oder was einen Lauf ausgeloest hat (doc/spec/91 §AP2.E, doc/spec/108).
+#
+# Neben dem Lauf, nicht in ihm: ein neues Feld an PipelineRun oder RunInfo
+# aenderte den Schema-Fingerprint, und jeder gespeicherte Lauf waere unlesbar
+# (doc/spec/108 F108-2).  Fehlt der Eintrag, ist der Lauf aelter als diese Spur.
+#
+# Static-Check (aiml spec/49 §14): 1 model, 1 function.
+- import: "sources/shared/tr_fmt.aiml"
+
+- model:
+    name: RunOrigin
+    fields:
+      - [run_id,     string]
+      # Die opake player_id des Menschen (nie die E-Mail, nie ein Token).
+      # "" = der Server selbst (Zeitplan, git-Ereignis, Kampagne).
+      - [started_by, string]
+      # Der Anzeigename zum Zeitpunkt des Starts.  Festgeschrieben, damit eine
+      # spaetere Umbenennung die Geschichte nicht umschreibt.
+      - [name,   string]
+      # Der Weg: job | submit | schedule | git | campaign | exec
+      - [via,    string]
+      # Was den Weg naeher bestimmt: "push refs/heads/main", die Kampagne, ...
+      - [detail, string]
+      - [at_ms,  i64]
+
+# run_origin_text: wer `run_id` ausgeloest hat, als kurzer Text fuer die
+# Oberflaeche ("" = keine Spur, der Lauf ist aelter als sie).  Ein Mensch
+# erscheint mit seinem Anzeigenamen, der Server mit seinem Weg.
+- def:
+    name: run_origin_text
+    static_off: ["str_cmp"]
+    args: [[rows, list<RunOrigin>], [run_id, string]]
+    return: { type: string, lifetime: producer }
+    body:
+      - decl: [idx, i32, 0]
+      - while:
+          condition: { lt: [idx, rows.len] }
+          body:
+            - decl: [row, RunOrigin, { at: [rows, idx] }]
+            - set: [idx, { +: [idx, 1] }]
+            - if:
+                condition: { eq: [row.run_id, run_id] }
+                then:
+                  - if: { condition: { gt: [row.name.len, 0] }, then: [{ return: row.name }] }
+                  - if: { condition: { gt: [row.started_by.len, 0] }, then: [{ return: row.started_by }] }
+                  - if: { condition: { eq: [row.via, "schedule"] }, then: [{ return: { call: [tr_word, "schedule"] } }] }
+                  - if: { condition: { eq: [row.via, "git"] }, then: [{ return: { call: [tr_fmt, "git {1}", row.detail, ""] } }] }
+                  - if: { condition: { eq: [row.via, "campaign"] }, then: [{ return: { call: [tr_fmt, "campaign {1}", row.detail, ""] } }] }
+                  - return: row.via
+      - return: ""

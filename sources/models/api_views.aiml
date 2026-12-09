@@ -20,6 +20,8 @@
     fields:
       - [runs,   list<PipelineRun>]
       - [layers, list<StageLayer>]
+      # doc/spec/91 §AP2.E: wer jeden Lauf gestartet hat (fehlt = aelter als die Spur).
+      - [origins, list<RunOrigin>]
 
 - model:
     name: ApiWhoami
